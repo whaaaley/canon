@@ -16,6 +16,24 @@ Each decision then states its rule as plain data instead of prose:
 - a rule fixes or limits a named setting, such as `{ key = "test.coverage", op = ">=", value = 80 }`;
 - a claim states what the files hold, such as `{ op = "not contains", value = "panic(" }`.
 
+For example, this decision keeps `panic(` out of the code under `src/`:
+
+```toml
+[[decision]]
+id = "D-0001"
+title = "Return errors instead of panicking"
+files = ["src/**"]
+decided_by = "Dustin"
+date = 2026-12-10
+claims = [{ op = "not contains", value = "panic(" }]
+```
+
+If `src/run.go` holds `panic(`, `decide check` prints the problem and exits 1:
+
+```
+D-0001: not contains "panic(" is held by src/run.go
+```
+
 `decide check` reads the log and reports three kinds of problem:
 
 - decisions that contradict each other, such as a decision saying coverage is at least 80 and another decision, on the same files, saying coverage is at most 50;
@@ -220,7 +238,7 @@ A conflict line names both claims and an example text the first requires and the
 Conflict: D-0002 and D-0009 cannot both hold on src/review.go: D-0002 contains "--agent codex" requires "--agent codex", which D-0009 not matches "--agent \\w+" forbids
 ```
 
-Deciding a pair can take too long when both patterns are large; past a fixed limit, `stateLimit` in `src/claims/overlap.go`, check prints the pair as `warning: D-0002 and D-0009 were not decided within the search limit` and does not count it as a problem.
+Deciding a pair can take too long when both patterns are large; past a fixed limit, `stateLimit` in `src/claims/machine.go`, check prints the pair as `warning: D-0002 and D-0009 were not decided within the search limit` and does not count it as a problem.
 
 ### Which files a glob matches
 

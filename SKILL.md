@@ -18,6 +18,12 @@ A claim that holds whatever the code does passes every check while the decision 
 Fix a claim `decide check` reports as broken by changing the files to follow it, or by superseding its decision with one the user accepts, never by loosening the claim
 check tests every claim against its governed files, so a claim edited to pass reads as a decision followed when it is not
 
+Fix a claim conflict by superseding one of the two decisions, reading the example text the conflict line gives as a text one claim requires and the other forbids
+check reports a required and a forbidden claim only when no text can satisfy both on the files they share, so no file edit can pass both
+
+Rewrite the patterns of two decisions a `warning: ... were not decided within the search limit` line names into simpler ones matching exactly the same texts, rerunning `decide check`, and supersede a decision with the user's sign-off for any change in what a pattern matches
+check passes while it prints the warning, so a contradiction between those two claims goes unchecked, and a pattern changed in meaning to clear the warning reads as the same decision when it is not
+
 Split a choice that differs by path into two decisions, using `except` to leave files out, rather than one decision with mixed rules
 Every rule in a decision applies to every file it governs, so a mixed decision conflicts with itself
 
@@ -37,7 +43,7 @@ Follow the `next:` line decide prints after every run except a successful `decid
 The `hint:` line says what the result means, and the `next:` line names the one step to take
 
 Run `decide check` until it exits 0, fixing each problem it prints
-Exit 1 lists the log's problems, and while any malformed field or unknown key remains, check skips the contradiction and stale-glob checks until the malformed fields and unknown keys are fixed; exit 2 is a refusal whose `next:` line names the step to take
+Exit 1 lists the log's problems, and while any malformed field or unknown key remains, check skips the contradiction, claim and stale-glob checks until the malformed fields and unknown keys are fixed; exit 2 is a refusal whose `next:` line names the step to take
 
 Wait for the user when decide refuses with `not pinned yet`, `waits on the user` or `changed outside decide`, reporting the request id it names
 Only the user settles a request, and decide refuses every run while the log holds a change the user has not accepted
