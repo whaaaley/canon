@@ -18,11 +18,11 @@
         ]
       },
       "scripts/check": {
-        "9841e29f712a": [
+        "d71928b8ea4e": [
           {
-            "why": "decide checks its own log with its working-tree build and the local poc content prototype",
+            "why": "decide checks its own log with the decide it builds, so a change is checked by itself",
             "verdict": "project",
-            "behavior": "decide verifies its own log with the decide it is building rather than a released decide"
+            "behavior": "decide's decisions check would run an installed decide instead of the code under change"
           }
         ]
       }
@@ -46,6 +46,15 @@
             "why": "decide's backbone saga, kept by decision D-0005",
             "verdict": "project",
             "behavior": "decide grows its own build through one backbone saga"
+          }
+        ]
+      },
+      "sagas/manpage.toml": {
+        "file": [
+          {
+            "why": "the man-page saga builds decide's own help command, which parity does not have",
+            "verdict": "project",
+            "behavior": "parity would carry a saga for a help command it lacks"
           }
         ]
       },
