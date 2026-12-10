@@ -6,15 +6,15 @@
 
 decide is a command-line tool that checks a project's decision log.
 
-A decision log is a list of the choices a project has made, such as "split the code by area" or "test coverage stays at 80% or more", each with why it was made.
-Projects often keep a decision log as architecture decision records: one markdown file per decision.
-decide reads the log from one file, `decisions.toml`, where each decision is written as data a program can check.
+A decision log lists the choices a project has made and why, such as "split the code by area" or "test coverage stays at 80% or more".
+Many projects keep a decision log as architecture decision records, one markdown file per decision.
+decide reads the log from one file, `decisions.toml`, where each decision is written as data that `decide check` can test.
 
-Each decision lists the files it governs as globs: file-path patterns, where `src/**` means every file under `src/`.
-Each decision then states its rule as plain data instead of prose:
+Each decision lists the files it governs as globs, which are file-path patterns: `src/**` means every file under `src/`.
+Each decision then states what it requires as data instead of prose, in one of two forms:
 
 - a rule fixes or limits a named setting, such as `{ key = "test.coverage", op = ">=", value = 80 }`;
-- a claim states what the files hold, such as `{ op = "not contains", value = "panic(" }`.
+- a claim states what the governed files hold, such as `{ op = "not contains", value = "panic(" }`.
 
 For example, this decision keeps `panic(` out of the code under `src/`:
 
@@ -34,30 +34,33 @@ If `src/run.go` holds `panic(`, `decide check` prints the problem and exits 1:
 D-0001: not contains "panic(" is held by src/run.go
 ```
 
-`decide check` reads the log and reports three kinds of problem:
+`decide check` reports three kinds of problem:
 
-- decisions that contradict each other, such as a decision saying coverage is at least 80 and another decision, on the same files, saying coverage is at most 50;
-- claims the files break, such as a decision saying no file holds `panic(` while one does;
-- stale entries, such as a decision whose globs match no file because the files were moved or deleted.
+- decisions that contradict each other, such as one requiring coverage of at least 80 and another, on the same files, allowing at most 50;
+- a claim the files break, such as a decision saying no file holds `panic(` while `src/run.go` does;
+- a stale entry, such as a decision whose globs match no file because the files were moved or deleted.
 
 No language model is involved.
-The comparisons are fixed, so the same log and files always give the same problems.
+`decide check` compares data by fixed rules, so the same log and files always give the same problems.
 decide does not read a decision's prose.
 
 decide is meant to be run by an AI agent in a loop: run `decide check`, fix each problem it reports, and run `decide check` again until it passes.
-Because an agent could also make the check pass by editing the log, decide remembers the log as you last accepted it.
+An agent could also make the check pass by editing the log, so decide remembers the log as you last accepted it.
 When anyone, an agent included, changes a decision by hand, `decide check` refuses to run and files a request for the change.
-You accept or reject each request with `decide decide`, and check runs again once every change is settled, as [Trust](#trust) explains.
-[saga](https://github.com/whaaaley/saga), an optional task runner for agents, shows requests for log changes in its window with Accept and Reject buttons, but decide does not need it.
+You accept or reject each request with `decide decide`, and `decide check` runs again once every change is settled, as [Trust](#trust) explains.
+[saga](https://github.com/whaaaley/saga), an optional task runner for agents, shows these requests in its window with Accept and Reject buttons, but decide does not need saga.
 
 ## Background
 
-A project that records its decisions, such as architecture decision records, ends up with a long log that is read and judged by eye.
+A project that records its decisions, as architecture decision records or another log, ends up with a long log that people read and judge by eye.
 As the log grows, two problems go unnoticed.
-A new decision can contradict an older decision that still stands, because whoever writes the new decision, a person or an agent searching the log, misses the older decision.
-An old decision can keep listing files that were moved or deleted, so the old decision no longer governs anything while still reading as a rule.
-Nothing fails in either case, so the log stops matching the project without anyone noticing.
-decide turns contradictions and stale entries into a check that fails, by having each decision state its files and its rule in a form a program can compare.
+First, a new decision can contradict an older decision that still stands.
+That happens when whoever writes the new decision, a person or an agent searching the log, misses the older decision.
+Second, an old decision can keep listing files that were moved or deleted, so it governs nothing while still reading as a rule.
+Nothing fails in either case, so the log drifts away from the project without anyone noticing.
+decide turns both problems into a check that fails.
+Each decision states its files as globs and its rule as data.
+`decide check` then reports contradictory decisions, and globs that match no file.
 
 ## Install
 
@@ -71,6 +74,14 @@ decide is a single Go program.
 
 2. `go install` puts `decide` in Go's bin folder, usually `~/go/bin`, which needs to be on your `PATH`.
    To check, run `decide check` in a folder with no `decisions.toml`. decide prints `decide: decisions.toml not found`, which means decide is installed.
+
+## A first run
+
+1. Write `decisions.toml` with `version = 2`, the `unclaimed` and `ignore` lists, a `[keys]` table and your first decisions, as [The log](#the-log) shows.
+2. Run `decide check`. On a log decide has never seen, `decide check` refuses with `not pinned yet` and files one request showing the whole log, as [When decide refuses](#when-decide-refuses) describes.
+3. Accept that request with `decide decide <id> accept --key <k>`, as [Deciding a request](#deciding-a-request) shows, or with saga's Accept button. decide now remembers the log.
+4. Run `decide check` again. It now checks the log and prints one line per problem.
+5. Fix each problem by changing the governed files, or by superseding or correcting a decision and accepting the request that change files, and run `decide check` again until it exits 0.
 
 ## Usage
 
@@ -132,15 +143,7 @@ ENVIRONMENT
 
 ## What it does
 
-This section describes a first run, exit codes, guidance for agents, the log's format, how a glob picks files, and every problem `decide check` reports.
-
-### A first run
-
-1. Write `decisions.toml` with `version = 2`, the `unclaimed` and `ignore` lists, a `[keys]` table and your first decisions, as [The log](#the-log) shows.
-2. Run `decide check`. On a log decide has never seen, `decide check` refuses with `not pinned yet` and files one request showing the whole log, as [When decide refuses](#when-decide-refuses) describes.
-3. Accept that request with `decide decide <id> accept --key <k>`, as [Deciding a request](#deciding-a-request) shows, or with saga's Accept button. decide now remembers the log.
-4. Run `decide check` again. `decide check` prints one line per problem.
-5. Fix each problem by superseding or correcting a decision, accept the request each change files, and run `decide check` again until it exits 0.
+This section lists exit codes, the lines decide prints for agents, the log's format, which files a glob matches, and every problem `decide check` reports.
 
 ### Exit codes and refusals
 
@@ -160,7 +163,8 @@ Every run except a successful `decide decide` and `decide help` ends with lines 
 - `next:` the command or action to take next.
 
 A successful `decide decide` prints only its result, `accepted <entry>` or `rejected <entry>`, since saga's window runs `decide decide` rather than an agent.
-The `hint:` and `next:` lines say only what to do. A failed check's `next:` line, for example, says to fix each problem printed above it.
+The `hint:` and `next:` lines say only what to do.
+For example, a failed check's `next:` line says to fix each problem printed above it.
 
 ### The log
 
@@ -265,7 +269,7 @@ A claim has the same shape as a rule but no key, because a claim is about what t
 | `matches` | regular expression | some governed file matches it, where `^` and `$` match at every line boundary |
 | `not matches` | regular expression | no governed file matches it |
 
-`decide check` uses claims in two ways.
+`decide check` uses claims in two ways: it tests them against the files, and it compares them between decisions.
 
 It tests each active decision's claims against the files the decision governs.
 A `contains` or `matches` claim fails when no governed file holds it, and a `not contains` or `not matches` claim fails naming every governed file that holds it:
@@ -276,8 +280,10 @@ D-0030: not contains "\"blue\"" is held by src/theme.go, src/view.go
 ```
 
 It also compares claims between decisions, to find two that no files could ever satisfy together.
-A required claim, `contains` or `matches`, and a forbidden claim, `not contains` or `not matches`, contradict when every text the required claim accepts is one the forbidden claim forbids, however the two are written: `contains "foo"` and `not matches "f.o"` contradict, while `contains "foo"` and `not contains "bar"` do not.
-The pair is compared only when every file the required claim governs is also governed by the forbidden claim, since a required claim holds as long as some governed file holds it.
+A required claim is a `contains` or `matches` claim, and a forbidden claim is a `not contains` or `not matches` claim.
+The two contradict when every text the required claim accepts is one the forbidden claim forbids, however the two are written.
+For example, `contains "foo"` and `not matches "f.o"` contradict, while `contains "foo"` and `not contains "bar"` do not.
+The pair is compared only when every file the required claim's decision governs is also governed by the forbidden claim's decision, since a required claim holds as long as some governed file holds it.
 A required claim whose pattern no text can match, such as `matches "^a^"`, is reported on its own as `D-0004: matches "^a^" can hold on no file` and is not compared with any forbidden claim, so every conflict line has an example.
 A conflict line names both claims and an example text the first requires and the second forbids, written in Go's quoted form on one line:
 
@@ -327,8 +333,10 @@ When the log has schema problems, check says the count is unknown until the sche
 
 ## Trust
 
-An agent running decide could pass `decide check` without following the log, by editing `decisions.toml` by hand: widening `[keys]`, `unclaimed` or `ignore`, or rewriting a decision instead of superseding it.
-To guard against this, decide remembers the log as the user last accepted it, refuses to run when it changed, and asks the user to accept or reject each change.
+An agent running decide could make `decide check` pass without following the log, by editing `decisions.toml` by hand.
+For example, the agent could widen `[keys]`, `unclaimed` or `ignore`, or rewrite a decision instead of superseding it.
+To guard against this, decide remembers the log as the user last accepted it.
+When the log changes, decide refuses to run and asks the user to accept or reject each change.
 
 Remembering the log makes a hand edit visible and blocks `decide check` until the user decides.
 decide cannot prevent hand edits, because an agent runs under the user's own account.
@@ -349,7 +357,7 @@ If `state.json` fails its signature check, `decide decide` and `decide check` ex
 
 ### What decide remembers
 
-`state.json` records one pin per entry:
+`state.json` records one pin per entry, where a pin is the entry's value as the user last accepted it:
 
 - `keys`, `unclaimed` and `ignore`, each as one entry;
 - each decision, as `decision <id>`, holding its whole table.
@@ -359,7 +367,9 @@ Each pin is the entry re-encoded as TOML with sorted keys, so `1`, `1.0` and `"1
 
 ### When decide refuses
 
-Once the log parses and passes its schema, `decide check` compares it with its pins before checking anything else.
+`decide check` first parses the log and checks its top-level fields: `version`, `unclaimed`, `ignore` and `[keys]`.
+If those pass, `decide check` compares the log with its pins before checking anything else.
+A schema problem inside a decision, such as a missing title, does not stop this comparison.
 A difference refuses with exit 2, naming the first changed entry in the order `keys`, `unclaimed`, `ignore`, then decisions by id:
 
 - `decisions.toml: keys changed outside decide`, and the same for `unclaimed` and `ignore`;
@@ -408,13 +418,14 @@ An agent never runs `decide decide`. `decide decide` works in five steps:
 
 Accept pins the entry's current value.
 Reject pins nothing, and the entry keeps refusing with `next: put <entry> back as pinned` until it is put back; the rejection is forgotten once the entry is pinned to another value.
-If decide stops between writing the record and acting on it, the next command other than `decide decide`, such as `decide check`, finishes the decision, so a crash never loses or repeats a decision.
+If decide stops between writing the record and acting on it, the next `decide check` finishes the decision, so a crash never loses or repeats a decision.
 
 ### Keeping agents out
 
-An agent runs as the user, so no file can keep a key from it.
-A front end that passes a code can compare each record's `window` with the codes it issued.
-The agent's harness can deny reading `*.key` in the request folder and running `decide decide`; the user adds these rules, and decide never writes them.
+An agent runs as the user, so no file permission can keep a key from the agent.
+A front end that passes a code, such as saga's window, can compare each record's `window` with the codes it issued, and so spot a decision it did not make.
+The agent's harness can deny reading `*.key` in the request folder and running `decide decide`.
+The user adds these rules to the harness; decide never writes them.
 
 decide's trust design is copied from [parity](https://github.com/whaaaley/parity)'s trust, so a user who knows parity's trust design knows decide's.
 
@@ -475,13 +486,17 @@ The code is formatted by `gofmt` and checked by `go vet`, which `scripts/check l
 
 ## Common issues
 
-**`decide state for <project> is not pinned yet`.** decide has not seen this log before, or its state folder was deleted. Accept the `unpinned` request it filed, as [Trust](#trust) describes, and run the command again.
+**`decide state for <project> is not pinned yet`.** decide has not seen this log before, or its state folder was deleted.
+Accept the `unpinned` request decide filed, as [Trust](#trust) describes, and run `decide check` again.
 
-**`decisions.toml: decision D-0007 changed outside decide`.** The log was edited by hand. Put the entry back the way it was, or have the user accept or reject the request decide filed.
+**`decisions.toml: decision D-0007 changed outside decide`.** Someone edited the log by hand.
+Put the entry back the way it was pinned, or have the user accept or reject the request decide filed for the change.
 
-**`decide: decisions.toml has version <v>, and this decide reads version 2`.** The log is not in the format this decide reads. Rewrite it in the format [The log](#the-log) shows; decide reads no other format.
+**`decide: decisions.toml has version <v>, and this decide reads version 2`.** The log is written in a format this version of decide does not read.
+Rewrite the log in the format [The log](#the-log) shows, since decide reads no other format.
 
-**`go install github.com/whaaaley/decide@latest` installs a version behind the latest.** The Go module proxy can take a while to learn about a new release. Install the version by name, such as `go install github.com/whaaaley/decide@v0.1.4`, or try again later.
+**`go install github.com/whaaaley/decide@latest` installs a version behind the latest.** The Go module proxy can take a while to learn about a new release.
+Install the version by name, such as `go install github.com/whaaaley/decide@v0.1.14`, or try again later.
 
 ## License
 
