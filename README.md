@@ -168,7 +168,7 @@ For example, a failed check's `next:` line says to fix each problem printed abov
 
 ### The log
 
-`decisions.toml` opens with its format version, two lists and a `[keys]` table, then holds one `[[decision]]` table per decision:
+`decisions.toml` starts with its version, two lists and a `[keys]` table, then one `[[decision]]` table per decision:
 
 ```toml
 version = 2
@@ -207,7 +207,7 @@ Any amount of free text: the decision, why, and what it rejected.
   - `rules`: a list of tables, each `{ key, op, value }`, stating what value a setting in `[keys]` may take, as [Rules](#rules) describes.
 
 `decide check` reports a problem for any other key, a value of the wrong type, or a missing `id`, `title`, `files`, `decided_by` or `date`.
-The problem names the key, the decision's id if it has one, and its line number when TOML reports it.
+The problem names the key and, when known, the decision's id and line number.
 
 `[keys]` names every setting a rule may use, each with a `scope` of `file` or `project` and, optionally, the `values` it allows.
 `unclaimed` lists the ids of decisions allowed to stand with no rules or claims.
@@ -255,7 +255,7 @@ Conflict: D-0004 and D-0009 cannot both hold for db.engine across the project
 ```
 
 Files that share the same conflicting group of decisions are merged onto one line.
-Three or more decisions are named as `D-0001, D-0002 and D-0003 cannot both hold`, and a decision whose rules contradict each other as `D-0001 cannot hold`.
+Three or more decisions are named as `D-0001, D-0002 and D-0003 cannot both hold`, and a self-contradicting decision as `D-0001 cannot hold`.
 
 ### Claims
 
@@ -466,7 +466,7 @@ The files a reader or contributor needs, from the program outward:
 - `SKILL.md`: the rules an agent follows when it uses decide.
 - `AGENTS.md` and `CLAUDE.md`: links to this README, for agents that look for those names.
 - `tools.config.json` and `scripts/review`: saga's settings, and the script that hands a step to the reviewer.
-- `.github/workflows/check.yaml`: runs the lint, test and structure checks on each pull request and before a release.
+- `.github/workflows/check.yaml`: runs the lint, test and structure checks on pull requests and releases.
 - `.github/workflows/release.yaml` and `scripts/ci/create-release.sh`: on every push to `main`, run the checks, then publish a GitHub release tagged `v0.1.<run>`, which is what `go install github.com/whaaaley/decide@latest` installs.
 - `konsistent.json`: the repository's layout as [konsistent](https://github.com/vercel-labs/konsistent) conventions, so the file tree can be read and checked from one file. `package.json` pins konsistent as decide's only Node dependency, which `go install` ignores.
 
