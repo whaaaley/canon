@@ -19,9 +19,7 @@ case "${1:-}" in
     pnpm run --silent structure
     ;;
   decisions)
-    # The prototype verifies the log until the Go build has a verify command.
     go run . check
-    python3 poc/decide.py verify
     ;;
   *)
     echo "usage: scripts/check lint|test|structure|decisions" >&2
