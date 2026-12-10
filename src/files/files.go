@@ -14,7 +14,7 @@ func Match(glob, path string) bool {
 
 func pattern(glob string) *regexp.Regexp {
 	var out strings.Builder
-	out.WriteString("^")
+	out.WriteString("(?s)^")
 	for i := 0; i < len(glob); i++ {
 		switch {
 		case strings.HasPrefix(glob[i:], "**/"):
@@ -46,7 +46,7 @@ func List(root string, ignore []string) ([]string, error) {
 		if err != nil {
 			return err
 		}
-		if entry.IsDir() {
+		if !entry.Type().IsRegular() {
 			return nil
 		}
 		relative, err := filepath.Rel(root, full)

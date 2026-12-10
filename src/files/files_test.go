@@ -1,6 +1,8 @@
 package files
 
 import (
+	"os"
+	"path/filepath"
 	"slices"
 	"testing"
 
@@ -21,6 +23,7 @@ func TestMatch(t *testing.T) {
 		{"a literal glob matches only its own path", "README.md", "README.md", true},
 		{"a literal glob matches no other path", "README.md", "docs/README.md", false},
 		{"a glob keeps spaces in a path", "my tools/**", "my tools/a.txt", true},
+		{"a double star matches a name holding a newline", "src/**", "src/a\nb.go", true},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -41,6 +44,22 @@ func TestList(t *testing.T) {
 			t.Fatal(err)
 		}
 		if want := []string{"a.txt", "src/cli/cli.go"}; !slices.Equal(got, want) {
+			t.Fatalf("List = %v, want %v", got, want)
+		}
+	})
+
+	t.Run("leaves out a symlink to a file", func(t *testing.T) {
+		root := testtree.With(t, map[string]string{"a.txt": ""})
+		if err := os.Symlink(filepath.Join(root, "a.txt"), filepath.Join(root, "link.txt")); err != nil {
+			t.Fatal(err)
+		}
+
+		got, err := List(root, nil)
+
+		if err != nil {
+			t.Fatal(err)
+		}
+		if want := []string{"a.txt"}; !slices.Equal(got, want) {
 			t.Fatalf("List = %v, want %v", got, want)
 		}
 	})

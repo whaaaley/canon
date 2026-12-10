@@ -658,3 +658,21 @@ A decision states settings as rules, each a TOML table of key, op and value with
 Rules on one key conflict when no single value satisfies them all, per file for a file key and across the project for a project key; claims conflict as D-0036 decides, by containment over the required claim's whole scope.
 The user accepted the rules design on 2026-12-09 and refined it the same day to group the four text and pattern fields into claims, mirroring rules; the design is in ~/work/.notes/0305_decide-rules-engine.md.
 """
+
+[[decision]]
+id = "D-0038"
+title = "check reads only regular files, within a size limit"
+files = ["README.md"]
+decided_by = "Claude"
+date = 2026-12-10
+claims = [
+  { op = "contains", value = "decide never follows a symlink" },
+  { op = "contains", value = "larger than `fileLimit` in `src/cli/cli.go`" },
+  { op = "contains", value = "written in Go's quoted form, as `\"a\\nb.go\"`, so each problem stays on one line" },
+]
+body = """
+decide check counts only regular files and never follows a symlink, so a link in the project cannot make it read a file outside the folder holding decisions.toml.
+It reports a governed file larger than fileLimit instead of reading it, so one huge file cannot stall or exhaust a check.
+Every path it prints that holds a control character is Go-quoted, so a crafted file name cannot forge extra problem lines.
+This closes the security review's finding on src/cli/cli.go reading through symlinks and reading files of any size.
+"""

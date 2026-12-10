@@ -162,6 +162,26 @@ func TestRun(t *testing.T) {
 		}
 	})
 
+	t.Run("quotes a path holding a newline so its problem stays on one line", func(t *testing.T) {
+		log := decisions.Log{Decisions: []decisions.Decision{{ID: "D-0001", Files: []string{"*.go"}, Claims: []decisions.Claim{{Op: "not contains", Value: "x"}}}}}
+
+		problems, _, _ := Run(log, []string{"a\nb.go"}, holding(map[string]string{"a\nb.go": "x"}))
+
+		if want := []string{`D-0001: not contains "x" is held by "a\nb.go"`}; !slices.Equal(problems, want) {
+			t.Fatalf("problems = %v, want %v", problems, want)
+		}
+	})
+
+	t.Run("quotes an unreadable path holding a newline so its problem stays on one line", func(t *testing.T) {
+		log := decisions.Log{Decisions: []decisions.Decision{{ID: "D-0001", Files: []string{"*.go"}, Claims: []decisions.Claim{{Op: "not contains", Value: "x"}}}}}
+
+		problems, _, _ := Run(log, []string{"a\nb.go"}, holding(map[string]string{}))
+
+		if want := []string{`"a\nb.go": cannot read: no such file`}; !slices.Equal(problems, want) {
+			t.Fatalf("problems = %v, want %v", problems, want)
+		}
+	})
+
 	t.Run("reports a governed file it cannot read", func(t *testing.T) {
 		log := decisions.Log{Decisions: []decisions.Decision{{ID: "D-0001", Files: []string{"a.go"}, Claims: []decisions.Claim{{Op: "not contains", Value: "x"}}}}}
 

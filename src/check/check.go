@@ -5,7 +5,9 @@ import (
 	"math/big"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
+	"unicode"
 
 	"github.com/whaaaley/decide/src/claims"
 	"github.com/whaaaley/decide/src/decisions"
@@ -112,7 +114,7 @@ func claimConflicts(active []decisions.Decision, compiled map[string][]*claims.C
 					verdict, witness := claims.Contradiction(required, forbidden)
 					switch verdict {
 					case claims.Contradicts:
-						problems = append(problems, fmt.Sprintf("Conflict: %s and %s cannot both hold on %s: %s %s %q requires %q, which %s %s %q forbids", a.ID, b.ID, strings.Join(governed[a.ID], ", "), a.ID, required.Op, required.Value, witness, b.ID, forbidden.Op, forbidden.Value))
+						problems = append(problems, fmt.Sprintf("Conflict: %s and %s cannot both hold on %s: %s %s %q requires %q, which %s %s %q forbids", a.ID, b.ID, shownPaths(governed[a.ID]), a.ID, required.Op, required.Value, witness, b.ID, forbidden.Op, forbidden.Value))
 					case claims.Undecided:
 						warnings = append(warnings, fmt.Sprintf("warning: %s and %s were not decided within the search limit", a.ID, b.ID))
 					}
@@ -141,7 +143,7 @@ func fileProblems(active []decisions.Decision, compiled map[string][]*claims.Cla
 					text, err = read(path)
 					if err != nil {
 						unreadable[path] = true
-						problems = append(problems, fmt.Sprintf("%s: cannot read: %v", path, err))
+						problems = append(problems, fmt.Sprintf("%s: cannot read: %v", shownPath(path), err))
 					} else {
 						texts[path] = text
 					}
@@ -154,7 +156,7 @@ func fileProblems(active []decisions.Decision, compiled map[string][]*claims.Cla
 				problems = append(problems, fmt.Sprintf("%s: %s %q is held by no governed file", d.ID, claim.Op, claim.Value))
 			}
 			if !claim.Required() && len(holders) > 0 {
-				problems = append(problems, fmt.Sprintf("%s: %s %q is held by %s", d.ID, claim.Op, claim.Value, strings.Join(holders, ", ")))
+				problems = append(problems, fmt.Sprintf("%s: %s %q is held by %s", d.ID, claim.Op, claim.Value, shownPaths(holders)))
 			}
 		}
 	}
@@ -271,7 +273,7 @@ func ruleConflicts(keys map[string]decisions.Key, active []decisions.Decision, g
 			filesOf[line] = append(filesOf[line], path)
 		}
 		for _, line := range order {
-			problems = append(problems, fmt.Sprintf("Conflict: %s for %s on %s", line, name, strings.Join(filesOf[line], ", ")))
+			problems = append(problems, fmt.Sprintf("Conflict: %s for %s on %s", line, name, shownPaths(filesOf[line])))
 		}
 	}
 	return problems
@@ -453,6 +455,22 @@ func exact(value any) (*big.Float, bool) {
 		return number, true
 	}
 	return nil, false
+}
+
+// Writes a path holding a control character in Go's quoted form, so a file name cannot break a problem onto a second line.
+func shownPath(path string) string {
+	if strings.IndexFunc(path, unicode.IsControl) >= 0 {
+		return strconv.Quote(path)
+	}
+	return path
+}
+
+func shownPaths(paths []string) string {
+	shown := make([]string, len(paths))
+	for i, path := range paths {
+		shown[i] = shownPath(path)
+	}
+	return strings.Join(shown, ", ")
 }
 
 func overlaps(a, b []string) bool {

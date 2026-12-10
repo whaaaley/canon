@@ -5,13 +5,16 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"path/filepath"
 	"strings"
+	"syscall"
 
 	"github.com/whaaaley/decide/src/check"
 	"github.com/whaaaley/decide/src/decisions"
 	"github.com/whaaaley/decide/src/files"
 )
+
+// The most bytes decide check reads from one governed file before it reports the file instead.
+const fileLimit = 8 << 20
 
 const usage = "usage: decide check | decide decide <id> accept|reject --key <k>"
 
@@ -52,8 +55,7 @@ func Run(args []string, dir, stateHome string, stdin io.Reader, stdout io.Writer
 		}
 		var warnings []string
 		problems, warnings, noClaim = check.Run(log, paths, func(path string) (string, error) {
-			data, err := os.ReadFile(filepath.Join(dir, path))
-			return string(data), err
+			return readGoverned(dir, path)
 		})
 		for _, warning := range warnings {
 			fmt.Fprintln(stdout, warning)
@@ -79,6 +81,61 @@ func Run(args []string, dir, stateHome string, stdin io.Reader, stdout io.Writer
 	fmt.Fprintln(stdout, "hint: the log is consistent")
 	fmt.Fprintln(stdout, "next: log each new decision in decisions.toml, then run decide check again")
 	return 0
+}
+
+// Reads at most fileLimit bytes of a regular file under root, refusing a symlink at any step of the path, so a link swapped in after listing is never followed.
+func readGoverned(root, path string) (string, error) {
+	file, err := openNoFollow(root, path)
+	if err != nil {
+		return "", bare(err)
+	}
+	defer file.Close()
+	info, err := file.Stat()
+	if err != nil {
+		return "", bare(err)
+	}
+	if !info.Mode().IsRegular() {
+		return "", errors.New("not a regular file")
+	}
+	data, err := io.ReadAll(io.LimitReader(file, fileLimit+1))
+	if err != nil {
+		return "", bare(err)
+	}
+	if len(data) > fileLimit {
+		return "", errors.New("larger than the file limit")
+	}
+	return string(data), nil
+}
+
+// Opens each folder and then the file with O_NOFOLLOW from the one before, so no symlink anywhere in path is followed, and O_NONBLOCK, so a FIFO swapped in opens without waiting for a writer.
+func openNoFollow(root, path string) (*os.File, error) {
+	dir, err := os.Open(root)
+	if err != nil {
+		return nil, err
+	}
+	parts := strings.Split(path, "/")
+	for i, part := range parts {
+		flags := syscall.O_RDONLY | syscall.O_NOFOLLOW | syscall.O_CLOEXEC | syscall.O_NONBLOCK
+		if i < len(parts)-1 {
+			flags |= syscall.O_DIRECTORY
+		}
+		fd, err := syscall.Openat(int(dir.Fd()), part, flags, 0)
+		dir.Close()
+		if err != nil {
+			return nil, err
+		}
+		dir = os.NewFile(uintptr(fd), part)
+	}
+	return dir, nil
+}
+
+// Drops the path an os.PathError carries, since check prints the path itself in quoted form.
+func bare(err error) error {
+	var pathErr *os.PathError
+	if errors.As(err, &pathErr) {
+		return pathErr.Err
+	}
+	return err
 }
 
 func refusal(stdout io.Writer, message, hint, next string) int {
