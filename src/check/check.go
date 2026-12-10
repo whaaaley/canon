@@ -8,6 +8,7 @@ import (
 	"strconv"
 	"strings"
 	"unicode"
+	"unicode/utf8"
 
 	"github.com/whaaaley/decide/src/claims"
 	"github.com/whaaaley/decide/src/decisions"
@@ -457,9 +458,9 @@ func exact(value any) (*big.Float, bool) {
 	return nil, false
 }
 
-// Writes a path holding a control character in Go's quoted form, so a file name cannot break a problem onto a second line.
+// Writes a path holding invalid UTF-8 or any rune that is not printable in Go's quoted form, so a file name cannot break a problem onto a second line.
 func shownPath(path string) string {
-	if strings.IndexFunc(path, unicode.IsControl) >= 0 {
+	if !utf8.ValidString(path) || strings.IndexFunc(path, func(r rune) bool { return !unicode.IsPrint(r) }) >= 0 {
 		return strconv.Quote(path)
 	}
 	return path

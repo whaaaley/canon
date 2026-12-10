@@ -1,7 +1,8 @@
 {
   "saga": {
     "round_cap": 10,
-    "agent_review": "sh scripts/review --agent codex"
+    "agent_review": "sh scripts/review --agent codex",
+    "issues": "sh scripts/issues"
   },
   "parity": {
     "parity": {

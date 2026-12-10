@@ -1,6 +1,6 @@
 version = 2
 unclaimed = []
-ignore = [".git/**", ".saga/**", "poc/**", "PLAN.md", "TODO.md"]
+ignore = [".git/**", ".saga/**", "node_modules/**", "poc/**", "PLAN.md", "TODO.md"]
 
 [keys]
 "chapter.loop" = { scope = "file" }

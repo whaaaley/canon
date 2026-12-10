@@ -246,7 +246,7 @@ A glob matches the files under the folder holding `decisions.toml`, at any depth
 A file matching any glob in the top-level `ignore` list never counts, so a project lists `.git/**` there to leave out its git folder.
 Only regular files count: decide never follows a symlink, so a symlink is governed by no decision, whatever its target.
 `decide check` reads each governed file a claim tests, and reports a file larger than `fileLimit` in `src/cli/cli.go` as `<path>: cannot read: larger than the file limit` instead of reading it.
-Every path decide prints that holds a newline or other control character is written in Go's quoted form, as `"a\nb.go"`, so each problem stays on one line.
+Every path decide prints that holds invalid UTF-8 or any character that is not printable is written in Go's quoted form, as `"a\nb.go"`, so each problem stays on one line.
 decide needs no version control.
 decide has no claim that a file must exist.
 A glob only scopes a decision, and a glob matching no file is reported as a stale entry.

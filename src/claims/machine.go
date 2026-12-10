@@ -1,7 +1,7 @@
 package claims
 
 import (
-	"fmt"
+	"encoding/binary"
 	"regexp/syntax"
 	"slices"
 	"strings"
@@ -183,8 +183,18 @@ type node struct {
 	r      rune
 }
 
+// Packs both machines' states and the previous rune's class into one string, a's length first so no two states share a key.
 func (n node) key() string {
-	return fmt.Sprint(n.a, "|", n.b, "|", n.prev)
+	out := make([]byte, 0, 4*(len(n.a)+len(n.b)+2))
+	out = binary.LittleEndian.AppendUint32(out, uint32(len(n.a)))
+	for _, pc := range n.a {
+		out = binary.LittleEndian.AppendUint32(out, pc)
+	}
+	for _, pc := range n.b {
+		out = binary.LittleEndian.AppendUint32(out, pc)
+	}
+	out = binary.LittleEndian.AppendUint32(out, uint32(n.prev))
+	return string(out)
 }
 
 // Searches breadth-first for the shortest text a accepts and b, when given, does not, reporting whether one was found and whether the search finished within stateLimit.

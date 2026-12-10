@@ -172,6 +172,16 @@ func TestRun(t *testing.T) {
 		}
 	})
 
+	t.Run("quotes a path holding a line separator so its problem stays on one line", func(t *testing.T) {
+		log := decisions.Log{Decisions: []decisions.Decision{{ID: "D-0001", Files: []string{"*.go"}, Claims: []decisions.Claim{{Op: "not contains", Value: "x"}}}}}
+
+		problems, _, _ := Run(log, []string{"a\u2028b.go"}, holding(map[string]string{"a\u2028b.go": "x"}))
+
+		if want := []string{`D-0001: not contains "x" is held by "a\u2028b.go"`}; !slices.Equal(problems, want) {
+			t.Fatalf("problems = %v, want %v", problems, want)
+		}
+	})
+
 	t.Run("quotes an unreadable path holding a newline so its problem stays on one line", func(t *testing.T) {
 		log := decisions.Log{Decisions: []decisions.Decision{{ID: "D-0001", Files: []string{"*.go"}, Claims: []decisions.Claim{{Op: "not contains", Value: "x"}}}}}
 

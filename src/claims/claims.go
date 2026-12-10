@@ -3,6 +3,7 @@ package claims
 import (
 	"regexp"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/whaaaley/decide/src/decisions"
 )
@@ -24,6 +25,7 @@ type Claim struct {
 	Op, Value string
 	pattern   *regexp.Regexp
 	machine   *machine
+	literal   bool
 }
 
 // Compiles a claim, reading a matches pattern with ^ and $ at every line boundary as README.md states.
@@ -40,7 +42,9 @@ func Compile(c decisions.Claim) (*Claim, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &Claim{Op: c.Op, Value: c.Value, pattern: pattern, machine: m}, nil
+	// Go regexp reads each invalid byte of a text as U+FFFD, so a value holding U+FFFD keeps the regexp to match the same texts.
+	literal := strings.HasSuffix(c.Op, "contains") && !strings.ContainsRune(c.Value, utf8.RuneError)
+	return &Claim{Op: c.Op, Value: c.Value, pattern: pattern, machine: m, literal: literal}, nil
 }
 
 // Required reports whether the claim needs some governed file to hold its text, as contains and matches do.
@@ -50,6 +54,9 @@ func (c *Claim) Required() bool {
 
 // Holds reports whether the text holds the claim's text or pattern, whichever side of the claim it is.
 func (c *Claim) Holds(text string) bool {
+	if c.literal {
+		return strings.Contains(text, c.Value)
+	}
 	return c.pattern.MatchString(text)
 }
 

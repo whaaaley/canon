@@ -27,6 +27,9 @@ func TestHolds(t *testing.T) {
 		{"contains fails on text without it", "contains", "foo", "bar", false},
 		{"matches reads ^ at a line start", "matches", "^b", "a\nb", true},
 		{"matches fails ^ inside a line", "matches", "^b", "ab", false},
+		{"contains reads an invalid byte as the replacement character", "contains", "\uFFFD", "a\xffb", true},
+		{"not contains holds a replacement character an invalid byte stands for", "not contains", "\uFFFD", "a\xffb", true},
+		{"contains finds a plain text beside an invalid byte", "contains", "b", "a\xffb", true},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
