@@ -8,7 +8,7 @@ decide is a command-line tool that checks a project's decision log.
 
 A decision log lists the choices a project has made and why, such as "split the code by area" or "test coverage stays at 80% or more".
 Many projects keep a decision log as architecture decision records, one markdown file per decision.
-decide reads the log from one file, `decisions.toml`, where each decision is written as data that `decide check` can test.
+decide reads the log from one file, `decisions.toml`, where each decision is data that `decide check` tests.
 
 Each decision lists the files it governs as globs, which are file-path patterns: `src/**` means every file under `src/`.
 Each decision then states what it requires as data instead of prose, in one of two forms:
@@ -153,7 +153,7 @@ This section lists exit codes, the lines decide prints for agents, the log's for
   - an unknown command or extra argument: `usage: decide check | decide decide <id> accept|reject --key <k> | decide help`;
   - the log differs from what the user last accepted, as [When decide refuses](#when-decide-refuses) lists;
   - `decisions.toml` is missing: `decide: decisions.toml not found`;
-  - `version` is missing or not 2: `decide: decisions.toml has version <v>, and this decide reads version 2`.
+  - `version` is not 2: `decide: decisions.toml has version <v>, and this decide reads version 2`.
 
 ### Guidance for agents
 
@@ -207,7 +207,7 @@ Any amount of free text: the decision, why, and what it rejected.
   - `rules`: a list of tables, each `{ key, op, value }`, stating what value a setting in `[keys]` may take, as [Rules](#rules) describes.
 
 `decide check` reports a problem for any other key, a value of the wrong type, or a missing `id`, `title`, `files`, `decided_by` or `date`.
-The problem names the key, the decision's id if it has one, and the line number if TOML gives one.
+The problem names the key, the decision's id if it has one, and its line number when TOML reports it.
 
 `[keys]` names every setting a rule may use, each with a `scope` of `file` or `project` and, optionally, the `values` it allows.
 `unclaimed` lists the ids of decisions allowed to stand with no rules or claims.
@@ -236,7 +236,7 @@ decide checks all the rules together, not two at a time, because three rules can
 When the key lists `values`, each rule is first narrowed to those values.
 For example, on a `db.engine` key that allows only `sqlite` and `postgres`, the rules `!= "sqlite"` and `!= "postgres"` conflict.
 Numbers are integers or finite floats, compared exactly over all real numbers.
-So `1` and `1.0` are the same number, and `< 80` and `>= 80` have no number in common.
+So `1` and `1.0` are the same number, and `< 80` and `>= 80` share no number.
 
 A key's `scope` says which rules are compared:
 
@@ -255,7 +255,7 @@ Conflict: D-0004 and D-0009 cannot both hold for db.engine across the project
 ```
 
 Files that share the same conflicting group of decisions are merged onto one line.
-Three or more decisions are named as `D-0001, D-0002 and D-0003 cannot both hold`, and one decision whose own rules contradict as `D-0001 cannot hold`.
+Three or more decisions are named as `D-0001, D-0002 and D-0003 cannot both hold`, and a decision whose rules contradict each other as `D-0001 cannot hold`.
 
 ### Claims
 
@@ -465,10 +465,10 @@ The files a reader or contributor needs, from the program outward:
 - `decisions.toml`: decide's own decision log.
 - `SKILL.md`: the rules an agent follows when it uses decide.
 - `AGENTS.md` and `CLAUDE.md`: links to this README, for agents that look for those names.
-- `tools.config.json` and `scripts/review`: saga's settings, and the script that hands a step to the reviewer agent.
-- `.github/workflows/check.yaml`: runs the lint, test and structure checks on every pull request and before each release.
+- `tools.config.json` and `scripts/review`: saga's settings, and the script that hands a step to the reviewer.
+- `.github/workflows/check.yaml`: runs the lint, test and structure checks on each pull request and before a release.
 - `.github/workflows/release.yaml` and `scripts/ci/create-release.sh`: on every push to `main`, run the checks, then publish a GitHub release tagged `v0.1.<run>`, which is what `go install github.com/whaaaley/decide@latest` installs.
-- `konsistent.json`: the repository's layout as [konsistent](https://github.com/vercel-labs/konsistent) conventions, so the file tree can be read and checked from one file. `package.json` pins konsistent as decide's only Node dependency, which `go install` never reads.
+- `konsistent.json`: the repository's layout as [konsistent](https://github.com/vercel-labs/konsistent) conventions, so the file tree can be read and checked from one file. `package.json` pins konsistent as decide's only Node dependency, which `go install` ignores.
 
 ## Testing instructions
 
