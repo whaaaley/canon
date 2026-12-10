@@ -328,6 +328,7 @@ title = "A tamper-proof seal copied from parity's trust"
 files = ["README.md", "SKILL.md"]
 decided_by = "Dustin"
 date = 2026-12-08
+superseded_by = "D-0041"
 claims = [
   { op = "contains", value = "decide decide <id> accept|reject --key <k>" },
   { op = "contains", value = "decide never pins on trust" },
@@ -409,6 +410,7 @@ files = ["README.md"]
 decided_by = "Dustin"
 date = 2026-12-08
 supersedes = "D-0015"
+superseded_by = "D-0042"
 claims = [
   { op = "matches", value = "^- `2`: decide refused to run" },
   { op = "matches", value = "^- `next:` " },
@@ -675,4 +677,90 @@ decide check counts only regular files and never follows a symlink, so a link in
 It reports a governed file larger than fileLimit instead of reading it, so one huge file cannot stall or exhaust a check.
 Every path it prints that holds a control character is Go-quoted, so a crafted file name cannot forge extra problem lines.
 This closes the security review's finding on src/cli/cli.go reading through symlinks and reading files of any size.
+"""
+
+[[decision]]
+id = "D-0039"
+title = "The README's Usage section is a man page"
+files = ["README.md"]
+decided_by = "Dustin"
+date = 2026-12-10
+claims = [
+  { op = "matches", value = "^NAME$" },
+  { op = "matches", value = "^SYNOPSIS$" },
+  { op = "matches", value = "^DESCRIPTION$" },
+  { op = "matches", value = "^COMMANDS$" },
+  { op = "matches", value = "^EXIT STATUS$" },
+  { op = "matches", value = "^FILES$" },
+  { op = "matches", value = "^ENVIRONMENT$" },
+]
+body = """
+decide's usage is one man page in man(7) section order, NAME, SYNOPSIS, DESCRIPTION, COMMANDS, EXIT STATUS, FILES and ENVIRONMENT, held as the single fenced block under the README's Usage heading.
+A first run, exit codes and refusals, and guidance for agents move under What it does, since they explain rather than list.
+The user asked for a man-page Usage section in the manpage saga, merged into Next release on 2026-12-10.
+"""
+
+[[decision]]
+id = "D-0040"
+title = "decide help prints the README's Usage page"
+files = ["README.md"]
+decided_by = "Dustin"
+date = 2026-12-10
+claims = [
+  { op = "contains", value = "`decide help` prints this page, and `decide --help` prints the same." },
+  { op = "matches", value = "^    help, --help$" },
+]
+body = """
+decide help and decide --help print the README's Usage page to stdout and exit 0, so a reader at a terminal and a reader of the README see the same page.
+The page is one Go string constant in src/cli, and a test there compares it byte for byte with the README's Usage block, since a claim tests one file and cannot compare two.
+The user asked for this in the manpage saga, merged into Next release on 2026-12-10.
+"""
+
+[[decision]]
+id = "D-0041"
+title = "A tamper-proof seal copied from parity's trust"
+files = ["README.md", "SKILL.md"]
+decided_by = "Dustin"
+date = 2026-12-10
+supersedes = "D-0020"
+claims = [
+  { op = "contains", value = "decide decide <id> accept|reject --key <k>" },
+  { op = "contains", value = "decide never pins on trust" },
+  { op = "contains", value = "copied from [parity](https://github.com/whaaaley/parity)'s trust" },
+  { op = "contains", value = "Never run `decide decide`" },
+  { op = "contains", value = "signed with HMAC-SHA256" },
+  { op = "contains", value = "`keys`, `unclaimed` and `ignore`, each as one entry" },
+  { op = "contains", value = "each decision, as `decision <id>`" },
+  { op = "contains", value = "re-encoded as TOML with sorted keys" },
+  { op = "contains", value = "decide keeps its state outside the project, in `$XDG_STATE_HOME/decide/<project>/`" },
+]
+body = """
+decide pins keys, unclaimed, ignore and each decision in signed state outside the project, refuses every command but decide decide and decide help while the log differs from its pins, and raises one request per changed or new entry that only the user settles with decide decide.
+A new decision is pinned only once the user accepts it, which is how an agent-made decision reaches the user under any harness.
+The design and code shape are copied from parity's trust so the two tools behave alike, with one departure: pins are TOML re-encoded with sorted keys rather than JSON, which keeps value types and exact integers.
+The README links parity here because this section copies its behavior, where D-0017 left parity unnamed as a source of hand-copied files.
+decide help prints its page whatever the log holds, since it reads no log; the user asked for it on 2026-12-10, superseding D-0020.
+Rejected: saga's per-file seal, which suits many files where decide guards one; and sharing parity's trust package now, left open until both copies can be compared.
+"""
+
+[[decision]]
+id = "D-0042"
+title = "Exit codes, hint and next, except a settled request"
+files = ["README.md"]
+decided_by = "Dustin"
+date = 2026-12-10
+supersedes = "D-0024"
+claims = [
+  { op = "matches", value = "^- `2`: decide refused to run" },
+  { op = "matches", value = "^- `next:` " },
+  { op = "matches", value = "^- `hint:` " },
+  { op = "contains", value = "A successful `decide decide` prints only its result" },
+  { op = "contains", value = "Every run except a successful `decide decide` and `decide help` ends with lines" },
+  { op = "not contains", value = "don't:" },
+]
+body = """
+decide exits 0 when done, 1 when the log has problems, and 2 when it refuses to run, ending every run with a hint: line and a next: line, except a successful decide decide, which prints only accepted <entry> or rejected <entry>, and decide help, which prints only its page.
+saga's window runs decide decide, not an agent, so guidance there goes unread; this matches parity, as the user signed off in parity's seal alignment on 2026-12-08.
+decide help ends with no hint: or next: line, so its output is the README's Usage page byte for byte; this supersedes D-0024 on 2026-12-10.
+It prints no don't: line, since naming a forbidden shortcut can prime an agent toward it.
 """

@@ -16,15 +16,19 @@ import (
 // The most bytes decide check reads from one governed file before it reports the file instead.
 const fileLimit = 8 << 20
 
-const usage = "usage: decide check | decide decide <id> accept|reject --key <k>"
+const usage = "usage: decide check | decide decide <id> accept|reject --key <k> | decide help"
 
 // Runs one decide command in dir, writing its output to stdout, and returns the exit code.
 func Run(args []string, dir, stateHome string, stdin io.Reader, stdout io.Writer) int {
 	if len(args) == 5 && args[0] == "decide" && args[3] == "--key" && (args[2] == "accept" || args[2] == "reject") {
 		return runDecide(dir, stateHome, args[1:], stdin, stdout)
 	}
+	if len(args) == 1 && (args[0] == "help" || args[0] == "--help") {
+		fmt.Fprint(stdout, page)
+		return 0
+	}
 	if len(args) != 1 || args[0] != "check" {
-		return refusal(stdout, usage, "decide takes check, or decide with a request id, accept or reject, and --key", "run decide check")
+		return refusal(stdout, usage, "decide takes check, help, or decide with a request id, accept or reject, and --key", "run decide check")
 	}
 	log, problems, text, err := decisions.Load(dir)
 	var refused decisions.Refusal

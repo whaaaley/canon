@@ -74,9 +74,65 @@ decide is a single Go program.
 
 ## Usage
 
-decide has two commands.
-Run either command from the folder that holds `decisions.toml`.
-That file holds all of decide's configuration as well as the log; decide reads no other file for settings.
+`decide help` prints this page, and `decide --help` prints the same.
+
+```
+NAME
+    decide - check a project's decision log
+
+SYNOPSIS
+    decide check
+    decide decide <id> accept|reject --key <k>
+    decide help
+
+DESCRIPTION
+    decide reads decisions.toml in the current folder and reports each
+    decision that contradicts another, each claim the governed files
+    break, and each entry that matches no file, one problem per line.
+    No language model is involved: the same log and files always give
+    the same problems. Every run but a settled request and this page
+    ends with a hint: line and a next: line for an agent.
+
+COMMANDS
+    check
+        Read the log and print one line per problem. Refuses while
+        the log differs from what the user last accepted.
+
+    decide <id> accept|reject --key <k>
+        Settle request <id> with the key in its <id>.key file. Only
+        the user runs it, usually through saga's window.
+
+    help, --help
+        Print this page.
+
+EXIT STATUS
+    0   check: the log is consistent; decide: the request was settled;
+        help: the page was printed.
+    1   check: the log has problems, each printed on its own line.
+    2   decide refused to run, printing why.
+
+FILES
+    decisions.toml
+        The log, in the current folder, which holds all of decide's configuration
+        as well as the log.
+
+    $XDG_STATE_HOME/decide/<project>/
+        The pinned log, its signing secret and the decided requests.
+
+    $XDG_STATE_HOME/saga/unlock/<project>/decide/
+        The requests waiting on the user, each <id>.toml and <id>.key.
+
+ENVIRONMENT
+    XDG_STATE_HOME
+        Where decide keeps its state; $HOME/.local/state when unset.
+
+    HOME
+        Used when XDG_STATE_HOME is unset.
+```
+
+## What it does
+
+This section describes a first run, exit codes, guidance for agents, the log's format, how a glob picks files, and every problem `decide check` reports.
 
 ### A first run
 
@@ -86,34 +142,25 @@ That file holds all of decide's configuration as well as the log; decide reads n
 4. Run `decide check` again. `decide check` prints one line per problem.
 5. Fix each problem by superseding or correcting a decision, accept the request each change files, and run `decide check` again until it exits 0.
 
-### Commands
-
-- `decide check` reads the log and prints one line per problem. `decide check` exits 1 if there is any problem listed under [What it checks](#what-it-checks).
-- `decide decide <id> accept|reject --key <k>` settles a request, as [Deciding a request](#deciding-a-request) describes. Only the user runs `decide decide`.
-
 ### Exit codes and refusals
 
-- `0`: for `decide check`, the log is consistent; for `decide decide`, the request was settled, though other requests may still wait.
+- `0`: for `decide check`, the log is consistent; for `decide decide`, the request was settled, though other requests may still wait; for `decide help`, the page was printed.
 - `1`: the log has problems, each printed on its own line.
 - `2`: decide refused to run, printing why:
-  - an unknown command or extra argument: `usage: decide check | decide decide <id> accept|reject --key <k>`;
+  - an unknown command or extra argument: `usage: decide check | decide decide <id> accept|reject --key <k> | decide help`;
   - the log differs from what the user last accepted, as [When decide refuses](#when-decide-refuses) lists;
   - `decisions.toml` is missing: `decide: decisions.toml not found`;
   - `version` is missing or not 2: `decide: decisions.toml has version <v>, and this decide reads version 2`.
 
 ### Guidance for agents
 
-Every run except a successful `decide decide` ends with lines for an agent reading the output:
+Every run except a successful `decide decide` and `decide help` ends with lines for an agent reading the output:
 
 - `hint:` what the result means;
 - `next:` the command or action to take next.
 
 A successful `decide decide` prints only its result, `accepted <entry>` or `rejected <entry>`, since saga's window runs `decide decide` rather than an agent.
 The `hint:` and `next:` lines say only what to do. A failed check's `next:` line, for example, says to fix each problem printed above it.
-
-## What it does
-
-This section describes the log's format, how a glob picks files, and every problem `decide check` reports.
 
 ### The log
 

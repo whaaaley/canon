@@ -18,7 +18,7 @@ id = "help"
 needs = ["decisions"]
 label = "Help"
 goal = "Add decide help and --help printing the man page to stdout with exit 0, make the README's Usage section a single fenced block holding exactly that output, and cover the command with a test, until format, lint, tests, structure and decisions pass"
-check = { gate = "command_succeed", run = "scripts/check lint && scripts/check test && scripts/check structure && scripts/check decisions && go run . --help > /dev/null && diff <(go run . --help) <(awk '/^## Usage$/{f=1;next} /^## /{f=0} f' README.md | sed -n '/^```/,/^```/p' | sed '1d;$d')" }
+check = { gate = "command_succeed", run = "scripts/check lint && scripts/check test && scripts/check structure && scripts/check decisions && go run . --help > .saga/help.txt && awk '/^## Usage$/{f=1;next} /^## /{f=0} f' README.md | sed -n '/^```/,/^```/p' | sed '1d;$d' | cmp - .saga/help.txt" }
 
 [[step]]
 id = "review"

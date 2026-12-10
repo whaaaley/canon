@@ -95,6 +95,26 @@ func expectLine(t *testing.T, out string, parts ...string) {
 	t.Fatalf("no line holds all of %q:\n%s", parts, out)
 }
 
+func TestHelp(t *testing.T) {
+	for _, arg := range []string{"help", "--help"} {
+		t.Run("prints the README's Usage page for "+arg, func(t *testing.T) {
+			readme, err := os.ReadFile("../../README.md")
+			if err != nil {
+				t.Fatal(err)
+			}
+			_, usage, _ := strings.Cut(string(readme), "\n## Usage\n")
+			_, block, _ := strings.Cut(usage, "```\n")
+			block, _, _ = strings.Cut(block, "```\n")
+
+			code, out := project(t, map[string]string{}).run(t, "", arg)
+
+			if code != 0 || out != block {
+				t.Fatalf("exit %d, output differs from the README's Usage block:\n%s", code, out)
+			}
+		})
+	}
+}
+
 func TestRefusals(t *testing.T) {
 	t.Run("refuses an unknown command with the usage line", func(t *testing.T) {
 		code, out := run(t, logWith(), "list")

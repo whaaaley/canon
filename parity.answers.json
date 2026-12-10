@@ -25,6 +25,15 @@
             "behavior": "decide's decisions check would run an installed decide instead of the code under change"
           }
         ]
+      },
+      "scripts/issues": {
+        "file": [
+          {
+            "why": "decide lists its GitHub issues in saga's window; parity has set up no issue sidebar",
+            "verdict": "project",
+            "behavior": "saga's window shows decide's GitHub issues"
+          }
+        ]
       }
     },
     "patterns": {}
