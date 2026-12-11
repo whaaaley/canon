@@ -232,7 +232,7 @@ func TestCheckReads(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		_, err := readGoverned(root, "src/a.txt")
+		_, err := readGoverned(root, "src/a.txt", make([]byte, 32<<10))
 
 		if err == nil {
 			t.Fatal("read through a symlinked folder")
@@ -245,7 +245,7 @@ func TestCheckReads(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		_, err := readGoverned(root, "a.txt")
+		_, err := readGoverned(root, "a.txt", make([]byte, 32<<10))
 
 		if err == nil {
 			t.Fatal("read through a symlink")
@@ -258,7 +258,7 @@ func TestCheckReads(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		_, err := readGoverned(root, "a.txt")
+		_, err := readGoverned(root, "a.txt", make([]byte, 32<<10))
 
 		if err == nil || err.Error() != "not a regular file" {
 			t.Fatalf("err = %v, want not a regular file", err)

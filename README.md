@@ -6,6 +6,8 @@
 
 decide is a command-line tool that checks a project's decision log.
 
+<img src="results.svg" width="100%" alt="Time and peak memory of decide check on saga's and parity's decision logs, this version compared with v0.1.20">
+
 A decision log lists the choices a project has made and why, such as "split the code by area" or "test coverage stays at 80% or more".
 Many projects keep a decision log as architecture decision records, one markdown file per decision.
 decide reads the log from one file, `decisions.toml`, where each decision is data that `decide check` tests.
@@ -450,6 +452,30 @@ Locally, keep `decide check` as the gate, as a saga gate does, since `decide lin
 
 decide's trust design is copied from [parity](https://github.com/whaaaley/parity)'s trust, so a user who knows parity's trust design knows decide's.
 
+## Performance
+
+The chart at the top times `decide check` on two real decision logs, [saga](https://github.com/whaaaley/saga)'s and [parity](https://github.com/whaaaley/parity)'s, and records each run's peak memory, comparing this version with v0.1.20.
+On saga's log, whose patterns make the claim search the most work, this version runs about ten times faster in half the memory.
+`results.json` holds every median with the fastest and slowest run.
+
+To run it, clone saga and parity beside decide, then from decide's root:
+
+```sh
+scripts/bench v0.1.20 ../saga ../parity
+```
+
+`scripts/bench` builds `bench/measure` inside the named version's tree and inside the working tree, runs each on every log `BENCH_RUNS` times, 15 by default, alternating which goes first, and `bench/chart` writes `results.json` and `results.svg`.
+Each run is its own process, so memory is the whole process's peak, including the few MiB any Go program starts with.
+
+How it got faster:
+
+- **Each step worked out once.** The claim search numbers every set of pattern states it reaches and keeps each step between them, since a search reaches the same set again and again.
+- **Small tables.** Steps sit in rows made only when a step reads them, and a set is stored once, found by a hash of its contents.
+- **No search where none is needed.** Two `contains` claims are compared directly, and a `contains` claim is never searched for whether some text can hold it.
+- **Each glob compiled once.** A decision's globs compile once per run rather than once per file.
+- **Each file read once.** A governed file is read into one string sized from the file, tested against every claim on it, and dropped.
+- **A tighter heap.** decide runs once and exits, so `gcPercent` in `main.go` collects garbage sooner than Go's default, which cost no measurable time.
+
 ## Prior art
 
 Writing down decisions is not new; decide's part is checking them.
@@ -482,6 +508,7 @@ The files a reader or contributor needs, from the program outward:
 - `main.go`: the program's entry point. `main.go` passes its arguments to `cli.Run`.
 - `src/`: the code, one Go package per area, with tests beside each except the `testtree` test helper.
 - `scripts/check`: runs the lint, test and structure checks below, and `decisions` checks decide's own log.
+- `scripts/bench`, `bench/` and `results.json` and `results.svg`: the benchmark and the chart [Performance](#performance) describes.
 - `chapters/` and `sagas/`: decide is developed with [saga](https://github.com/whaaaley/saga), a harness that runs work as ordered steps each passed by a check or a review. `chapters/` and `sagas/` hold the steps that build decide.
 - `decisions.toml`: decide's own decision log.
 - `SKILL.md`: the rules an agent follows when it uses decide.

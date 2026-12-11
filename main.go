@@ -3,11 +3,16 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"runtime/debug"
 
 	"github.com/whaaaley/decide/src/cli"
 )
 
+// gcPercent collects garbage once the heap grows a quarter past what is live, since decide runs once and exits, so a smaller heap costs it next to no time.
+const gcPercent = 25
+
 func main() {
+	debug.SetGCPercent(gcPercent)
 	// The state folder is named for the project's absolute path, so decide is handed the working directory, never ".".
 	dir, err := os.Getwd()
 	if err != nil {

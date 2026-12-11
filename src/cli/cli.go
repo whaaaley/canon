@@ -59,8 +59,9 @@ func Run(args []string, dir, stateHome string, stdin io.Reader, stdout io.Writer
 			return refusal(stdout, "decide: "+err.Error(), "decide could not list the project's files", "fix what the line above names, then run decide check again")
 		}
 		var warnings []string
+		buffer := make([]byte, 32<<10)
 		problems, warnings, noClaim = check.Run(log, paths, func(path string) (string, error) {
-			return readGoverned(dir, path)
+			return readGoverned(dir, path, buffer)
 		})
 		for _, warning := range warnings {
 			fmt.Fprintln(stdout, warning)
@@ -98,8 +99,8 @@ func Run(args []string, dir, stateHome string, stdin io.Reader, stdout io.Writer
 	return 0
 }
 
-// Reads at most fileLimit bytes of a regular file under root, refusing a symlink at any step of the path, so a link swapped in after listing is never followed.
-func readGoverned(root, path string) (string, error) {
+// Reads at most fileLimit bytes of a regular file under root through buffer, refusing a symlink at any step of the path, so a link swapped in after listing is never followed.
+func readGoverned(root, path string, buffer []byte) (string, error) {
 	file, err := openNoFollow(root, path)
 	if err != nil {
 		return "", bare(err)
@@ -112,14 +113,17 @@ func readGoverned(root, path string) (string, error) {
 	if !info.Mode().IsRegular() {
 		return "", errors.New("not a regular file")
 	}
-	data, err := io.ReadAll(io.LimitReader(file, fileLimit+1))
-	if err != nil {
+	// The text is read straight into a string sized from the file's own size, so each file is copied once rather than grown in steps and copied again.
+	size := min(info.Size(), fileLimit) + 1
+	var text strings.Builder
+	text.Grow(int(size))
+	if _, err := io.CopyBuffer(&text, io.LimitReader(file, fileLimit+1), buffer); err != nil {
 		return "", bare(err)
 	}
-	if len(data) > fileLimit {
+	if text.Len() > fileLimit {
 		return "", errors.New("larger than the file limit")
 	}
-	return string(data), nil
+	return text.String(), nil
 }
 
 // Opens each folder and then the file with O_NOFOLLOW from the one before, so no symlink anywhere in path is followed, and O_NONBLOCK, so a FIFO swapped in opens without waiting for a writer.

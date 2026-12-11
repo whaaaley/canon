@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 324" role="img" aria-label="decide current compared with decide v0.1.20. Median of 15 runs, go1.27.5 on darwin arm64">
+<style>.label, .value, .title, .heading { font: 13px ui-sans-serif, system-ui, sans-serif; fill: #6e7781 } .title { font-size: 14px; font-weight: 600 } .value { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px } .heading { font-weight: 600; fill: #8c959f } .before { fill: #8c959f; fill-opacity: 0.6 } .after { fill: #2f81f7 }</style>
+<text x="0" y="16" class="title">decide current compared with decide v0.1.20</text>
+<text x="720" y="16" text-anchor="end" class="label">Median of 15 runs, go1.27.5 on darwin arm64</text>
+<rect x="0" y="29" width="12" height="12" rx="2" class="before"/>
+<text x="18" y="40" class="label">decide v0.1.20</text>
+<rect x="200" y="29" width="12" height="12" rx="2" class="after"/>
+<text x="218" y="40" class="label">decide current</text>
+<text x="0" y="74" class="heading">Time per decision log, in ms (shorter is faster)</text>
+<text x="0" y="106" class="label">saga</text>
+<rect x="110" y="86" width="520.0" height="14" rx="3" class="before"/>
+<text x="720" y="97" text-anchor="end" class="value">16638.4 ms</text>
+<rect x="110" y="104" width="50.2" height="14" rx="3" class="after"/>
+<text x="720" y="115" text-anchor="end" class="value">1606.5 ms</text>
+<text x="0" y="154" class="label">parity</text>
+<rect x="110" y="134" width="520.0" height="14" rx="3" class="before"/>
+<text x="720" y="145" text-anchor="end" class="value">46.3 ms</text>
+<rect x="110" y="152" width="282.3" height="14" rx="3" class="after"/>
+<text x="720" y="163" text-anchor="end" class="value">25.1 ms</text>
+<text x="0" y="216" class="heading">Peak memory per decision log, in MiB (shorter is less)</text>
+<text x="0" y="248" class="label">saga</text>
+<rect x="110" y="228" width="520.0" height="14" rx="3" class="before"/>
+<text x="720" y="239" text-anchor="end" class="value">30.7 MiB</text>
+<rect x="110" y="246" width="262.4" height="14" rx="3" class="after"/>
+<text x="720" y="257" text-anchor="end" class="value">15.5 MiB</text>
+<text x="0" y="296" class="label">parity</text>
+<rect x="110" y="276" width="520.0" height="14" rx="3" class="before"/>
+<text x="720" y="287" text-anchor="end" class="value">11.3 MiB</text>
+<rect x="110" y="294" width="355.3" height="14" rx="3" class="after"/>
+<text x="720" y="305" text-anchor="end" class="value">7.7 MiB</text>
+</svg>

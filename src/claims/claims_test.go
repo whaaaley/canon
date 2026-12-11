@@ -93,6 +93,16 @@ func TestContradiction(t *testing.T) {
 		})
 	}
 
+	t.Run("gives the shortest text the required pattern needs as the example", func(t *testing.T) {
+		required, forbidden := compiled(t, "matches", "zyx"), compiled(t, "not matches", "y")
+
+		verdict, witness := Contradiction(required, forbidden)
+
+		if verdict != Contradicts || witness != "zyx" {
+			t.Fatalf("Contradiction = %v, %q, want Contradicts, \"zyx\"", verdict, witness)
+		}
+	})
+
 	t.Run("leaves a pair undecided past the search limit", func(t *testing.T) {
 		wide := "(a|b)*a" + strings.Repeat("(a|b)", 24)
 		required, forbidden := compiled(t, "matches", wide), compiled(t, "not matches", "(a|b)*b"+strings.Repeat("(a|b)", 24))

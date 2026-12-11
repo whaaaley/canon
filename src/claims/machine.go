@@ -1,7 +1,6 @@
 package claims
 
 import (
-	"encoding/binary"
 	"regexp/syntax"
 	"slices"
 	"strings"
@@ -17,17 +16,39 @@ const workLimit = 20000000
 // machine runs a claim's pattern wrapped in .* on both sides, so it accepts exactly the texts the pattern matches inside.
 // It numbers each state set it reaches and keeps every step and acceptance it has worked out, since a search reaches the same set again and again.
 type machine struct {
-	prog      *syntax.Prog
-	sets      [][]uint32
-	ids       map[string]int
-	steps     map[move]int
-	accepting map[move]bool
+	prog *syntax.Prog
+	sets [][]uint32
+	// ids finds a set by the hash of its instructions, chaining sets that share a hash through later, so a set is kept once rather than again as a map key.
+	ids   map[uint64]int32
+	later []int32
+	// rows numbers, per set and previous class, that pair's row in steps plus one, or 0 while no step has read it, so a set costs four numbers until a step reads it.
+	// A row holds one entry per alphabet rune: the next set's number plus one, or 0 while not yet worked out.
+	rows  [][classes]int32
+	steps [][]int32
+	// accepting holds, per set, one entry per previous class: 0 while not yet worked out, 1 for rejecting and 2 for accepting.
+	accepting [][classes]int8
+	runes     int
+	// followed and resolved mark the instructions one follow or resolve call has visited by that call's generation, so no call allocates a set of its own.
+	followed, resolved    []uint32
+	followGen, resolveGen uint32
+	// The buffers below are reused by every call, so follow and resolve return slices valid only until their next call, and intern copies a set before keeping it.
+	pending, followOut, queue, kept, next []uint32
 }
 
-// move names one state set read after a rune of class prev, then rune r.
-type move struct {
-	set     int
-	prev, r rune
+// classes counts the previous-rune classes a step reads: the text's start, a newline, a word rune and any other.
+const classes = 4
+
+// Numbers the class of the previous rune as an index into a set's tables.
+func classIndex(prev rune) int {
+	switch prev {
+	case -1:
+		return 0
+	case '\n':
+		return 1
+	case 'a':
+		return 2
+	}
+	return 3
 }
 
 func compileMachine(source string) (*machine, error) {
@@ -41,51 +62,56 @@ func compileMachine(source string) (*machine, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &machine{prog: prog, ids: map[string]int{}, steps: map[move]int{}, accepting: map[move]bool{}}, nil
+	return &machine{
+		prog:     prog,
+		ids:      map[uint64]int32{},
+		followed: make([]uint32, len(prog.Inst)),
+		resolved: make([]uint32, len(prog.Inst)),
+	}, nil
 }
 
 // Follows every instruction that consumes nothing and asserts nothing, keeping rune, match and empty-width instructions.
 func (m *machine) follow(pcs []uint32) []uint32 {
-	seen := map[uint32]bool{}
-	var out []uint32
-	var visit func(uint32)
-	visit = func(pc uint32) {
-		if seen[pc] {
-			return
+	m.followGen++
+	out := m.followOut[:0]
+	pending := append(m.pending[:0], pcs...)
+	for len(pending) > 0 {
+		pc := pending[len(pending)-1]
+		pending = pending[:len(pending)-1]
+		if m.followed[pc] == m.followGen {
+			continue
 		}
-		seen[pc] = true
+		m.followed[pc] = m.followGen
 		inst := m.prog.Inst[pc]
 		switch inst.Op {
 		case syntax.InstAlt, syntax.InstAltMatch:
-			visit(inst.Out)
-			visit(inst.Arg)
+			pending = append(pending, inst.Arg, inst.Out)
 		case syntax.InstCapture, syntax.InstNop:
-			visit(inst.Out)
+			pending = append(pending, inst.Out)
 		case syntax.InstFail:
 		default:
 			out = append(out, pc)
 		}
 	}
-	for _, pc := range pcs {
-		visit(pc)
-	}
+	m.pending = pending
 	slices.Sort(out)
+	m.followOut = out
 	return out
 }
 
 // Passes each empty-width instruction whose assertion holds between prev and next, where -1 stands for the text's start or end, visiting each instruction once so a cycle of assertions ends.
 func (m *machine) resolve(pcs []uint32, prev, next rune) []uint32 {
 	context := syntax.EmptyOpContext(prev, next)
-	seen := map[uint32]bool{}
-	var kept []uint32
-	queue := slices.Clone(pcs)
-	for len(queue) > 0 {
-		pc := queue[0]
-		queue = queue[1:]
-		if seen[pc] {
+	m.resolveGen++
+	gen := m.resolveGen
+	kept := m.kept[:0]
+	queue := append(m.queue[:0], pcs...)
+	for head := 0; head < len(queue); head++ {
+		pc := queue[head]
+		if m.resolved[pc] == gen {
 			continue
 		}
-		seen[pc] = true
+		m.resolved[pc] = gen
 		inst := m.prog.Inst[pc]
 		if inst.Op != syntax.InstEmptyWidth {
 			kept = append(kept, pc)
@@ -95,21 +121,46 @@ func (m *machine) resolve(pcs []uint32, prev, next rune) []uint32 {
 			queue = append(queue, m.follow([]uint32{inst.Out})...)
 		}
 	}
+	m.queue = queue
 	slices.Sort(kept)
+	m.kept = kept
 	return kept
+}
+
+// Drops every state set, step and acceptance worked out so far and sizes the step tables for a search over that many alphabet runes, so a machine holds only what its current search reached.
+func (m *machine) forget(runes int) {
+	m.sets = nil
+	clear(m.ids)
+	m.later = nil
+	m.rows = nil
+	m.steps = nil
+	m.accepting = nil
+	m.runes = runes
 }
 
 // Numbers a sorted state set, giving the same set the same number every time.
 func (m *machine) intern(pcs []uint32) int {
-	key := make([]byte, 0, 4*len(pcs))
+	hash := uint64(14695981039346656037)
 	for _, pc := range pcs {
-		key = binary.LittleEndian.AppendUint32(key, pc)
+		hash = (hash ^ uint64(pc)) * 1099511628211
 	}
-	if id, ok := m.ids[string(key)]; ok {
-		return id
+	first, found := m.ids[hash]
+	if found {
+		for id := first; id >= 0; id = m.later[id] {
+			if slices.Equal(m.sets[id], pcs) {
+				return int(id)
+			}
+		}
 	}
-	m.sets = append(m.sets, pcs)
-	m.ids[string(key)] = len(m.sets) - 1
+	m.sets = append(m.sets, slices.Clone(pcs))
+	m.rows = append(m.rows, [classes]int32{})
+	m.accepting = append(m.accepting, [classes]int8{})
+	next := int32(-1)
+	if found {
+		next = first
+	}
+	m.later = append(m.later, next)
+	m.ids[hash] = int32(len(m.sets) - 1)
 	return len(m.sets) - 1
 }
 
@@ -117,27 +168,34 @@ func (m *machine) start() int {
 	return m.intern(m.follow([]uint32{uint32(m.prog.Start)}))
 }
 
-func (m *machine) step(set int, prev, r rune) int {
-	key := move{set, prev, r}
-	if next, ok := m.steps[key]; ok {
-		return next
+// Steps set on rune r, the i-th rune of the search's alphabet, read after a rune of class prev.
+func (m *machine) step(set int, prev rune, i int, r rune) int {
+	at := &m.rows[set][classIndex(prev)]
+	if *at == 0 {
+		m.steps = append(m.steps, make([]int32, m.runes))
+		*at = int32(len(m.steps))
 	}
-	var next []uint32
+	row := m.steps[*at-1]
+	if next := row[i]; next > 0 {
+		return int(next - 1)
+	}
+	next := m.next[:0]
 	for _, pc := range m.resolve(m.sets[set], prev, r) {
 		inst := m.prog.Inst[pc]
 		if inst.Op != syntax.InstMatch && inst.MatchRune(r) {
 			next = append(next, inst.Out)
 		}
 	}
+	m.next = next
 	id := m.intern(m.follow(next))
-	m.steps[key] = id
+	row[i] = int32(id + 1)
 	return id
 }
 
 func (m *machine) accepts(set int, prev rune) bool {
-	key := move{set, prev, 0}
-	if accepted, ok := m.accepting[key]; ok {
-		return accepted
+	known := &m.accepting[set][classIndex(prev)]
+	if *known > 0 {
+		return *known == 2
 	}
 	accepted := false
 	for _, pc := range m.resolve(m.sets[set], prev, -1) {
@@ -146,7 +204,10 @@ func (m *machine) accepts(set int, prev rune) bool {
 			break
 		}
 	}
-	m.accepting[key] = accepted
+	*known = 1
+	if accepted {
+		*known = 2
+	}
 	return accepted
 }
 
@@ -218,30 +279,35 @@ func alphabet(a, b *machine) []rune {
 }
 
 // state is one product state: a's set, b's set and the previous rune's class.
+// state and node hold 32-bit fields, since a search keeps one of each per state it visits and stateLimit keeps every number in range.
 type state struct {
-	a, b int
+	a, b int32
 	prev rune
 }
 
 type node struct {
 	state
-	parent int
+	parent int32
 	r      rune
 }
 
 // Searches breadth-first for the shortest text a accepts and b, when given, does not, reporting whether one was found and whether the search finished within stateLimit and workLimit.
 func search(a, b *machine) (string, bool, bool) {
 	runes := alphabet(a, b)
-	first := state{a: a.start(), prev: -1}
+	a.forget(len(runes))
 	if b != nil {
-		first.b = b.start()
+		b.forget(len(runes))
+	}
+	first := state{a: int32(a.start()), prev: -1}
+	if b != nil {
+		first.b = int32(b.start())
 	}
 	nodes := []node{{state: first, parent: -1}}
-	seen := map[state]bool{first: true}
+	seen := map[state]struct{}{first: {}}
 	work := 0
 	for i := 0; i < len(nodes); i++ {
 		n := nodes[i]
-		if a.accepts(n.a, n.prev) && (b == nil || !b.accepts(n.b, n.prev)) {
+		if a.accepts(int(n.a), n.prev) && (b == nil || !b.accepts(int(n.b), n.prev)) {
 			return path(nodes, i), true, true
 		}
 		// work counts the states each step advances, cached or not, so a pair runs out of work at the same step it always did.
@@ -249,26 +315,26 @@ func search(a, b *machine) (string, bool, bool) {
 		if b != nil {
 			cost += len(b.sets[n.b])
 		}
-		for _, r := range runes {
-			na := a.step(n.a, n.prev, r)
+		for k, r := range runes {
+			na := a.step(int(n.a), n.prev, k, r)
 			if len(a.sets[na]) == 0 {
 				continue
 			}
-			next := node{state: state{a: na, prev: class(r)}, parent: i, r: r}
+			next := node{state: state{a: int32(na), prev: class(r)}, parent: int32(i), r: r}
 			if b != nil {
-				next.b = b.step(n.b, n.prev, r)
+				next.b = int32(b.step(int(n.b), n.prev, k, r))
 			}
 			work += cost
 			if work >= workLimit {
 				return "", false, false
 			}
-			if seen[next.state] {
+			if _, ok := seen[next.state]; ok {
 				continue
 			}
 			if len(seen) >= stateLimit {
 				return "", false, false
 			}
-			seen[next.state] = true
+			seen[next.state] = struct{}{}
 			nodes = append(nodes, next)
 		}
 	}
@@ -277,7 +343,7 @@ func search(a, b *machine) (string, bool, bool) {
 
 func path(nodes []node, i int) string {
 	var runes []rune
-	for ; nodes[i].parent >= 0; i = nodes[i].parent {
+	for ; nodes[i].parent >= 0; i = int(nodes[i].parent) {
 		runes = append(runes, nodes[i].r)
 	}
 	slices.Reverse(runes)

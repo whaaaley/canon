@@ -101,9 +101,13 @@ func Run(log decisions.Log, paths []string, read func(string) (string, error)) (
 // Lists each required and forbidden claim pair of two active decisions that no text can satisfy together, compared only where every file the required claim governs is governed by the forbidden one, and warns of each pair the search leaves undecided.
 func claimConflicts(active []decisions.Decision, compiled map[string][]*claims.Claim, governed map[string][]string) ([]string, []string) {
 	var problems, warnings []string
+	sets := make(map[string]map[string]bool, len(active))
+	for _, d := range active {
+		sets[d.ID] = set(governed[d.ID])
+	}
 	for _, a := range active {
 		for _, b := range active {
-			if a.ID == b.ID || len(governed[a.ID]) == 0 || len(intersect(governed[a.ID], governed[b.ID])) != len(governed[a.ID]) {
+			if a.ID == b.ID || len(governed[a.ID]) == 0 || !covers(sets[b.ID], governed[a.ID]) {
 				continue
 			}
 			for _, required := range compiled[a.ID] {
@@ -130,9 +134,40 @@ func claimConflicts(active []decisions.Decision, compiled map[string][]*claims.C
 
 // Tests each active decision's claims against the files it governs, reading each file once, and reports a required pattern no text can match.
 func fileProblems(active []decisions.Decision, compiled map[string][]*claims.Claim, governed map[string][]string, read func(string) (string, error)) []string {
+	// Each file is read once, in the order the claims first reach it, its text tested against every claim governing it and then dropped, so no run holds every file's text at once.
+	var order []string
+	readers := map[string][]*claims.Claim{}
+	for _, d := range active {
+		for _, claim := range compiled[d.ID] {
+			for _, path := range governed[d.ID] {
+				if _, known := readers[path]; !known {
+					order = append(order, path)
+				}
+				readers[path] = append(readers[path], claim)
+			}
+		}
+	}
+	type result struct {
+		claim *claims.Claim
+		path  string
+	}
+	held := map[result]bool{}
+	failures := map[string]error{}
+	for _, path := range order {
+		text, err := read(path)
+		if err != nil {
+			failures[path] = err
+			continue
+		}
+		for _, claim := range readers[path] {
+			if claim.Holds(text) {
+				held[result{claim, path}] = true
+			}
+		}
+	}
+
 	var problems []string
-	texts := map[string]string{}
-	unreadable := map[string]bool{}
+	reported := map[string]bool{}
 	for _, d := range active {
 		for _, claim := range compiled[d.ID] {
 			if claim.Required() && claim.Empty() {
@@ -140,18 +175,14 @@ func fileProblems(active []decisions.Decision, compiled map[string][]*claims.Cla
 			}
 			var holders []string
 			for _, path := range governed[d.ID] {
-				text, known := texts[path]
-				if !known && !unreadable[path] {
-					var err error
-					text, err = read(path)
-					if err != nil {
-						unreadable[path] = true
+				if err, failed := failures[path]; failed {
+					if !reported[path] {
+						reported[path] = true
 						problems = append(problems, fmt.Sprintf("%s: cannot read: %v", shownPath(path), err))
-					} else {
-						texts[path] = text
 					}
+					continue
 				}
-				if !unreadable[path] && claim.Holds(text) {
+				if held[result{claim, path}] {
 					holders = append(holders, path)
 				}
 			}
@@ -486,16 +517,14 @@ func overlaps(a, b []string) bool {
 	return false
 }
 
-func intersect(a, b []string) []string {
-	in := set(b)
-	var out []string
-	for _, item := range a {
-		if in[item] {
-			out = append(out, item)
-			in[item] = false
+// Reports whether every item is in the set.
+func covers(in map[string]bool, items []string) bool {
+	for _, item := range items {
+		if !in[item] {
+			return false
 		}
 	}
-	return out
+	return true
 }
 
 func set(items []string) map[string]bool {

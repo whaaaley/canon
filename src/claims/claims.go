@@ -23,6 +23,7 @@ const (
 // Claim is one claim compiled for reading files and for comparing with other claims.
 type Claim struct {
 	Op, Value string
+	source    string
 	pattern   *regexp.Regexp
 	machine   *machine
 	literal   bool
@@ -34,6 +35,13 @@ func Compile(c decisions.Claim) (*Claim, error) {
 	if strings.HasSuffix(c.Op, "contains") {
 		source = regexp.QuoteMeta(c.Value)
 	}
+	claim := &Claim{Op: c.Op, Value: c.Value, source: source}
+	// Go regexp reads each invalid byte of a text as U+FFFD, so a value holding U+FFFD keeps the regexp to match the same texts.
+	claim.literal = strings.HasSuffix(c.Op, "contains") && !strings.ContainsRune(c.Value, utf8.RuneError)
+	// A literal is tested with strings.Contains and searched only against a pattern, so its machine waits until a search needs it.
+	if claim.literal {
+		return claim, nil
+	}
 	pattern, err := regexp.Compile(source)
 	if err != nil {
 		return nil, err
@@ -42,9 +50,16 @@ func Compile(c decisions.Claim) (*Claim, error) {
 	if err != nil {
 		return nil, err
 	}
-	// Go regexp reads each invalid byte of a text as U+FFFD, so a value holding U+FFFD keeps the regexp to match the same texts.
-	literal := strings.HasSuffix(c.Op, "contains") && !strings.ContainsRune(c.Value, utf8.RuneError)
-	return &Claim{Op: c.Op, Value: c.Value, pattern: pattern, machine: m, literal: literal}, nil
+	claim.pattern, claim.machine = pattern, m
+	return claim, nil
+}
+
+// Returns the claim's machine, compiling a literal's on first use, which cannot fail since a quoted text always parses.
+func (c *Claim) states() *machine {
+	if c.machine == nil {
+		c.machine, _ = compileMachine(c.source)
+	}
+	return c.machine
 }
 
 // Required reports whether the claim needs some governed file to hold its text, as contains and matches do.
@@ -62,7 +77,11 @@ func (c *Claim) Holds(text string) bool {
 
 // Empty reports whether no text at all holds the claim's pattern, as for ^a^, counting a search that passes stateLimit as not empty.
 func (c *Claim) Empty() bool {
-	_, found, complete := search(c.machine, nil)
+	// A literal is held by its own text, so it needs no search.
+	if c.literal {
+		return false
+	}
+	_, found, complete := search(c.states(), nil)
 	return complete && !found
 }
 
@@ -75,13 +94,13 @@ func Contradiction(required, forbidden *Claim) (Verdict, string) {
 		}
 		return Escapes, ""
 	}
-	_, escaped, complete := search(required.machine, forbidden.machine)
+	_, escaped, complete := search(required.states(), forbidden.states())
 	if !complete {
 		return Undecided, ""
 	}
 	if escaped {
 		return Escapes, ""
 	}
-	witness, _, _ := search(required.machine, nil)
+	witness, _, _ := search(required.states(), nil)
 	return Contradicts, witness
 }

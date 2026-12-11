@@ -798,3 +798,36 @@ lint never reads or writes the state folder, pins nothing, files no request, and
 decide check stays sealed and stays every local and saga gate, since saga pins a gate's command text and lint cannot stand in for check there.
 Rejected: a --unsealed flag on check, which sits beside the sealed command where an agent reaches for it, and reading CI=true, which any agent can set and whose output names no skipped seal.
 """
+
+[[decision]]
+id = "D-0045"
+title = "decide collects garbage at a quarter of the live heap"
+files = ["main.go"]
+decided_by = "Dustin"
+date = 2026-12-11
+claims = [
+  { op = "contains", value = "const gcPercent = 25" },
+  { op = "contains", value = "debug.SetGCPercent(gcPercent)" },
+]
+body = """
+decide check runs once and exits, so main.go sets Go's garbage collection percent to 25, which cut the peak memory on saga's log from about 18 to 15 MiB on an Apple M2 with no measurable change in time.
+The user chose the last memory stage to count memory above the 4.8 MiB an empty log already costs, since that floor is the Go runtime rather than decide's work.
+Rejected: a memory limit through debug.SetMemoryLimit, which needs a size that fits every machine, and leaving Go's default of 100, which let the heap double past what is live.
+"""
+
+[[decision]]
+id = "D-0046"
+title = "The README charts decide's time and memory against an earlier version"
+files = ["README.md", "scripts/bench", "bench/**", "results.svg"]
+decided_by = "Dustin"
+date = 2026-12-11
+claims = [
+  { op = "contains", value = "<img src=\"results.svg\"" },
+  { op = "contains", value = "scripts/bench v0.1.20 ../saga ../parity" },
+]
+body = """
+decide has no competitor to compare with, so the README's chart compares the current tree with an earlier release on saga's and parity's real decision logs, copying the layout of fast-balanced-match's results.svg.
+scripts/bench builds bench/measure inside each version's tree, so the comparison times the same harness on both, and runs each in its own process, alternating the order.
+The benchmark and its results live in decide's own repository, beside the code they measure.
+Rejected: a separate bench repository as fast-balanced-match keeps, which decide's single Go module does not need.
+"""
