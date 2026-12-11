@@ -81,7 +81,7 @@ decide is a single Go program.
 1. Write `decisions.toml` with `version = 2`, the `unclaimed` and `ignore` lists, a `[keys]` table and your first decisions, as [The log](#the-log) shows.
 2. Run `decide check`. On a log decide has never seen, `decide check` refuses with `not pinned yet` and files one request showing the whole log, as [When decide refuses](#when-decide-refuses) describes.
 3. Accept that request with `decide decide <id> accept --key <k>`, as [Deciding a request](#deciding-a-request) shows, or with saga's Accept button. decide now remembers the log.
-4. Run `decide check` again. It now checks the log and prints one line per problem.
+4. Run `decide check` again. It now checks the log, printing each problem on its own line.
 5. Fix each problem by changing the governed files, or by superseding or correcting a decision and accepting the request that change files, and run `decide check` again until it exits 0.
 
 ## Usage
@@ -159,7 +159,7 @@ This section lists exit codes, the lines decide prints for agents, the log's for
 - `1`: the log has problems, each printed on its own line.
 - `2`: decide refused to run, printing why:
   - an unknown command or extra argument: `usage: decide check | decide lint | decide decide <id> accept|reject --key <k> | decide help`;
-  - the log differs from what the user last accepted, as [When decide refuses](#when-decide-refuses) lists;
+  - the log differs from the log the user last accepted, as [When decide refuses](#when-decide-refuses) lists;
   - `decisions.toml` is missing: `decide: decisions.toml not found`;
   - `version` is not 2: `decide: decisions.toml has version <v>, and this decide reads version 2`.
 
@@ -244,16 +244,16 @@ decide checks all the rules together, not two at a time, because three rules can
 When the key lists `values`, each rule is first narrowed to those values.
 For example, on a `db.engine` key that allows only `sqlite` and `postgres`, the rules `!= "sqlite"` and `!= "postgres"` conflict.
 Numbers are integers or finite floats, compared exactly over all real numbers.
-So `1` and `1.0` are the same number, and `< 80` and `>= 80` share no number.
+So `1` and `1.0` are one number, and no number is both `< 80` and `>= 80`.
 
 A key's `scope` says which rules are compared:
 
 - `file`: for each file, the rules on the key from every active decision governing that file.
-- `project`: every rule on the key from every active decision, wherever its files are.
+- `project`: every rule on the key from every active decision, wherever the decision's files sit.
 
 A decision governs the files its `files` globs match, minus those its `except` globs match and those `ignore` matches.
 Every rule in the decision applies to all of the files the decision governs.
-A choice that differs by path is written as two decisions.
+A choice that differs by path is written as two separate decisions.
 
 A conflict line names the decisions, the key, and the shared files or the project:
 
@@ -331,7 +331,7 @@ Which files a folder should hold is left to a structural checker such as konsist
 - an active decision with neither rules nor claims whose id is not in `unclaimed`;
 - a glob matching no file;
 - a `supersedes` or `superseded_by` link naming no decision, or naming a decision whose opposite field does not name the first decision back;
-- active decisions whose rules on one key no single value satisfies, compared per file for a `file` key and across the project for a `project` key, as [Rules](#rules) describes;
+- active decisions whose rules on one key no single value satisfies, compared per file or across the project by the key's scope, as [Rules](#rules) describes;
 - a required and a forbidden claim of two active decisions that no text can satisfy together, where every file the required claim governs is governed by the forbidden one, as [Claims](#claims) describes;
 - a `matches` claim whose pattern no text can match;
 - a `contains` or `matches` claim no governed file holds, or a `not contains` or `not matches` claim some governed file holds;
@@ -437,7 +437,7 @@ If decide stops between writing the record and acting on it, the next `decide ch
 An agent runs as the user, so no file permission can keep a key from the agent.
 A front end that passes a code, such as saga's window, can compare each record's `window` with the codes it issued, and so spot a decision it did not make.
 The agent's harness can deny reading `*.key` in the request folder and running `decide decide`.
-The user adds these rules to the harness; decide never writes them.
+The user adds these rules to the harness, and decide never writes them itself.
 
 ### Checking without the seal
 
@@ -476,8 +476,8 @@ To run it, clone parity and saga beside decide, then from decide's root:
 scripts/bench ../decide ../parity ../saga
 ```
 
-`scripts/bench` builds `bench/measure` from the working tree, runs it on every log `BENCH_RUNS` times, 15 by default, with the `gcPercent` and `procs` that `main.go` sets, and `bench/chart` writes `results.json` and `results.svg`.
-Each run is its own process, so memory is the whole process's peak, including the few MiB any Go program starts with.
+`scripts/bench` builds `bench/measure` from the working tree, runs it on every log `BENCH_RUNS` times, 15 by default, with the `gcPercent` and `procs` set in `main.go`, and then `bench/chart` writes `results.json` and `results.svg`.
+Each run is its own process, so memory is the process's whole peak, the few MiB any Go program needs included.
 
 What keeps it fast:
 
@@ -522,7 +522,7 @@ The files a reader or contributor needs, from the program outward:
 - `main.go`: the program's entry point. `main.go` passes its arguments to `cli.Run`.
 - `src/`: the code, one Go package per area, with tests beside each except the `testtree` test helper.
 - `scripts/check`: runs the lint, test and structure checks below, and `decisions` checks decide's own log.
-- `scripts/bench`, `bench/` and `results.json` and `results.svg`: the benchmark and the chart [Performance](#performance) describes.
+- `scripts/bench`, `bench/` and `results.json` and `results.svg`: the benchmark and the chart shown in [Performance](#performance).
 - `chapters/` and `sagas/`: decide is developed with [saga](https://github.com/whaaaley/saga), a harness that runs work as ordered steps each passed by a check or a review. `chapters/` and `sagas/` hold the steps that build decide.
 - `decisions.toml`: decide's own decision log.
 - `SKILL.md`: the rules an agent follows when it uses decide.
