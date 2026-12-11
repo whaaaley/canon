@@ -40,6 +40,15 @@
   },
   "sagas": {
     "files": {
+      "chapters/release.toml": {
+        "file": [
+          {
+            "why": "decide's release chapter merges next into main after the user's sign-off, a step parity's main-only flow has no use for",
+            "verdict": "project",
+            "behavior": "parity has no next branch, so it has nothing to merge before pushing"
+          }
+        ]
+      },
       "chapters/try.toml": {
         "file": [
           {
@@ -58,21 +67,12 @@
           }
         ]
       },
-      "sagas/manpage.toml": {
-        "file": [
-          {
-            "why": "the man-page saga builds decide's own help command, which parity does not have",
-            "verdict": "project",
-            "behavior": "parity would carry a saga for a help command it lacks"
-          }
-        ]
-      },
       "sagas/release.toml": {
-        "file": [
+        "1bfc49fc99d6": [
           {
-            "why": "parity's release saga; decide releases through its publish saga",
+            "why": "decide works on next and releases by merging it into main after the user's sign-off",
             "verdict": "project",
-            "behavior": "decide releases through publish alone"
+            "behavior": "decide's release fast-forwards main to next once the user signs off; parity commits on main and has no next branch"
           }
         ]
       }
