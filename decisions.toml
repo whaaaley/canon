@@ -723,6 +723,7 @@ files = ["README.md", "SKILL.md"]
 decided_by = "Dustin"
 date = 2026-12-10
 supersedes = "D-0020"
+superseded_by = "D-0050"
 claims = [
   { op = "contains", value = "decide decide <id> accept|reject --key <k>" },
   { op = "contains", value = "decide never pins on trust" },
@@ -771,6 +772,7 @@ title = "Claim search is bounded by its work, and literal pairs need no search"
 files = ["README.md"]
 decided_by = "Claude"
 date = 2026-12-11
+superseded_by = "D-0051"
 claims = [
   { op = "contains", value = "they contradict exactly when the forbidden text is part of the required text" },
   { op = "contains", value = "`workLimit` on the steps it takes across them" },
@@ -888,4 +890,70 @@ Compile parses each pattern, which refuses every pattern regexp.Compile refuses,
 The case-folded prefilter searches with a KMP table built once per claim, so it neither copies a file's text nor retries the literal at every byte.
 Rejected: one processor, which cost a millisecond on parity's log for no further memory, and a GC percent below 25, which measured no gain.
 The memory stages past 20% were dropped with the user's sign-off, since on parity's log the heap never passes 1 MB and the rest of the peak is the Go runtime and its code pages.
+"""
+
+[[decision]]
+id = "D-0050"
+title = "A tamper-proof seal copied from parity's trust, skipped by lint"
+files = ["README.md", "SKILL.md"]
+decided_by = "Claude"
+date = 2026-12-11
+supersedes = "D-0041"
+claims = [
+  { op = "contains", value = "decide decide <id> accept|reject --key <k>" },
+  { op = "contains", value = "decide never pins on trust" },
+  { op = "contains", value = "copied from [parity](https://github.com/whaaaley/parity)'s trust" },
+  { op = "contains", value = "Never run `decide decide`" },
+  { op = "contains", value = "signed with HMAC-SHA256" },
+  { op = "contains", value = "`keys`, `unclaimed` and `ignore`, each as one entry" },
+  { op = "contains", value = "each decision, as `decision <id>`" },
+  { op = "contains", value = "re-encoded as TOML with sorted keys" },
+  { op = "contains", value = "decide keeps its state outside the project, in `$XDG_STATE_HOME/decide/<project>/`" },
+  { op = "contains", value = "`decide lint` never reads or writes decide's state folder" },
+]
+body = """
+decide pins keys, unclaimed, ignore and each decision in signed state outside the project, and decide check refuses while the log differs from its pins, raising one request per changed or new entry that only the user settles with decide decide.
+decide decide and decide help never check the pins, and decide lint skips the seal by design, as D-0044 decided, so CI can run every check without decide's state.
+A new decision is pinned only once the user accepts it, which is how an agent-made decision reaches the user under any harness.
+The design and code shape are copied from parity's trust so the two tools behave alike, with one departure: pins are TOML re-encoded with sorted keys rather than JSON, which keeps value types and exact integers.
+The README links parity here because this section copies its behavior, where D-0017 left parity unnamed as a source of hand-copied files.
+This supersedes D-0041 only to name decide lint among the commands that skip the seal, which D-0041's body left out.
+Rejected: saga's per-file seal, which suits many files where decide guards one; and sharing parity's trust package now, left open until both copies can be compared.
+"""
+
+[[decision]]
+id = "D-0051"
+title = "Claim pairs are settled by literals, then the shortest text, then a bounded search"
+files = ["README.md"]
+decided_by = "Claude"
+date = 2026-12-11
+supersedes = "D-0043"
+claims = [
+  { op = "contains", value = "they contradict exactly when the forbidden text is part of the required text" },
+  { op = "contains", value = "`workLimit` on the steps it takes across them" },
+  { op = "contains", value = "Only a pair that test leaves open" },
+]
+body = """
+A contains claim and a not contains claim contradict exactly when the forbidden text is a substring of the required one, so check decides such a pair by that test and runs no search.
+Any other pair is first settled by the required claim's shortest text, as D-0047 decided: when the forbidden claim does not hold that text, the pair is compatible.
+Only a pair that test leaves open is searched in full, within stateLimit on the states visited and workLimit on the rune steps taken across them, and a pair past either is a warning as D-0036 states.
+This supersedes D-0043, whose body said every non-literal pair is searched, which stopped being true once D-0047 added the shortest-text test.
+Rejected: a wall-clock timeout, which would make the same log give different results on a slower machine.
+"""
+
+[[decision]]
+id = "D-0052"
+title = "decide builds and runs on Linux only"
+files = ["README.md", "src/cli/cli.go"]
+decided_by = "Claude"
+date = 2026-12-11
+claims = [
+  { op = "contains", value = "builds and runs on Linux only" },
+  { op = "contains", value = "syscall.Openat" },
+]
+body = """
+decide reads each governed file by opening every folder and then the file with openat and O_NOFOLLOW, so no symlink anywhere in the path is followed, and Go's syscall package does not define Openat on macOS or Windows, so decide supports Linux alone.
+The README's Install section states the limit, so go install failing on macOS or Windows reads as documented rather than as a bug.
+A portable read keeping the same refusal of symlinks is left open in PLAN.md; superseding this decision is how it lands.
+Rejected: leaving the platform unstated, which let the README promise a go install that fails on a Mac.
 """

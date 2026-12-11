@@ -65,7 +65,8 @@ Each decision states its files as globs and its rule as data.
 
 ## Install
 
-decide is a single Go program.
+decide is a single Go program that builds and runs on Linux only.
+decide opens each governed file through `openat` with symlinks refused, a system call Go's `syscall` package does not provide on macOS or Windows, so `go install` fails there.
 
 1. Install decide with the Go version `go.mod` names, or later:
 
@@ -316,7 +317,8 @@ decide needs no version control.
 decide has no claim that a file must exist.
 A glob only scopes a decision, and a glob matching no file is reported as a stale entry.
 Which files a folder should hold is left to a structural checker such as konsistent.
-`*` matches within one path segment and `**` matches any number of segments.
+`*` matches within one path segment, `**` matches any number of segments, and `?` matches one character other than `/`.
+Every other character, `[`, `]`, `{` and `}` included, matches only itself.
 
 ### What it checks
 
@@ -330,12 +332,12 @@ Which files a folder should hold is left to a structural checker such as konsist
 - a rule whose value has the wrong type for its operator, is outside the key's `values`, or is `inf`, `-inf` or `nan`;
 - an active decision with neither rules nor claims whose id is not in `unclaimed`;
 - a glob matching no file;
-- a `supersedes` or `superseded_by` link naming no decision, or naming a decision whose opposite field does not name the first decision back;
+- a `supersedes` or `superseded_by` link naming the decision itself, naming no decision, or naming a decision whose opposite field does not name the first decision back;
 - active decisions whose rules on one key no single value satisfies, compared per file or across the project by the key's scope, as [Rules](#rules) describes;
 - a required and a forbidden claim of two active decisions that no text can satisfy together, where every file the required claim governs is governed by the forbidden one, as [Claims](#claims) describes;
 - a `matches` claim whose pattern no text can match;
 - a `contains` or `matches` claim no governed file holds, or a `not contains` or `not matches` claim some governed file holds;
-- a claim whose `op` is not one of the four, whose value is not text, or whose pattern does not compile;
+- a claim whose `op` is not one of the four, whose value is not text, or whose pattern does not compile.
 
 A rule conflict line names every decision involved and the key, then the shared files or `across the project`.
 A claim conflict line names both decisions, every shared file, both claims and an example text.
@@ -379,9 +381,9 @@ Each pin is the entry re-encoded as TOML with sorted keys, so `1`, `1.0` and `"1
 
 ### When decide refuses
 
-`decide check` first parses the log and checks its top-level fields: `version`, `unclaimed`, `ignore` and `[keys]`.
-If those pass, `decide check` compares the log with its pins before checking anything else.
-A schema problem inside a decision, such as a missing title, does not stop this comparison.
+`decide check` first parses the log as TOML and checks its `version`.
+If the log parses and its version is 2, `decide check` compares the log with its pins before checking anything else.
+Any other schema problem, such as a missing `[keys]` table or a decision with no title, does not stop this comparison.
 A difference refuses with exit 2, naming the first changed entry in the order `keys`, `unclaimed`, `ignore`, then decisions by id:
 
 - `decisions.toml: keys changed outside decide`, and the same for `unclaimed` and `ignore`;
@@ -522,6 +524,8 @@ The files a reader or contributor needs, from the program outward:
 - `main.go`: the program's entry point. `main.go` passes its arguments to `cli.Run`.
 - `src/`: the code, one Go package per area, with tests beside each except the `testtree` test helper.
 - `scripts/check`: runs the lint, test and structure checks below, and `decisions` checks decide's own log.
+- `scripts/hooks/post-commit`: a git hook that runs `parity check --skip-missing` after each commit, used once `git config core.hooksPath scripts/hooks` points git at it.
+- `parity.answers.json`: the reasons for each difference [parity](https://github.com/whaaaley/parity) finds between decide and parity, which decide follows as its template.
 - `scripts/bench`, `bench/` and `results.json` and `results.svg`: the benchmark and the chart shown in [Performance](#performance).
 - `chapters/` and `sagas/`: decide is developed with [saga](https://github.com/whaaaley/saga), a harness that runs work as ordered steps each passed by a check or a review. `chapters/` and `sagas/` hold the steps that build decide.
 - `decisions.toml`: decide's own decision log.
@@ -530,7 +534,7 @@ The files a reader or contributor needs, from the program outward:
 - `tools.config.json` and `scripts/review`: saga's settings, and the script that hands a step to the reviewer.
 - `.github/workflows/check.yaml`: runs the lint, test and structure checks on pull requests and releases.
 - `.github/workflows/release.yaml` and `scripts/ci/create-release.sh`: on every push to `main`, run the checks, then publish a GitHub release tagged `v0.1.<run>`, which is what `go install github.com/whaaaley/decide@latest` installs.
-- `konsistent.json`: the repository's layout as [konsistent](https://github.com/vercel-labs/konsistent) conventions, so the file tree can be read and checked from one file. `package.json` pins konsistent as decide's only Node dependency, which `go install` ignores.
+- `konsistent.json`: the repository's layout as [konsistent](https://github.com/vercel-labs/konsistent) conventions, so the file tree can be read and checked from one file. `package.json` and `pnpm-lock.yaml` pin konsistent as decide's only Node dependency, which `go install` ignores.
 
 ## Testing instructions
 

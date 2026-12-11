@@ -39,7 +39,7 @@ An agent widening any of them weakens what check requires without the user's sig
 Write a new log as `version = 2`, with `unclaimed`, `ignore` and a `[keys]` table before the first `[[decision]]`, as the README's log example shows
 decide refuses any other version and reads no other format
 
-Follow the `next:` line decide prints after every run except a successful `decide decide`, reading its `hint:` first
+Follow the `next:` line decide prints after every run except a successful `decide decide` and `decide help`, reading its `hint:` first
 The `hint:` line says what the result means, and the `next:` line names the one step to take
 
 Run `decide lint` only in CI, keeping `decide check` as every local and saga gate
