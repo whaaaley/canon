@@ -521,4 +521,4 @@ Install the version by name, such as `go install github.com/whaaaley/decide@v0.1
 
 ## License
 
-decide is released under the MIT License; the full text is in [LICENSE](LICENSE).
+decide is released under the [MIT license](LICENSE), copyright 2026 Dustin Dowell.
