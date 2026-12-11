@@ -18,11 +18,11 @@
         ]
       },
       "scripts/bench": {
-        "file": [
+        "6d0d018e15ec": [
           {
-            "why": "decide charts its check's time and memory against an earlier release in its README; parity has no such chart",
+            "why": "decide's bench measures decide check on each project's decisions.toml",
             "verdict": "project",
-            "behavior": "decide's README shows a results.svg built by scripts/bench"
+            "behavior": "parity's bench reads each project's parity config, decide's reads decisions.toml"
           }
         ]
       },
@@ -49,15 +49,6 @@
   },
   "sagas": {
     "files": {
-      "sagas/commit-hook.toml": {
-        "file": [
-          {
-            "why": "parity's commit-hook saga builds parity's own cascade hook, which decide does not run",
-            "verdict": "project",
-            "behavior": "decide runs no parity commit-hook saga"
-          }
-        ]
-      },
       "sagas/decide.toml": {
         "file": [
           {
@@ -73,6 +64,15 @@
             "why": "parity's move to TOML changes parity's own config files, which decide already keeps in TOML",
             "verdict": "project",
             "behavior": "decide runs no saga moving its config to TOML"
+          }
+        ]
+      },
+      "sagas/unlock.toml": {
+        "file": [
+          {
+            "why": "The unlock saga renames parity's own decide command to unlock, which decide does not have",
+            "verdict": "project",
+            "behavior": "decide decide is decide's request command, so renaming it would change decide's CLI"
           }
         ]
       }
