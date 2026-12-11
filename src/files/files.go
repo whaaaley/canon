@@ -7,12 +7,8 @@ import (
 	"strings"
 )
 
-// Reports whether a slash-separated path matches a glob, where * stays within one segment and ** crosses any number.
-func Match(glob, path string) bool {
-	return pattern(glob).MatchString(path)
-}
-
-func pattern(glob string) *regexp.Regexp {
+// Compiles a glob into a pattern a slash-separated path matches, where * stays within one segment and ** crosses any number.
+func Compile(glob string) *regexp.Regexp {
 	var out strings.Builder
 	out.WriteString("(?s)^")
 	for i := 0; i < len(glob); i++ {
@@ -39,7 +35,7 @@ func pattern(glob string) *regexp.Regexp {
 func List(root string, ignore []string) ([]string, error) {
 	ignored := make([]*regexp.Regexp, 0, len(ignore))
 	for _, glob := range ignore {
-		ignored = append(ignored, pattern(glob))
+		ignored = append(ignored, Compile(glob))
 	}
 	var paths []string
 	err := filepath.WalkDir(root, func(full string, entry fs.DirEntry, err error) error {

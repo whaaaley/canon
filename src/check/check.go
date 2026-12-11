@@ -38,8 +38,9 @@ func Run(log decisions.Log, paths []string, read func(string) (string, error)) (
 		}
 		for _, glob := range d.Files {
 			matched := false
+			pattern := files.Compile(glob)
 			for _, path := range paths {
-				if files.Match(glob, path) {
+				if pattern.MatchString(path) {
 					matched = true
 					if !slices.Contains(governed[d.ID], path) {
 						governed[d.ID] = append(governed[d.ID], path)
@@ -51,8 +52,9 @@ func Run(log decisions.Log, paths []string, read func(string) (string, error)) (
 			}
 		}
 		for _, glob := range d.Except {
+			pattern := files.Compile(glob)
 			for _, path := range paths {
-				if files.Match(glob, path) {
+				if pattern.MatchString(path) {
 					governed[d.ID] = slices.DeleteFunc(governed[d.ID], func(p string) bool { return p == path })
 				}
 			}

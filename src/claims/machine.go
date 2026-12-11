@@ -15,8 +15,19 @@ const stateLimit = 200000
 const workLimit = 20000000
 
 // machine runs a claim's pattern wrapped in .* on both sides, so it accepts exactly the texts the pattern matches inside.
+// It numbers each state set it reaches and keeps every step and acceptance it has worked out, since a search reaches the same set again and again.
 type machine struct {
-	prog *syntax.Prog
+	prog      *syntax.Prog
+	sets      [][]uint32
+	ids       map[string]int
+	steps     map[move]int
+	accepting map[move]bool
+}
+
+// move names one state set read after a rune of class prev, then rune r.
+type move struct {
+	set     int
+	prev, r rune
 }
 
 func compileMachine(source string) (*machine, error) {
@@ -30,7 +41,7 @@ func compileMachine(source string) (*machine, error) {
 	if err != nil {
 		return nil, err
 	}
-	return &machine{prog}, nil
+	return &machine{prog: prog, ids: map[string]int{}, steps: map[move]int{}, accepting: map[move]bool{}}, nil
 }
 
 // Follows every instruction that consumes nothing and asserts nothing, keeping rune, match and empty-width instructions.
@@ -88,28 +99,55 @@ func (m *machine) resolve(pcs []uint32, prev, next rune) []uint32 {
 	return kept
 }
 
-func (m *machine) start() []uint32 {
-	return m.follow([]uint32{uint32(m.prog.Start)})
+// Numbers a sorted state set, giving the same set the same number every time.
+func (m *machine) intern(pcs []uint32) int {
+	key := make([]byte, 0, 4*len(pcs))
+	for _, pc := range pcs {
+		key = binary.LittleEndian.AppendUint32(key, pc)
+	}
+	if id, ok := m.ids[string(key)]; ok {
+		return id
+	}
+	m.sets = append(m.sets, pcs)
+	m.ids[string(key)] = len(m.sets) - 1
+	return len(m.sets) - 1
 }
 
-func (m *machine) step(pcs []uint32, prev, r rune) []uint32 {
+func (m *machine) start() int {
+	return m.intern(m.follow([]uint32{uint32(m.prog.Start)}))
+}
+
+func (m *machine) step(set int, prev, r rune) int {
+	key := move{set, prev, r}
+	if next, ok := m.steps[key]; ok {
+		return next
+	}
 	var next []uint32
-	for _, pc := range m.resolve(pcs, prev, r) {
+	for _, pc := range m.resolve(m.sets[set], prev, r) {
 		inst := m.prog.Inst[pc]
 		if inst.Op != syntax.InstMatch && inst.MatchRune(r) {
 			next = append(next, inst.Out)
 		}
 	}
-	return m.follow(next)
+	id := m.intern(m.follow(next))
+	m.steps[key] = id
+	return id
 }
 
-func (m *machine) accepts(pcs []uint32, prev rune) bool {
-	for _, pc := range m.resolve(pcs, prev, -1) {
+func (m *machine) accepts(set int, prev rune) bool {
+	key := move{set, prev, 0}
+	if accepted, ok := m.accepting[key]; ok {
+		return accepted
+	}
+	accepted := false
+	for _, pc := range m.resolve(m.sets[set], prev, -1) {
 		if m.prog.Inst[pc].Op == syntax.InstMatch {
-			return true
+			accepted = true
+			break
 		}
 	}
-	return false
+	m.accepting[key] = accepted
+	return accepted
 }
 
 // Adds the edges of every rune range the machine reads, case folds included, so each interval between edges reads alike.
@@ -179,63 +217,58 @@ func alphabet(a, b *machine) []rune {
 	return out
 }
 
-type node struct {
-	a, b   []uint32
-	prev   rune
-	parent int
-	r      rune
+// state is one product state: a's set, b's set and the previous rune's class.
+type state struct {
+	a, b int
+	prev rune
 }
 
-// Packs both machines' states and the previous rune's class into one string, a's length first so no two states share a key.
-func (n node) key() string {
-	out := make([]byte, 0, 4*(len(n.a)+len(n.b)+2))
-	out = binary.LittleEndian.AppendUint32(out, uint32(len(n.a)))
-	for _, pc := range n.a {
-		out = binary.LittleEndian.AppendUint32(out, pc)
-	}
-	for _, pc := range n.b {
-		out = binary.LittleEndian.AppendUint32(out, pc)
-	}
-	out = binary.LittleEndian.AppendUint32(out, uint32(n.prev))
-	return string(out)
+type node struct {
+	state
+	parent int
+	r      rune
 }
 
 // Searches breadth-first for the shortest text a accepts and b, when given, does not, reporting whether one was found and whether the search finished within stateLimit and workLimit.
 func search(a, b *machine) (string, bool, bool) {
 	runes := alphabet(a, b)
-	var bStart []uint32
+	first := state{a: a.start(), prev: -1}
 	if b != nil {
-		bStart = b.start()
+		first.b = b.start()
 	}
-	nodes := []node{{a: a.start(), b: bStart, prev: -1, parent: -1}}
-	seen := map[string]bool{nodes[0].key(): true}
+	nodes := []node{{state: first, parent: -1}}
+	seen := map[state]bool{first: true}
 	work := 0
 	for i := 0; i < len(nodes); i++ {
 		n := nodes[i]
 		if a.accepts(n.a, n.prev) && (b == nil || !b.accepts(n.b, n.prev)) {
 			return path(nodes, i), true, true
 		}
+		// work counts the states each step advances, cached or not, so a pair runs out of work at the same step it always did.
+		cost := len(a.sets[n.a])
+		if b != nil {
+			cost += len(b.sets[n.b])
+		}
 		for _, r := range runes {
 			na := a.step(n.a, n.prev, r)
-			if len(na) == 0 {
+			if len(a.sets[na]) == 0 {
 				continue
 			}
-			next := node{a: na, prev: class(r), parent: i, r: r}
+			next := node{state: state{a: na, prev: class(r)}, parent: i, r: r}
 			if b != nil {
 				next.b = b.step(n.b, n.prev, r)
 			}
-			work += len(n.a) + len(n.b)
+			work += cost
 			if work >= workLimit {
 				return "", false, false
 			}
-			k := next.key()
-			if seen[k] {
+			if seen[next.state] {
 				continue
 			}
 			if len(seen) >= stateLimit {
 				return "", false, false
 			}
-			seen[k] = true
+			seen[next.state] = true
 			nodes = append(nodes, next)
 		}
 	}

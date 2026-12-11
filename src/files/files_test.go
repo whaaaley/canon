@@ -9,7 +9,7 @@ import (
 	"github.com/whaaaley/decide/src/testtree"
 )
 
-func TestMatch(t *testing.T) {
+func TestCompile(t *testing.T) {
 	cases := []struct {
 		name  string
 		glob  string
@@ -27,8 +27,8 @@ func TestMatch(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			if got := Match(c.glob, c.path); got != c.match {
-				t.Fatalf("Match(%q, %q) = %v, want %v", c.glob, c.path, got, c.match)
+			if got := Compile(c.glob).MatchString(c.path); got != c.match {
+				t.Fatalf("Compile(%q) matching %q = %v, want %v", c.glob, c.path, got, c.match)
 			}
 		})
 	}
