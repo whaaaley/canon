@@ -9,23 +9,23 @@
 <text x="0" y="74" class="heading">Time per decision log, in ms (shorter is faster)</text>
 <text x="0" y="106" class="label">saga</text>
 <rect x="110" y="86" width="520.0" height="14" rx="3" class="before"/>
-<text x="720" y="97" text-anchor="end" class="value">16638.4 ms</text>
-<rect x="110" y="104" width="50.2" height="14" rx="3" class="after"/>
-<text x="720" y="115" text-anchor="end" class="value">1606.5 ms</text>
+<text x="720" y="97" text-anchor="end" class="value">15854.7 ms</text>
+<rect x="110" y="104" width="3.1" height="14" rx="3" class="after"/>
+<text x="720" y="115" text-anchor="end" class="value">95.8 ms</text>
 <text x="0" y="154" class="label">parity</text>
 <rect x="110" y="134" width="520.0" height="14" rx="3" class="before"/>
-<text x="720" y="145" text-anchor="end" class="value">46.3 ms</text>
-<rect x="110" y="152" width="282.3" height="14" rx="3" class="after"/>
-<text x="720" y="163" text-anchor="end" class="value">25.1 ms</text>
+<text x="720" y="145" text-anchor="end" class="value">46.0 ms</text>
+<rect x="110" y="152" width="130.3" height="14" rx="3" class="after"/>
+<text x="720" y="163" text-anchor="end" class="value">11.5 ms</text>
 <text x="0" y="216" class="heading">Peak memory per decision log, in MiB (shorter is less)</text>
 <text x="0" y="248" class="label">saga</text>
 <rect x="110" y="228" width="520.0" height="14" rx="3" class="before"/>
 <text x="720" y="239" text-anchor="end" class="value">30.7 MiB</text>
-<rect x="110" y="246" width="262.4" height="14" rx="3" class="after"/>
-<text x="720" y="257" text-anchor="end" class="value">15.5 MiB</text>
+<rect x="110" y="246" width="164.5" height="14" rx="3" class="after"/>
+<text x="720" y="257" text-anchor="end" class="value">9.7 MiB</text>
 <text x="0" y="296" class="label">parity</text>
 <rect x="110" y="276" width="520.0" height="14" rx="3" class="before"/>
-<text x="720" y="287" text-anchor="end" class="value">11.3 MiB</text>
-<rect x="110" y="294" width="355.3" height="14" rx="3" class="after"/>
-<text x="720" y="305" text-anchor="end" class="value">7.7 MiB</text>
+<text x="720" y="287" text-anchor="end" class="value">11.4 MiB</text>
+<rect x="110" y="294" width="375.4" height="14" rx="3" class="after"/>
+<text x="720" y="305" text-anchor="end" class="value">8.2 MiB</text>
 </svg>

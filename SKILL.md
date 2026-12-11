@@ -21,7 +21,7 @@ check tests every claim against its governed files, so a claim edited to pass re
 Fix a claim conflict by superseding one of the two decisions, reading the example text the conflict line gives as a text one claim requires and the other forbids
 check reports a required and a forbidden claim only when no text can satisfy both on the files they share, so no file edit can pass both
 
-Rewrite the patterns of two decisions a `warning: ... were not decided within the search limit` line names into simpler ones matching exactly the same texts, rerunning `decide check`, and supersede a decision with the user's sign-off for any change in what a pattern matches
+Rewrite the patterns of two decisions a `warning: ... were not decided within the search limit` line names, which check prints only when the required claim's shortest text is held by the forbidden one or that text's own search passed the limit, into simpler ones matching exactly the same texts, rerunning `decide check`, and supersede a decision with the user's sign-off for any change in what a pattern matches
 check passes while it prints the warning, so a contradiction between those two claims goes unchecked, and a pattern changed in meaning to clear the warning reads as the same decision when it is not
 
 Split a choice that differs by path into two decisions, using `except` to leave files out, rather than one decision with mixed rules

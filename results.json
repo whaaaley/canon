@@ -8,56 +8,56 @@
       "project": "saga",
       "version": "v0.1.20",
       "time": {
-        "min": 15986.344000000001,
-        "median": 16638.43,
-        "max": 17065.252999999997
+        "min": 15152.874,
+        "median": 15854.732,
+        "max": 16060.766999999998
       },
       "memory": {
-        "min": 30.08,
-        "median": 30.72,
-        "max": 32.12
+        "min": 29.91,
+        "median": 30.67,
+        "max": 32.22
       }
     },
     {
       "project": "saga",
       "version": "current",
       "time": {
-        "min": 1512.416,
-        "median": 1606.489,
-        "max": 1748.4299999999998
+        "min": 94.466,
+        "median": 95.818,
+        "max": 107.49799999999999
       },
       "memory": {
-        "min": 14.98,
-        "median": 15.5,
-        "max": 16.05
+        "min": 9.28,
+        "median": 9.7,
+        "max": 10.16
       }
     },
     {
       "project": "parity",
       "version": "v0.1.20",
       "time": {
-        "min": 45.696,
-        "median": 46.316,
-        "max": 48.208
+        "min": 44.149,
+        "median": 45.99,
+        "max": 47.800000000000004
       },
       "memory": {
-        "min": 10.97,
-        "median": 11.3,
-        "max": 11.77
+        "min": 11.02,
+        "median": 11.36,
+        "max": 11.97
       }
     },
     {
       "project": "parity",
       "version": "current",
       "time": {
-        "min": 24.632,
-        "median": 25.144,
-        "max": 26.697
+        "min": 10.991000000000001,
+        "median": 11.528,
+        "max": 12.264000000000001
       },
       "memory": {
-        "min": 7.39,
-        "median": 7.72,
-        "max": 8.22
+        "min": 7.92,
+        "median": 8.2,
+        "max": 8.45
       }
     }
   ]

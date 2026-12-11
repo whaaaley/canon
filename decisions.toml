@@ -831,3 +831,21 @@ scripts/bench builds bench/measure inside each version's tree, so the comparison
 The benchmark and its results live in decide's own repository, beside the code they measure.
 Rejected: a separate bench repository as fast-balanced-match keeps, which decide's single Go module does not need.
 """
+
+[[decision]]
+id = "D-0047"
+title = "Settle a claim pair by the required claim's shortest text before searching"
+files = ["src/claims/claims.go", "README.md"]
+decided_by = "Dustin"
+date = 2026-12-11
+claims = [
+  { op = "contains", value = "if found && !forbidden.Holds(shortest) {" },
+  { op = "contains", value = "when that search finds one and the forbidden claim does not hold it, the pair is compatible with no further search" },
+]
+body = """
+Contradiction first finds the shortest text the required claim accepts, the literal itself for a contains claim, and returns Escapes when the forbidden claim does not hold it, since that text satisfies one claim and avoids the other.
+The product search goes shortest-first over every rune class, so it ran to workLimit before reaching a 60-character literal on four of tooling/saga's pairs against D-0004, which took 0.93 s of 1.34 s and printed four warnings for pairs that were compatible.
+Those four warnings went away, which the user approved on 2026-12-11 although the time stage asked for no changed verdict.
+Holds also skips a pattern's regexp on a text lacking the longest literal every match holds, folding case only for ASCII literals without k or s and never using one holding U+FFFD, which took decide on tooling/parity's log from 25 to 11 ms.
+Rejected: raising workLimit, which costs time on every undecided pair, and keeping the four warnings byte-identical, which kept saga's log at 1.5 s for pairs with a one-line answer.
+"""

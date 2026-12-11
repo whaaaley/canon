@@ -40,21 +40,12 @@
   },
   "sagas": {
     "files": {
-      "chapters/cascade-design.toml": {
+      "sagas/commit-hook.toml": {
         "file": [
           {
-            "why": "parity's cascade design is parity's own work, which decide does not run",
+            "why": "parity's commit-hook saga builds parity's own cascade hook, which decide does not run",
             "verdict": "project",
-            "behavior": "decide runs no parity cascade design saga"
-          }
-        ]
-      },
-      "sagas/cascade-design.toml": {
-        "file": [
-          {
-            "why": "parity's cascade design is parity's own work, which decide does not run",
-            "verdict": "project",
-            "behavior": "decide runs no parity cascade design saga"
+            "behavior": "decide runs no parity commit-hook saga"
           }
         ]
       },
@@ -64,15 +55,6 @@
             "why": "decide's backbone saga, kept by decision D-0005",
             "verdict": "project",
             "behavior": "decide grows its own build through one backbone saga"
-          }
-        ]
-      },
-      "sagas/settle-decide.toml": {
-        "file": [
-          {
-            "why": "parity's saga for settling with decide is parity's side of that work, which decide does not run",
-            "verdict": "project",
-            "behavior": "decide runs no saga settling parity against itself"
           }
         ]
       },

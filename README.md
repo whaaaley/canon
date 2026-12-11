@@ -4,7 +4,7 @@
 [![Go Reference](https://pkg.go.dev/badge/github.com/whaaaley/decide.svg)](https://pkg.go.dev/github.com/whaaaley/decide)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-decide is a command-line tool that checks a project's decision log.
+decide is a command-line tool, built for coding agents, that checks a project's decision log.
 
 <img src="results.svg" width="100%" alt="Time and peak memory of decide check on saga's and parity's decision logs, this version compared with v0.1.20">
 
@@ -301,7 +301,8 @@ Conflict: D-0002 and D-0009 cannot both hold on src/review.go: D-0002 contains "
 ```
 
 Two `contains`-style claims, `contains` against `not contains`, need no search: they contradict exactly when the forbidden text is part of the required text.
-Any other pair is searched, and deciding it can take too long when both patterns are large.
+Any other pair first searches for the shortest text the required claim accepts: when that search finds one and the forbidden claim does not hold it, the pair is compatible with no further search.
+Only a pair that test leaves open, including one whose shortest-text search passes the limits below, is searched in full, and deciding it can take too long when both patterns are large.
 The search stops past either of two fixed limits in `src/claims/machine.go`, `stateLimit` on the states it visits and `workLimit` on the steps it takes across them.
 check then prints the pair as `warning: D-0002 and D-0009 were not decided within the search limit` and does not count it as a problem.
 
@@ -455,7 +456,7 @@ decide's trust design is copied from [parity](https://github.com/whaaaley/parity
 ## Performance
 
 The chart at the top times `decide check` on two real decision logs, [saga](https://github.com/whaaaley/saga)'s and [parity](https://github.com/whaaaley/parity)'s, and records each run's peak memory, comparing this version with v0.1.20.
-On saga's log, whose patterns make the claim search the most work, this version runs about ten times faster in half the memory.
+On saga's log, whose patterns make the claim search the most work, this version runs over a hundred times faster in a third of the memory.
 `results.json` holds every median with the fastest and slowest run.
 
 To run it, clone saga and parity beside decide, then from decide's root:
