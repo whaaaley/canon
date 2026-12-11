@@ -379,6 +379,6 @@ func TestSealDecide(t *testing.T) {
 
 		code, out := at.run(t, "", "decide", "abc", "maybe", "--key", "k")
 
-		expect(t, code, out, 2, "usage: decide check | decide decide <id> accept|reject --key <k>")
+		expect(t, code, out, 2, "usage: decide check | decide lint | decide decide <id> accept|reject --key <k>")
 	})
 }

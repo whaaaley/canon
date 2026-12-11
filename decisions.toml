@@ -781,3 +781,20 @@ Every other pair is searched within two limits, stateLimit on the states visited
 decide check hung for many minutes on tooling/saga's log on 2026-12-11, since stateLimit capped states but not the work each costly state takes.
 Rejected: a wall-clock timeout, which would make the same log give different results on a slower machine.
 """
+
+[[decision]]
+id = "D-0044"
+title = "decide lint checks without the seal, for CI"
+files = ["README.md"]
+decided_by = "Dustin"
+date = 2026-12-11
+claims = [
+  { op = "contains", value = "`decide lint` never reads or writes decide's state folder, never pins, and never files a request" },
+  { op = "contains", value = "Locally, keep `decide check` as the gate" },
+]
+body = """
+decide lint runs every check decide check runs without the seal, so a CI runner, which has no decide state, can check a log whose changes a pull request shows its reviewer.
+lint never reads or writes the state folder, pins nothing, files no request, and its hint says the seal was skipped, so a pass reads as files following a log rather than as the user's acceptance.
+decide check stays sealed and stays every local and saga gate, since saga pins a gate's command text and lint cannot stand in for check there.
+Rejected: a --unsealed flag on check, which sits beside the sealed command where an agent reaches for it, and reading CI=true, which any agent can set and whose output names no skipped seal.
+"""

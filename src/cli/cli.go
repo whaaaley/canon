@@ -16,7 +16,7 @@ import (
 // The most bytes decide check reads from one governed file before it reports the file instead.
 const fileLimit = 8 << 20
 
-const usage = "usage: decide check | decide decide <id> accept|reject --key <k> | decide help"
+const usage = "usage: decide check | decide lint | decide decide <id> accept|reject --key <k> | decide help"
 
 // Runs one decide command in dir, writing its output to stdout, and returns the exit code.
 func Run(args []string, dir, stateHome string, stdin io.Reader, stdout io.Writer) int {
@@ -27,9 +27,10 @@ func Run(args []string, dir, stateHome string, stdin io.Reader, stdout io.Writer
 		fmt.Fprint(stdout, page)
 		return 0
 	}
-	if len(args) != 1 || args[0] != "check" {
-		return refusal(stdout, usage, "decide takes check, help, or decide with a request id, accept or reject, and --key", "run decide check")
+	if len(args) != 1 || (args[0] != "check" && args[0] != "lint") {
+		return refusal(stdout, usage, "decide takes check, lint, help, or decide with a request id, accept or reject, and --key", "run decide check")
 	}
+	lint := args[0] == "lint"
 	log, problems, text, err := decisions.Load(dir)
 	var refused decisions.Refusal
 	if errors.As(err, &refused) {
@@ -38,7 +39,7 @@ func Run(args []string, dir, stateHome string, stdin io.Reader, stdout io.Writer
 	if err != nil {
 		return refusal(stdout, "decide: "+err.Error(), "decide could not read the log", "fix what the line above names, then run decide check again")
 	}
-	if len(problems) == 0 || !strings.HasPrefix(problems[0], decisions.FileName+": ") {
+	if !lint && (len(problems) == 0 || !strings.HasPrefix(problems[0], decisions.FileName+": ")) {
 		current, err := currentValues(text)
 		if err != nil {
 			return refusal(stdout, "decide: "+err.Error(), "decide could not read the log", "fix what the line above names, then run decide check again")
@@ -76,6 +77,16 @@ func Run(args []string, dir, stateHome string, stdin io.Reader, stdout io.Writer
 			listed = strings.Join(noClaim, ", ")
 		}
 		fmt.Fprintf(stdout, "%d active decisions have no claim: %s\n", len(noClaim), listed)
+	}
+	if lint {
+		if len(problems) > 0 {
+			fmt.Fprintf(stdout, "hint: the log has %d problems, and lint skips the seal\n", len(problems))
+			fmt.Fprintln(stdout, "next: fix each problem printed above, then run decide lint again")
+			return 1
+		}
+		fmt.Fprintln(stdout, "hint: the log is consistent, but lint skips the seal, so only decide check confirms the user accepted this log")
+		fmt.Fprintln(stdout, "next: log each new decision in decisions.toml, then run decide lint again")
+		return 0
 	}
 	if len(problems) > 0 {
 		fmt.Fprintf(stdout, "hint: the log has %d problems\n", len(problems))

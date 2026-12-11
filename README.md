@@ -93,6 +93,7 @@ NAME
 
 SYNOPSIS
     decide check
+    decide lint
     decide decide <id> accept|reject --key <k>
     decide help
 
@@ -109,6 +110,11 @@ COMMANDS
         Read the log and print one line per problem. Refuses while
         the log differs from what the user last accepted.
 
+    lint
+        Run the same checks as check without the seal, for CI: reads
+        and writes none of decide's state and files no request. Only
+        check confirms the log is the one the user accepted.
+
     decide <id> accept|reject --key <k>
         Settle request <id> with the key in its <id>.key file. Only
         the user runs it, usually through saga's window.
@@ -117,9 +123,10 @@ COMMANDS
         Print this page.
 
 EXIT STATUS
-    0   check: the log is consistent; decide: the request was settled;
-        help: the page was printed.
-    1   check: the log has problems, each printed on its own line.
+    0   check and lint: the log is consistent; decide: the request was
+        settled; help: the page was printed.
+    1   check and lint: the log has problems, each printed on its own
+        line.
     2   decide refused to run, printing why.
 
 FILES
@@ -147,10 +154,10 @@ This section lists exit codes, the lines decide prints for agents, the log's for
 
 ### Exit codes and refusals
 
-- `0`: for `decide check`, the log is consistent; for `decide decide`, the request was settled, though other requests may still wait; for `decide help`, the page was printed.
+- `0`: for `decide check` and `decide lint`, the log is consistent; for `decide decide`, the request was settled, though other requests may still wait; for `decide help`, the page was printed.
 - `1`: the log has problems, each printed on its own line.
 - `2`: decide refused to run, printing why:
-  - an unknown command or extra argument: `usage: decide check | decide decide <id> accept|reject --key <k> | decide help`;
+  - an unknown command or extra argument: `usage: decide check | decide lint | decide decide <id> accept|reject --key <k> | decide help`;
   - the log differs from what the user last accepted, as [When decide refuses](#when-decide-refuses) lists;
   - `decisions.toml` is missing: `decide: decisions.toml not found`;
   - `version` is not 2: `decide: decisions.toml has version <v>, and this decide reads version 2`.
@@ -429,6 +436,17 @@ An agent runs as the user, so no file permission can keep a key from the agent.
 A front end that passes a code, such as saga's window, can compare each record's `window` with the codes it issued, and so spot a decision it did not make.
 The agent's harness can deny reading `*.key` in the request folder and running `decide decide`.
 The user adds these rules to the harness; decide never writes them.
+
+### Checking without the seal
+
+A CI runner has none of decide's state, so `decide check` there always refuses with `not pinned yet`.
+`decide lint` runs every check `decide check` runs and prints the same problems, warnings and count of decisions with no claim, without the seal.
+`decide lint` never reads or writes decide's state folder, never pins, and never files a request, so it runs alike on any machine.
+`decide lint` refuses with exit 2 as `decide check` does apart from the seal: an unknown argument, a missing or unreadable `decisions.toml`, a `version` other than 2, or a project folder it cannot list.
+Its last lines say the seal was skipped: `hint: the log is consistent, but lint skips the seal, so only decide check confirms the user accepted this log` on a pass, or `hint: the log has <n> problems, and lint skips the seal` on a failure, then `next: fix each problem printed above, then run decide lint again` on a failure.
+A passing `decide lint` therefore shows that the files follow the log, not that the user accepted the log.
+In CI that check comes from review instead: a pull request shows every change to `decisions.toml` to whoever reviews it.
+Locally, keep `decide check` as the gate, as a saga gate does, since `decide lint` passes a hand-edited log the user never saw.
 
 decide's trust design is copied from [parity](https://github.com/whaaaley/parity)'s trust, so a user who knows parity's trust design knows decide's.
 

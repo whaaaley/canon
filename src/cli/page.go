@@ -6,6 +6,7 @@ const page = `NAME
 
 SYNOPSIS
     decide check
+    decide lint
     decide decide <id> accept|reject --key <k>
     decide help
 
@@ -22,6 +23,11 @@ COMMANDS
         Read the log and print one line per problem. Refuses while
         the log differs from what the user last accepted.
 
+    lint
+        Run the same checks as check without the seal, for CI: reads
+        and writes none of decide's state and files no request. Only
+        check confirms the log is the one the user accepted.
+
     decide <id> accept|reject --key <k>
         Settle request <id> with the key in its <id>.key file. Only
         the user runs it, usually through saga's window.
@@ -30,9 +36,10 @@ COMMANDS
         Print this page.
 
 EXIT STATUS
-    0   check: the log is consistent; decide: the request was settled;
-        help: the page was printed.
-    1   check: the log has problems, each printed on its own line.
+    0   check and lint: the log is consistent; decide: the request was
+        settled; help: the page was printed.
+    1   check and lint: the log has problems, each printed on its own
+        line.
     2   decide refused to run, printing why.
 
 FILES

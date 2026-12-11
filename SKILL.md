@@ -42,6 +42,9 @@ decide refuses any other version and reads no other format
 Follow the `next:` line decide prints after every run except a successful `decide decide`, reading its `hint:` first
 The `hint:` line says what the result means, and the `next:` line names the one step to take
 
+Run `decide lint` only in CI, keeping `decide check` as every local and saga gate
+lint skips the seal, so a pass there shows the files follow a log the user may never have accepted
+
 Run `decide check` until it exits 0, fixing each problem it prints
 Exit 1 lists the log's problems, and while any malformed field or unknown key remains, check skips the contradiction, claim and stale-glob checks until the malformed fields and unknown keys are fixed; exit 2 is a refusal whose `next:` line names the step to take
 

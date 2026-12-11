@@ -119,19 +119,19 @@ func TestRefusals(t *testing.T) {
 	t.Run("refuses an unknown command with the usage line", func(t *testing.T) {
 		code, out := run(t, logWith(), "list")
 
-		expect(t, code, out, 2, "usage: decide check | decide decide <id> accept|reject --key <k>")
+		expect(t, code, out, 2, "usage: decide check | decide lint | decide decide <id> accept|reject --key <k>")
 	})
 
 	t.Run("refuses no command with the usage line", func(t *testing.T) {
 		code, out := run(t, logWith())
 
-		expect(t, code, out, 2, "usage: decide check | decide decide <id> accept|reject --key <k>")
+		expect(t, code, out, 2, "usage: decide check | decide lint | decide decide <id> accept|reject --key <k>")
 	})
 
 	t.Run("refuses an extra argument with the usage line", func(t *testing.T) {
 		code, out := run(t, logWith(), "check", "now")
 
-		expect(t, code, out, 2, "usage: decide check | decide decide <id> accept|reject --key <k>")
+		expect(t, code, out, 2, "usage: decide check | decide lint | decide decide <id> accept|reject --key <k>")
 	})
 
 	t.Run("refuses a folder with no decisions.toml", func(t *testing.T) {
@@ -533,5 +533,58 @@ func TestCheckFailureGuidance(t *testing.T) {
 
 		expect(t, code, out, 1)
 		expectLine(t, out, "next: ", "fix each problem")
+	})
+}
+
+func TestLint(t *testing.T) {
+	t.Run("passes a consistent log nobody accepted, writing no state", func(t *testing.T) {
+		at := project(t, logWith(decision("D-0001", `["src/**"]`, `claims = [{ op = "contains", value = "package" }]`)))
+
+		code, out := at.run(t, "", "lint")
+
+		expect(t, code, out, 0, "hint: the log is consistent, but lint skips the seal, so only decide check confirms the user accepted this log")
+		expectLine(t, out, "0 active decisions have no claim:", "none")
+		entries, err := os.ReadDir(at.state)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(entries) != 0 {
+			t.Fatalf("lint wrote %d entries into the state folder", len(entries))
+		}
+	})
+
+	t.Run("reports a broken claim as check does", func(t *testing.T) {
+		at := project(t, logWith(decision("D-0001", `["src/**"]`, `claims = [{ op = "not contains", value = "package" }]`)))
+
+		code, out := at.run(t, "", "lint")
+
+		expect(t, code, out, 1, "hint: the log has 1 problems, and lint skips the seal", "next: fix each problem printed above, then run decide lint again")
+		expectLine(t, out, "D-0001:", "not contains", "src/a.go")
+	})
+
+	t.Run("passes a log changed after the user accepted it, filing no request", func(t *testing.T) {
+		at := pinnedProject(t, decision("D-0001", `["src/**"]`, `claims = [{ op = "contains", value = "package" }]`))
+		at.edit(t, `title = "A decision"`, `title = "A changed decision"`)
+
+		code, out := at.run(t, "", "lint")
+
+		expect(t, code, out, 0)
+		if pending := at.requests(t); len(pending) != 0 {
+			t.Fatalf("lint filed %d requests", len(pending))
+		}
+		checkCode, checkOut := at.run(t, "", "check")
+		expect(t, checkCode, checkOut, 2, "decisions.toml: decision D-0001 changed outside decide")
+	})
+
+	t.Run("refuses an extra argument with the usage line", func(t *testing.T) {
+		code, out := project(t, logWith()).run(t, "", "lint", "now")
+
+		expect(t, code, out, 2, "usage: decide check | decide lint | decide decide <id> accept|reject --key <k>")
+	})
+
+	t.Run("refuses a folder with no decisions.toml", func(t *testing.T) {
+		code, out := project(t, map[string]string{"a.txt": ""}).run(t, "", "lint")
+
+		expect(t, code, out, 2, "decide: decisions.toml not found")
 	})
 }
