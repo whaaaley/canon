@@ -17,6 +17,15 @@
           }
         ]
       },
+      "scripts/bench": {
+        "file": [
+          {
+            "why": "decide charts its check's time and memory against an earlier release in its README; parity has no such chart",
+            "verdict": "project",
+            "behavior": "decide's README shows a results.svg built by scripts/bench"
+          }
+        ]
+      },
       "scripts/check": {
         "d71928b8ea4e": [
           {
@@ -25,36 +34,27 @@
             "behavior": "decide's decisions check would run an installed decide instead of the code under change"
           }
         ]
-      },
-      "scripts/issues": {
-        "file": [
-          {
-            "why": "decide lists its GitHub issues in saga's window; parity has set up no issue sidebar",
-            "verdict": "project",
-            "behavior": "saga's window shows decide's GitHub issues"
-          }
-        ]
       }
     },
     "patterns": {}
   },
   "sagas": {
     "files": {
-      "chapters/release.toml": {
+      "chapters/cascade-design.toml": {
         "file": [
           {
-            "why": "decide's release chapter merges next into main after the user's sign-off, a step parity's main-only flow has no use for",
+            "why": "parity's cascade design is parity's own work, which decide does not run",
             "verdict": "project",
-            "behavior": "parity has no next branch, so it has nothing to merge before pushing"
+            "behavior": "decide runs no parity cascade design saga"
           }
         ]
       },
-      "chapters/try.toml": {
+      "sagas/cascade-design.toml": {
         "file": [
           {
-            "why": "used only by parity's release saga, which decide does not run",
+            "why": "parity's cascade design is parity's own work, which decide does not run",
             "verdict": "project",
-            "behavior": "only parity's release saga runs a try step"
+            "behavior": "decide runs no parity cascade design saga"
           }
         ]
       },
@@ -67,12 +67,21 @@
           }
         ]
       },
-      "sagas/release.toml": {
-        "1bfc49fc99d6": [
+      "sagas/settle-decide.toml": {
+        "file": [
           {
-            "why": "decide works on next and releases by merging it into main after the user's sign-off",
+            "why": "parity's saga for settling with decide is parity's side of that work, which decide does not run",
             "verdict": "project",
-            "behavior": "decide's release fast-forwards main to next once the user signs off; parity commits on main and has no next branch"
+            "behavior": "decide runs no saga settling parity against itself"
+          }
+        ]
+      },
+      "sagas/toml.toml": {
+        "file": [
+          {
+            "why": "parity's move to TOML changes parity's own config files, which decide already keeps in TOML",
+            "verdict": "project",
+            "behavior": "decide runs no saga moving its config to TOML"
           }
         ]
       }
