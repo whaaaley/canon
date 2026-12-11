@@ -291,7 +291,10 @@ A conflict line names both claims and an example text the first requires and the
 Conflict: D-0002 and D-0009 cannot both hold on src/review.go: D-0002 contains "--agent codex" requires "--agent codex", which D-0009 not matches "--agent \\w+" forbids
 ```
 
-Deciding a pair can take too long when both patterns are large; past a fixed limit, `stateLimit` in `src/claims/machine.go`, check prints the pair as `warning: D-0002 and D-0009 were not decided within the search limit` and does not count it as a problem.
+Two `contains`-style claims, `contains` against `not contains`, need no search: they contradict exactly when the forbidden text is part of the required text.
+Any other pair is searched, and deciding it can take too long when both patterns are large.
+The search stops past either of two fixed limits in `src/claims/machine.go`, `stateLimit` on the states it visits and `workLimit` on the steps it takes across them.
+check then prints the pair as `warning: D-0002 and D-0009 were not decided within the search limit` and does not count it as a problem.
 
 ### Which files a glob matches
 

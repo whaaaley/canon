@@ -764,3 +764,20 @@ saga's window runs decide decide, not an agent, so guidance there goes unread; t
 decide help ends with no hint: or next: line, so its output is the README's Usage page byte for byte; this supersedes D-0024 on 2026-12-10.
 It prints no don't: line, since naming a forbidden shortcut can prime an agent toward it.
 """
+
+[[decision]]
+id = "D-0043"
+title = "Claim search is bounded by its work, and literal pairs need no search"
+files = ["README.md"]
+decided_by = "Claude"
+date = 2026-12-11
+claims = [
+  { op = "contains", value = "they contradict exactly when the forbidden text is part of the required text" },
+  { op = "contains", value = "`workLimit` on the steps it takes across them" },
+]
+body = """
+A contains claim and a not contains claim contradict exactly when the forbidden text is a substring of the required one, so check decides such a pair by that test and runs no search.
+Every other pair is searched within two limits, stateLimit on the states visited and workLimit on the rune steps taken across them, and a pair past either is a warning as D-0036 states.
+decide check hung for many minutes on tooling/saga's log on 2026-12-11, since stateLimit capped states but not the work each costly state takes.
+Rejected: a wall-clock timeout, which would make the same log give different results on a slower machine.
+"""

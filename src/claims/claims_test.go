@@ -3,6 +3,7 @@ package claims
 import (
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/whaaaley/decide/src/decisions"
 )
@@ -100,6 +101,41 @@ func TestContradiction(t *testing.T) {
 
 		if verdict != Undecided {
 			t.Fatalf("verdict = %v, want Undecided", verdict)
+		}
+	})
+
+	t.Run("settles a pair whose every state is costly, as tooling/saga's log holds", func(t *testing.T) {
+		required := compiled(t, "matches", `(?s)pub\(crate\) enum Check \{\s*Command \{ run: String, output: Option<String> \},\s*Exists \{ path: String \},\s*Updated \{ path: String \},\s*Build \{ run: String, output: Option<String> \},\s*Verdict \{\},\s*\}`)
+		forbidden := compiled(t, "not matches", `(?s)request_folder\(\)[^\n]{0,80}\n?[^\n]{0,80}\.parent\(\)`)
+		done := make(chan Verdict, 1)
+
+		go func() {
+			verdict, _ := Contradiction(required, forbidden)
+			done <- verdict
+		}()
+
+		select {
+		case verdict := <-done:
+			if verdict == Contradicts {
+				t.Fatalf("verdict = Contradicts, want Escapes or Undecided")
+			}
+		case <-time.After(30 * time.Second):
+			t.Fatal("Contradiction did not return within 30 seconds")
+		}
+	})
+
+	t.Run("decides two literal claims by whether the forbidden text is part of the required one", func(t *testing.T) {
+		long := strings.Repeat("the log is consistent and ", 40)
+		required := compiled(t, "contains", long)
+
+		inside, witness := Contradiction(required, compiled(t, "not contains", "consistent and the log"))
+		outside, _ := Contradiction(required, compiled(t, "not contains", "inconsistent"))
+
+		if inside != Contradicts || !required.Holds(witness) {
+			t.Fatalf("inside = %v with witness %q, want Contradicts with a witness holding the required text", inside, witness)
+		}
+		if outside != Escapes {
+			t.Fatalf("outside = %v, want Escapes", outside)
 		}
 	})
 }

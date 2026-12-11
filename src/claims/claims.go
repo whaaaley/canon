@@ -16,7 +16,7 @@ const (
 	Escapes Verdict = iota
 	// Contradicts means every text the required claim accepts is one the forbidden claim forbids.
 	Contradicts
-	// Undecided means the search passed stateLimit before settling either way.
+	// Undecided means the search passed stateLimit or workLimit before settling either way.
 	Undecided
 )
 
@@ -68,6 +68,13 @@ func (c *Claim) Empty() bool {
 
 // Decides whether required and forbidden contradict, returning a text the required claim accepts as the example when they do.
 func Contradiction(required, forbidden *Claim) (Verdict, string) {
+	// Every text holding the required text holds the forbidden one exactly when the forbidden text is part of the required one, so two literals need no search.
+	if required.literal && forbidden.literal {
+		if strings.Contains(required.Value, forbidden.Value) {
+			return Contradicts, required.Value
+		}
+		return Escapes, ""
+	}
 	_, escaped, complete := search(required.machine, forbidden.machine)
 	if !complete {
 		return Undecided, ""

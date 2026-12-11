@@ -11,6 +11,9 @@ import (
 // The most product states one search visits before it reports the pair as undecided.
 const stateLimit = 200000
 
+// workLimit caps the steps a search takes, summed as the machine states each step advances, since a few states holding many threads each can cost more than stateLimit allows.
+const workLimit = 20000000
+
 // machine runs a claim's pattern wrapped in .* on both sides, so it accepts exactly the texts the pattern matches inside.
 type machine struct {
 	prog *syntax.Prog
@@ -197,7 +200,7 @@ func (n node) key() string {
 	return string(out)
 }
 
-// Searches breadth-first for the shortest text a accepts and b, when given, does not, reporting whether one was found and whether the search finished within stateLimit.
+// Searches breadth-first for the shortest text a accepts and b, when given, does not, reporting whether one was found and whether the search finished within stateLimit and workLimit.
 func search(a, b *machine) (string, bool, bool) {
 	runes := alphabet(a, b)
 	var bStart []uint32
@@ -206,6 +209,7 @@ func search(a, b *machine) (string, bool, bool) {
 	}
 	nodes := []node{{a: a.start(), b: bStart, prev: -1, parent: -1}}
 	seen := map[string]bool{nodes[0].key(): true}
+	work := 0
 	for i := 0; i < len(nodes); i++ {
 		n := nodes[i]
 		if a.accepts(n.a, n.prev) && (b == nil || !b.accepts(n.b, n.prev)) {
@@ -219,6 +223,10 @@ func search(a, b *machine) (string, bool, bool) {
 			next := node{a: na, prev: class(r), parent: i, r: r}
 			if b != nil {
 				next.b = b.step(n.b, n.prev, r)
+			}
+			work += len(n.a) + len(n.b)
+			if work >= workLimit {
+				return "", false, false
 			}
 			k := next.key()
 			if seen[k] {
