@@ -1,31 +1,31 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 324" role="img" aria-label="decide current compared with decide v0.1.20. Median of 15 runs, go1.27.5 on darwin arm64">
-<style>.label, .value, .title, .heading { font: 13px ui-sans-serif, system-ui, sans-serif; fill: #6e7781 } .title { font-size: 14px; font-weight: 600 } .value { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px } .heading { font-weight: 600; fill: #8c959f } .before { fill: #8c959f; fill-opacity: 0.6 } .after { fill: #2f81f7 }</style>
-<text x="0" y="16" class="title">decide current compared with decide v0.1.20</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 360" role="img" aria-label="decide check on real decision logs. Median of 15 runs, go1.27.5 on darwin arm64">
+<style>.label, .size, .value, .title, .heading { font: 13px ui-sans-serif, system-ui, sans-serif; fill: #6e7781 } .title { font-size: 14px; font-weight: 600 } .size { font-size: 11px } .value { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px } .heading { font-weight: 600; fill: #8c959f } .bar { fill: #2f81f7 }</style>
+<text x="0" y="16" class="title">decide check on real decision logs</text>
 <text x="720" y="16" text-anchor="end" class="label">Median of 15 runs, go1.27.5 on darwin arm64</text>
-<rect x="0" y="29" width="12" height="12" rx="2" class="before"/>
-<text x="18" y="40" class="label">decide v0.1.20</text>
-<rect x="200" y="29" width="12" height="12" rx="2" class="after"/>
-<text x="218" y="40" class="label">decide current</text>
-<text x="0" y="74" class="heading">Time per decision log, in ms (shorter is faster)</text>
-<text x="0" y="106" class="label">saga</text>
-<rect x="110" y="86" width="520.0" height="14" rx="3" class="before"/>
-<text x="720" y="97" text-anchor="end" class="value">15854.7 ms</text>
-<rect x="110" y="104" width="3.1" height="14" rx="3" class="after"/>
-<text x="720" y="115" text-anchor="end" class="value">95.8 ms</text>
-<text x="0" y="154" class="label">parity</text>
-<rect x="110" y="134" width="520.0" height="14" rx="3" class="before"/>
-<text x="720" y="145" text-anchor="end" class="value">46.0 ms</text>
-<rect x="110" y="152" width="130.3" height="14" rx="3" class="after"/>
-<text x="720" y="163" text-anchor="end" class="value">11.5 ms</text>
-<text x="0" y="216" class="heading">Peak memory per decision log, in MiB (shorter is less)</text>
-<text x="0" y="248" class="label">saga</text>
-<rect x="110" y="228" width="520.0" height="14" rx="3" class="before"/>
-<text x="720" y="239" text-anchor="end" class="value">30.7 MiB</text>
-<rect x="110" y="246" width="164.5" height="14" rx="3" class="after"/>
-<text x="720" y="257" text-anchor="end" class="value">9.7 MiB</text>
-<text x="0" y="296" class="label">parity</text>
-<rect x="110" y="276" width="520.0" height="14" rx="3" class="before"/>
-<text x="720" y="287" text-anchor="end" class="value">11.4 MiB</text>
-<rect x="110" y="294" width="375.4" height="14" rx="3" class="after"/>
-<text x="720" y="305" text-anchor="end" class="value">8.2 MiB</text>
+<text x="0" y="50" class="heading">Time per check, in ms</text>
+<text x="0" y="73" class="label">decide</text>
+<text x="0" y="87" class="size">33 decisions, 99 claims, 61 files</text>
+<rect x="230" y="62" width="147.1" height="14" rx="3" class="bar"/>
+<text x="720" y="73" text-anchor="end" class="value">34.3 ms</text>
+<text x="0" y="115" class="label">parity</text>
+<text x="0" y="129" class="size">30 decisions, 38 claims, 70 files</text>
+<rect x="230" y="104" width="45.9" height="14" rx="3" class="bar"/>
+<text x="720" y="115" text-anchor="end" class="value">10.7 ms</text>
+<text x="0" y="157" class="label">saga</text>
+<text x="0" y="171" class="size">20 decisions, 45 claims, 229 files</text>
+<rect x="230" y="146" width="400.0" height="14" rx="3" class="bar"/>
+<text x="720" y="157" text-anchor="end" class="value">93.2 ms</text>
+<text x="0" y="222" class="heading">Peak memory per check, in MiB</text>
+<text x="0" y="245" class="label">decide</text>
+<text x="0" y="259" class="size">33 decisions, 99 claims, 61 files</text>
+<rect x="230" y="234" width="400.0" height="14" rx="3" class="bar"/>
+<text x="720" y="245" text-anchor="end" class="value">8.2 MiB</text>
+<text x="0" y="287" class="label">parity</text>
+<text x="0" y="301" class="size">30 decisions, 38 claims, 70 files</text>
+<rect x="230" y="276" width="334.9" height="14" rx="3" class="bar"/>
+<text x="720" y="287" text-anchor="end" class="value">6.9 MiB</text>
+<text x="0" y="329" class="label">saga</text>
+<text x="0" y="343" class="size">20 decisions, 45 claims, 229 files</text>
+<rect x="230" y="318" width="388.8" height="14" rx="3" class="bar"/>
+<text x="720" y="329" text-anchor="end" class="value">8.0 MiB</text>
 </svg>

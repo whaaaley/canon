@@ -6,7 +6,7 @@
 
 decide is a command-line tool, built for coding agents, that checks a project's decision log.
 
-<img src="results.svg" width="100%" alt="Time and peak memory of decide check on saga's and parity's decision logs, this version compared with v0.1.20">
+<img src="results.svg" width="100%" alt="Time and peak memory of decide check on decide's, parity's and saga's decision logs">
 
 A decision log lists the choices a project has made and why, such as "split the code by area" or "test coverage stays at 80% or more".
 Many projects keep a decision log as architecture decision records, one markdown file per decision.
@@ -46,11 +46,10 @@ No language model is involved.
 `decide check` compares data by fixed rules, so the same log and files always give the same problems.
 decide does not read a decision's prose.
 
-decide is meant to be run by an AI agent in a loop: run `decide check`, fix each problem it reports, and run `decide check` again until it passes.
+decide is meant to be run by an AI agent in a loop, such as from [saga](https://github.com/whaaaley/saga): run `decide check`, fix each problem it reports, and run `decide check` again until it passes.
 An agent could also make the check pass by editing the log, so decide remembers the log as you last accepted it.
 When anyone, an agent included, changes a decision by hand, `decide check` refuses to run and files a request for the change.
 You accept or reject each request with `decide decide`, and `decide check` runs again once every change is settled, as [Trust](#trust) explains.
-[saga](https://github.com/whaaaley/saga), an optional task runner for agents, shows these requests in its window with Accept and Reject buttons, but decide does not need saga.
 
 ## Background
 
@@ -445,37 +444,51 @@ The user adds these rules to the harness; decide never writes them.
 A CI runner has none of decide's state, so `decide check` there always refuses with `not pinned yet`.
 `decide lint` runs every check `decide check` runs and prints the same problems, warnings and count of decisions with no claim, without the seal.
 `decide lint` never reads or writes decide's state folder, never pins, and never files a request, so it runs alike on any machine.
-`decide lint` refuses with exit 2 as `decide check` does apart from the seal: an unknown argument, a missing or unreadable `decisions.toml`, a `version` other than 2, or a project folder it cannot list.
-Its last lines say the seal was skipped: `hint: the log is consistent, but lint skips the seal, so only decide check confirms the user accepted this log` on a pass, or `hint: the log has <n> problems, and lint skips the seal` on a failure, then `next: fix each problem printed above, then run decide lint again` on a failure.
+
+`decide lint` refuses with exit 2 where `decide check` does, apart from the seal:
+
+- an unknown argument;
+- a missing or unreadable `decisions.toml`;
+- a `version` other than 2;
+- a project folder it cannot list.
+
+Its last lines say the seal was skipped:
+
+- on a pass, `hint: the log is consistent, but lint skips the seal, so only decide check confirms the user accepted this log`;
+- on a failure, `hint: the log has <n> problems, and lint skips the seal`, then `next: fix each problem printed above, then run decide lint again`.
+
 A passing `decide lint` therefore shows that the files follow the log, not that the user accepted the log.
-In CI that check comes from review instead: a pull request shows every change to `decisions.toml` to whoever reviews it.
-Locally, keep `decide check` as the gate, as a saga gate does, since `decide lint` passes a hand-edited log the user never saw.
+In CI, a pull request shows every change to `decisions.toml` to whoever reviews it, so review stands in for the seal there.
+Locally, keep `decide check` as the gate, since `decide lint` passes a hand-edited log the user never accepted.
 
 decide's trust design is copied from [parity](https://github.com/whaaaley/parity)'s trust, so a user who knows parity's trust design knows decide's.
 
 ## Performance
 
-The chart at the top times `decide check` on two real decision logs, [saga](https://github.com/whaaaley/saga)'s and [parity](https://github.com/whaaaley/parity)'s, and records each run's peak memory, comparing this version with v0.1.20.
-On saga's log, whose patterns make the claim search the most work, this version runs over a hundred times faster in a third of the memory.
+The chart at the top times `decide check` on three real decision logs, decide's own, [parity](https://github.com/whaaaley/parity)'s and [saga](https://github.com/whaaaley/saga)'s, and records each run's peak memory.
+Each row names its log's active decisions, their claims and the project's files.
+The kind of claim sets the cost more than the count does: saga's log has the fewest decisions yet takes the longest, since a few long regular expressions make its claim search the most work.
 `results.json` holds every median with the fastest and slowest run.
 
-To run it, clone saga and parity beside decide, then from decide's root:
+To run it, clone parity and saga beside decide, then from decide's root:
 
 ```sh
-scripts/bench v0.1.20 ../saga ../parity
+scripts/bench ../decide ../parity ../saga
 ```
 
-`scripts/bench` builds `bench/measure` inside the named version's tree and inside the working tree, runs each on every log `BENCH_RUNS` times, 15 by default, alternating which goes first, and `bench/chart` writes `results.json` and `results.svg`.
+`scripts/bench` builds `bench/measure` from the working tree, runs it on every log `BENCH_RUNS` times, 15 by default, with the `gcPercent` and `procs` that `main.go` sets, and `bench/chart` writes `results.json` and `results.svg`.
 Each run is its own process, so memory is the whole process's peak, including the few MiB any Go program starts with.
 
-How it got faster:
+What keeps it fast:
 
 - **Each step worked out once.** The claim search numbers every set of pattern states it reaches and keeps each step between them, since a search reaches the same set again and again.
 - **Small tables.** Steps sit in rows made only when a step reads them, and a set is stored once, found by a hash of its contents.
-- **No search where none is needed.** Two `contains` claims are compared directly, and a `contains` claim is never searched for whether some text can hold it.
+- **No search where none is needed.** Two `contains` claims are compared directly, a `contains` claim is never searched for whether some text can hold it, and a pair whose required claim's shortest text escapes the forbidden claim is settled by that text alone.
+- **A pattern skipped when it cannot match.** A file lacking the literal every match of a pattern needs is never run through the pattern.
+- **Each pattern compiled on first use.** A claim's regular expression and search machine are built only once a file or a search needs them.
 - **Each glob compiled once.** A decision's globs compile once per run rather than once per file.
 - **Each file read once.** A governed file is read into one string sized from the file, tested against every claim on it, and dropped.
-- **A tighter heap.** decide runs once and exits, so `gcPercent` in `main.go` collects garbage sooner than Go's default, which cost no measurable time.
+- **A small runtime.** decide runs once and exits, so `main.go` collects garbage sooner than Go's default and runs on two processors, since its check runs on one goroutine and each further processor adds only a garbage collection thread's memory.
 
 ## Prior art
 

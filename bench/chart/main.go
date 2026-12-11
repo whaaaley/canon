@@ -18,10 +18,12 @@ type spread struct {
 }
 
 type row struct {
-	Project string `json:"project"`
-	Version string `json:"version"`
-	Time    spread `json:"time"`
-	Memory  spread `json:"memory"`
+	Project   string `json:"project"`
+	Decisions int    `json:"decisions"`
+	Claims    int    `json:"claims"`
+	Files     int    `json:"files"`
+	Time      spread `json:"time"`
+	Memory    spread `json:"memory"`
 }
 
 type results struct {
@@ -33,69 +35,65 @@ type results struct {
 }
 
 const (
-	labelWidth = 110
-	barWidth   = 520
+	labelWidth = 230
+	barWidth   = 400
 	valueWidth = 90
 	barHeight  = 14
-	barGap     = 4
-	groupGap   = 16
+	groupGap   = 14
 	width      = labelWidth + barWidth + valueWidth
 )
 
 // Mid-tone colors that read on both GitHub's light and dark backgrounds.
-var palette = map[string]string{"text": "#6e7781", "heading": "#8c959f", "before": "#8c959f", "after": "#2f81f7"}
+var palette = map[string]string{"text": "#6e7781", "heading": "#8c959f", "bar": "#2f81f7"}
 
-// Reads lines of "<project> <version> <seconds> <MiB>" from scripts/bench and writes results.json and results.svg, os.Args[1] naming the runs per version and os.Args[2] the version compared against, drawn first.
+// Reads lines of "<project> <seconds> <MiB> <decisions> <claims> <files>" from scripts/bench and writes results.json and results.svg, os.Args[1] naming the runs per project.
 func main() {
 	runs, err := strconv.Atoi(os.Args[1])
 	if err != nil {
 		fail("chart: the first argument is the number of runs")
 	}
-	times := map[[2]string][]float64{}
-	memories := map[[2]string][]float64{}
-	var projects, versions []string
+	var order []string
+	times := map[string][]float64{}
+	memories := map[string][]float64{}
+	sizes := map[string][3]int{}
 	lines := bufio.NewScanner(os.Stdin)
 	for lines.Scan() {
 		fields := strings.Fields(lines.Text())
-		if len(fields) != 4 {
-			fail("chart: each line is <project> <version> <seconds> <MiB>, not " + strconv.Quote(lines.Text()))
+		if len(fields) != 6 {
+			fail("chart: each line is <project> <seconds> <MiB> <decisions> <claims> <files>, not " + strconv.Quote(lines.Text()))
 		}
-		seconds, timeErr := strconv.ParseFloat(fields[2], 64)
-		mib, memoryErr := strconv.ParseFloat(fields[3], 64)
-		if timeErr != nil || memoryErr != nil {
-			fail("chart: seconds and MiB are numbers in " + strconv.Quote(lines.Text()))
+		seconds, timeErr := strconv.ParseFloat(fields[1], 64)
+		mib, memoryErr := strconv.ParseFloat(fields[2], 64)
+		decided, decidedErr := strconv.Atoi(fields[3])
+		claimed, claimedErr := strconv.Atoi(fields[4])
+		listed, listedErr := strconv.Atoi(fields[5])
+		if timeErr != nil || memoryErr != nil || decidedErr != nil || claimedErr != nil || listedErr != nil {
+			fail("chart: every field after the project is a number in " + strconv.Quote(lines.Text()))
 		}
-		key := [2]string{fields[0], fields[1]}
-		if !slices.Contains(projects, fields[0]) {
-			projects = append(projects, fields[0])
+		name := fields[0]
+		if !slices.Contains(order, name) {
+			order = append(order, name)
 		}
-		if !slices.Contains(versions, fields[1]) {
-			versions = append(versions, fields[1])
-		}
-		times[key] = append(times[key], seconds*1000)
-		memories[key] = append(memories[key], mib)
+		times[name] = append(times[name], seconds*1000)
+		memories[name] = append(memories[name], mib)
+		sizes[name] = [3]int{decided, claimed, listed}
 	}
-	if len(versions) != 2 || !slices.Contains(versions, os.Args[2]) {
-		fail("chart: the input holds versions " + strings.Join(versions, ", ") + ", not " + os.Args[2] + " and one other")
-	}
-	if versions[0] != os.Args[2] {
-		slices.Reverse(versions)
+	if len(order) == 0 {
+		fail("chart: the input holds no runs")
 	}
 
 	out := results{Go: runtime.Version(), Platform: runtime.GOOS, Arch: runtime.GOARCH, Runs: runs}
-	for _, project := range projects {
-		for _, version := range versions {
-			key := [2]string{project, version}
-			out.Rows = append(out.Rows, row{Project: project, Version: version, Time: spreadOf(times[key]), Memory: spreadOf(memories[key])})
-		}
+	for _, name := range order {
+		size := sizes[name]
+		out.Rows = append(out.Rows, row{Project: name, Decisions: size[0], Claims: size[1], Files: size[2], Time: spreadOf(times[name]), Memory: spreadOf(memories[name])})
 	}
 	data, err := json.MarshalIndent(out, "", "  ")
 	if err != nil {
 		fail("chart: " + err.Error())
 	}
 	write("results.json", string(data)+"\n")
-	write("results.svg", draw(out, projects, versions))
-	fmt.Printf("wrote results.json and results.svg for %d projects\n", len(projects))
+	write("results.svg", draw(out))
+	fmt.Printf("wrote results.json and results.svg for %d projects\n", len(order))
 }
 
 func spreadOf(values []float64) spread {
@@ -103,55 +101,45 @@ func spreadOf(values []float64) spread {
 	return spread{Min: sorted[0], Median: sorted[len(sorted)/2], Max: sorted[len(sorted)-1]}
 }
 
-func draw(out results, projects, versions []string) string {
-	classes := []string{"before", "after"}
-	sections := []struct{ measure, heading string }{
-		{"time", "Time per decision log, in ms (shorter is faster)"},
-		{"memory", "Peak memory per decision log, in MiB (shorter is less)"},
+func draw(out results) string {
+	sections := []struct{ heading, unit string }{
+		{"Time per check, in ms", "ms"},
+		{"Peak memory per check, in MiB", "MiB"},
 	}
 	var parts []string
-	y := 0
+	y := 16
 
-	// The legend names each version's color once, above both sections.
-	y += 40
-	for index, version := range versions {
-		x := index * 200
-		parts = append(parts, fmt.Sprintf(`<rect x="%d" y="%d" width="12" height="12" rx="2" class="%s"/>`, x, y-11, classes[index]))
-		parts = append(parts, fmt.Sprintf(`<text x="%d" y="%d" class="label">decide %s</text>`, x+18, y, version))
-	}
-
-	// Each project's two bars share one scale, set by the larger value, so their lengths compare directly.
+	// Each section's bars share one scale, set by its largest value, so their lengths compare directly.
 	for _, section := range sections {
 		y += 34
 		parts = append(parts, fmt.Sprintf(`<text x="0" y="%d" class="heading">%s</text>`, y, section.heading))
 		y += 12
-		for _, project := range projects {
-			values := make([]float64, len(versions))
-			for index, version := range versions {
-				values[index] = medianOf(out, project, version, section.measure)
+		values := make([]float64, len(out.Rows))
+		for index, r := range out.Rows {
+			values[index] = r.Time.Median
+			if section.unit == "MiB" {
+				values[index] = r.Memory.Median
 			}
-			largest := slices.Max(values)
-			groupHeight := len(versions)*barHeight + barGap
-			parts = append(parts, fmt.Sprintf(`<text x="0" y="%d" class="label">%s</text>`, y+groupHeight/2+4, project))
-			for index, value := range values {
-				length := max(2, value/largest*barWidth)
-				top := y + index*(barHeight+barGap)
-				parts = append(parts, fmt.Sprintf(`<rect x="%d" y="%d" width="%.1f" height="%d" rx="3" class="%s"/>`, labelWidth, top, length, barHeight, classes[index]))
-				parts = append(parts, fmt.Sprintf(`<text x="%d" y="%d" text-anchor="end" class="value">%s</text>`, width, top+barHeight-3, format(section.measure, value)))
-			}
-			y += groupHeight + groupGap
+		}
+		largest := slices.Max(values)
+		for index, r := range out.Rows {
+			parts = append(parts, fmt.Sprintf(`<text x="0" y="%d" class="label">%s</text>`, y+barHeight-3, r.Project))
+			parts = append(parts, fmt.Sprintf(`<text x="0" y="%d" class="size">%d decisions, %d claims, %d files</text>`, y+barHeight+11, r.Decisions, r.Claims, r.Files))
+			parts = append(parts, fmt.Sprintf(`<rect x="%d" y="%d" width="%.1f" height="%d" rx="3" class="bar"/>`, labelWidth, y, max(2, values[index]/largest*barWidth), barHeight))
+			parts = append(parts, fmt.Sprintf(`<text x="%d" y="%d" text-anchor="end" class="value">%.1f %s</text>`, width, y+barHeight-3, values[index], section.unit))
+			y += barHeight + 14 + groupGap
 		}
 	}
 
-	title := "decide " + versions[1] + " compared with decide " + versions[0]
+	title := "decide check on real decision logs"
 	subtitle := fmt.Sprintf("Median of %d runs, %s on %s %s", out.Runs, out.Go, out.Platform, out.Arch)
 	style := strings.Join([]string{
-		fmt.Sprintf(".label, .value, .title, .heading { font: 13px ui-sans-serif, system-ui, sans-serif; fill: %s }", palette["text"]),
+		fmt.Sprintf(".label, .size, .value, .title, .heading { font: 13px ui-sans-serif, system-ui, sans-serif; fill: %s }", palette["text"]),
 		".title { font-size: 14px; font-weight: 600 }",
+		".size { font-size: 11px }",
 		".value { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px }",
 		fmt.Sprintf(".heading { font-weight: 600; fill: %s }", palette["heading"]),
-		fmt.Sprintf(".before { fill: %s; fill-opacity: 0.6 }", palette["before"]),
-		fmt.Sprintf(".after { fill: %s }", palette["after"]),
+		fmt.Sprintf(".bar { fill: %s }", palette["bar"]),
 	}, " ")
 	lines := []string{
 		// Only a viewBox, with no fixed width or height, so the chart scales to fill the page it sits on.
@@ -163,27 +151,6 @@ func draw(out results, projects, versions []string) string {
 	lines = append(lines, parts...)
 	lines = append(lines, "</svg>", "")
 	return strings.Join(lines, "\n")
-}
-
-func medianOf(out results, project, version, measure string) float64 {
-	for _, r := range out.Rows {
-		if r.Project == project && r.Version == version {
-			if measure == "time" {
-				return r.Time.Median
-			}
-			return r.Memory.Median
-		}
-	}
-	fail("chart: no " + version + " row for " + project)
-	return 0
-}
-
-// Every value keeps one decimal, so the right-aligned monospaced column lines up on the decimal point.
-func format(measure string, value float64) string {
-	if measure == "time" {
-		return fmt.Sprintf("%.1f ms", value)
-	}
-	return fmt.Sprintf("%.1f MiB", value)
 }
 
 func write(name, text string) {

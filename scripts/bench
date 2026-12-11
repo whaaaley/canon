@@ -1,42 +1,24 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Usage: scripts/bench <base tag> <project>...
-# Builds bench/measure inside the base tag's tree and inside the working tree, runs each BENCH_RUNS times on every project's
-# decisions.toml, alternating which version goes first, and has bench/chart write results.json and results.svg.
-if [ "$#" -lt 2 ]; then
-  echo "usage: scripts/bench <base tag> <project>..." >&2
+# Usage: scripts/bench <project>...
+# Builds bench/measure from the working tree, runs it BENCH_RUNS times on every project's decisions.toml with the
+# garbage collection percent and processors main.go sets, and has bench/chart write results.json and results.svg.
+if [ "$#" -lt 1 ]; then
+  echo "usage: scripts/bench <project>..." >&2
   exit 2
 fi
-base=$1
-shift
 runs=${BENCH_RUNS:-15}
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
-# The garbage collection percent each version's main.go sets, or Go's default of 100 where it sets none.
-percent() {
-  sed -n 's/^const gcPercent = \([0-9]*\)$/\1/p' "$1/main.go" | grep . || echo 100
-}
-
-mkdir -p "$work/base" "$work/current"
-git archive "$base" | tar -x -C "$work/base"
-git ls-files -z | tar --null -T - -cf - | tar -x -C "$work/current"
-for tree in base current; do
-  mkdir -p "$work/$tree/bench/measure"
-  cp bench/measure/main.go "$work/$tree/bench/measure/"
-  (cd "$work/$tree" && go build -o "$work/$tree.measure" ./bench/measure)
-done
-base_percent=$(percent "$work/base")
-current_percent=$(percent "$work/current")
+go build -o "$work/measure" ./bench/measure
+gc=$(sed -n 's/^const gcPercent = \([0-9]*\)$/\1/p' main.go)
+procs=$(sed -n 's/^const procs = \([0-9]*\)$/\1/p' main.go)
 
 for project in "$@"; do
-  name=$(basename "$project")
-  for run in $(seq "$runs"); do
-    if [ $((run % 2)) -eq 0 ]; then order="base current"; else order="current base"; fi
-    for tree in $order; do
-      if [ "$tree" = base ]; then label=$base; gc=$base_percent; else label=current; gc=$current_percent; fi
-      echo "$name $label $("$work/$tree.measure" "$project" "$gc")"
-    done
+  name=$(basename "$(cd "$project" && pwd)")
+  for _ in $(seq "$runs"); do
+    echo "$name $(GOMAXPROCS=$procs "$work/measure" "$project" "$gc")"
   done
-done | go run ./bench/chart "$runs" "$base"
+done | go run ./bench/chart "$runs"

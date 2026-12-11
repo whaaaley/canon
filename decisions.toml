@@ -821,6 +821,7 @@ title = "The README charts decide's time and memory against an earlier version"
 files = ["README.md", "scripts/bench", "bench/**", "results.svg"]
 decided_by = "Dustin"
 date = 2026-12-11
+superseded_by = "D-0048"
 claims = [
   { op = "contains", value = "<img src=\"results.svg\"" },
   { op = "contains", value = "scripts/bench v0.1.20 ../saga ../parity" },
@@ -848,4 +849,43 @@ The product search goes shortest-first over every rune class, so it ran to workL
 Those four warnings went away, which the user approved on 2026-12-11 although the time stage asked for no changed verdict.
 Holds also skips a pattern's regexp on a text lacking the longest literal every match holds, folding case only for ASCII literals without k or s and never using one holding U+FFFD, which took decide on tooling/parity's log from 25 to 11 ms.
 Rejected: raising workLimit, which costs time on every undecided pair, and keeping the four warnings byte-identical, which kept saga's log at 1.5 s for pairs with a one-line answer.
+"""
+
+[[decision]]
+id = "D-0048"
+title = "The README charts decide's current speed on real logs, each labeled with its size"
+files = ["README.md", "scripts/bench", "bench/**", "results.svg"]
+decided_by = "Dustin"
+date = 2026-12-11
+supersedes = "D-0046"
+claims = [
+  { op = "contains", value = "<img src=\"results.svg\"" },
+  { op = "contains", value = "scripts/bench ../decide ../parity ../saga" },
+  { op = "contains", value = "decide check on real decision logs" },
+]
+body = """
+The user decided the chart shows decide's current speed only, since a comparison with an earlier release read as a competitor chart.
+It draws one row each for decide's, parity's and saga's real decision logs, with time and peak memory, each labeled with the log's active decisions, their claims and the project's files.
+The README says the kind of claim sets the cost more than the count, as saga's log has the fewest decisions yet takes the longest.
+scripts/bench builds bench/measure from the working tree and runs it with the gcPercent and procs main.go sets, each run in its own process.
+Rejected: a growth curve over generated logs, whose generated claims would be less like real ones than the three real logs.
+"""
+
+[[decision]]
+id = "D-0049"
+title = "decide runs on two processors and compiles each pattern on first use"
+files = ["main.go", "src/claims/claims.go"]
+decided_by = "Dustin"
+date = 2026-12-11
+claims = [
+  { op = "contains", value = "const procs = 2" },
+  { op = "contains", value = "runtime.GOMAXPROCS(procs)" },
+  { op = "contains", value = "c.pattern = regexp.MustCompile(c.source)" },
+]
+body = """
+decide checks a log on one goroutine, so each processor past two adds only a garbage collection thread's memory, and two cut about 0.6 MiB on parity's and saga's logs on an Apple M2 at the same speed.
+Compile parses each pattern, which refuses every pattern regexp.Compile refuses, and builds the regexp and the search machine only once a file or a search needs them, since the literal prefilter of D-0047 leaves many regexps unrun.
+The case-folded prefilter searches with a KMP table built once per claim, so it neither copies a file's text nor retries the literal at every byte.
+Rejected: one processor, which cost a millisecond on parity's log for no further memory, and a GC percent below 25, which measured no gain.
+The memory stages past 20% were dropped with the user's sign-off, since on parity's log the heap never passes 1 MB and the rest of the peak is the Go runtime and its code pages.
 """

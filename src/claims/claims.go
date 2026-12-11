@@ -31,6 +31,8 @@ type Claim struct {
 	// need is a text every match of the pattern holds, compared ignoring ASCII case when fold is set, so Holds skips the pattern on a text lacking it.
 	need string
 	fold bool
+	// skips is need's KMP failure table, built once so a folded search runs in linear time without copying the text.
+	skips []int
 }
 
 // Compiles a claim, reading a matches pattern with ^ and $ at every line boundary as README.md states.
@@ -46,20 +48,15 @@ func Compile(c decisions.Claim) (*Claim, error) {
 	if claim.literal {
 		return claim, nil
 	}
-	pattern, err := regexp.Compile(source)
-	if err != nil {
-		return nil, err
-	}
-	m, err := compileMachine(source)
-	if err != nil {
-		return nil, err
-	}
-	claim.pattern, claim.machine = pattern, m
+	// Parsing refuses every pattern regexp.Compile refuses, so the regexp and the machine wait until a file or a search needs them.
 	parsed, err := syntax.Parse(source, syntax.Perl)
 	if err != nil {
 		return nil, err
 	}
 	claim.need, claim.fold = needed(parsed.Simplify())
+	if claim.fold {
+		claim.skips = failures(claim.need)
+	}
 	return claim, nil
 }
 
@@ -96,19 +93,52 @@ func needed(re *syntax.Regexp) (string, bool) {
 	return "", false
 }
 
-// Reports whether text holds need, comparing ASCII letters ignoring case, where need is lowercase ASCII.
-// It lowercases the text's ASCII letters once and searches with strings.Contains, so a long need costs linear time rather than a retry at every byte.
-func containsFold(text, need string) bool {
-	lower := []byte(text)
-	for i, b := range lower {
-		if 'A' <= b && b <= 'Z' {
-			lower[i] = b + 'a' - 'A'
+// Builds need's KMP failure table: for each prefix, the length of its longest proper prefix that is also its suffix.
+func failures(need string) []int {
+	skips := make([]int, len(need))
+	k := 0
+	for i := 1; i < len(need); i++ {
+		for k > 0 && need[i] != need[k] {
+			k = skips[k-1]
 		}
+		if need[i] == need[k] {
+			k++
+		}
+		skips[i] = k
 	}
-	return strings.Contains(string(lower), need)
+	return skips
 }
 
-// Returns the claim's machine, compiling a literal's on first use, which cannot fail since a quoted text always parses.
+// Reports whether text holds need, comparing ASCII letters ignoring case, where need is lowercase ASCII and skips its failure table.
+func containsFold(text, need string, skips []int) bool {
+	k := 0
+	for i := 0; i < len(text); i++ {
+		b := text[i]
+		if 'A' <= b && b <= 'Z' {
+			b += 'a' - 'A'
+		}
+		for k > 0 && b != need[k] {
+			k = skips[k-1]
+		}
+		if b == need[k] {
+			k++
+		}
+		if k == len(need) {
+			return true
+		}
+	}
+	return false
+}
+
+// Returns the claim's regexp, compiling it on first use, which cannot fail since Compile already parsed the source.
+func (c *Claim) matcher() *regexp.Regexp {
+	if c.pattern == nil {
+		c.pattern = regexp.MustCompile(c.source)
+	}
+	return c.pattern
+}
+
+// Returns the claim's machine, compiling it on first use, which cannot fail since Compile already parsed the source or quoted the literal.
 func (c *Claim) states() *machine {
 	if c.machine == nil {
 		c.machine, _ = compileMachine(c.source)
@@ -126,10 +156,10 @@ func (c *Claim) Holds(text string) bool {
 	if c.literal {
 		return strings.Contains(text, c.Value)
 	}
-	if c.fold && !containsFold(text, c.need) || !c.fold && !strings.Contains(text, c.need) {
+	if c.fold && !containsFold(text, c.need, c.skips) || !c.fold && !strings.Contains(text, c.need) {
 		return false
 	}
-	return c.pattern.MatchString(text)
+	return c.matcher().MatchString(text)
 }
 
 // Empty reports whether no text at all holds the claim's pattern, as for ^a^, counting a search that passes stateLimit as not empty.

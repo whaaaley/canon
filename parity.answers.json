@@ -34,6 +34,15 @@
             "behavior": "decide's decisions check would run an installed decide instead of the code under change"
           }
         ]
+      },
+      "scripts/hooks/post-commit": {
+        "804b7023f665": [
+          {
+            "why": "The hook runs the parity tool itself, which the parity-to-decide name swap rewrites as decide",
+            "verdict": "project",
+            "behavior": "decide has no --skip-missing; aligning would make the hook run a decide command that does not exist"
+          }
+        ]
       }
     },
     "patterns": {}
