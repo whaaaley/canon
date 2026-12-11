@@ -2,6 +2,7 @@ package claims
 
 import (
 	"regexp"
+	"regexp/syntax"
 	"strings"
 	"unicode/utf8"
 
@@ -27,6 +28,9 @@ type Claim struct {
 	pattern   *regexp.Regexp
 	machine   *machine
 	literal   bool
+	// need is a text every match of the pattern holds, compared ignoring ASCII case when fold is set, so Holds skips the pattern on a text lacking it.
+	need string
+	fold bool
 }
 
 // Compiles a claim, reading a matches pattern with ^ and $ at every line boundary as README.md states.
@@ -51,7 +55,57 @@ func Compile(c decisions.Claim) (*Claim, error) {
 		return nil, err
 	}
 	claim.pattern, claim.machine = pattern, m
+	parsed, err := syntax.Parse(source, syntax.Perl)
+	if err != nil {
+		return nil, err
+	}
+	claim.need, claim.fold = needed(parsed.Simplify())
 	return claim, nil
+}
+
+// Finds the longest literal every match of re holds, reporting whether it is compared ignoring case.
+// A case-folded literal counts only when it is ASCII without k or s, the only ASCII letters whose fold takes in a rune outside ASCII.
+// A literal holding U+FFFD never counts, since the pattern reads an invalid byte of a text as U+FFFD.
+func needed(re *syntax.Regexp) (string, bool) {
+	switch re.Op {
+	case syntax.OpLiteral:
+		text := string(re.Rune)
+		if strings.ContainsRune(text, utf8.RuneError) {
+			return "", false
+		}
+		if re.Flags&syntax.FoldCase == 0 {
+			return text, false
+		}
+		for _, r := range re.Rune {
+			if r >= utf8.RuneSelf || strings.ContainsRune("kKsS", r) {
+				return "", false
+			}
+		}
+		return strings.ToLower(text), true
+	case syntax.OpCapture:
+		return needed(re.Sub[0])
+	case syntax.OpConcat:
+		best, fold := "", false
+		for _, sub := range re.Sub {
+			if text, f := needed(sub); len(text) > len(best) {
+				best, fold = text, f
+			}
+		}
+		return best, fold
+	}
+	return "", false
+}
+
+// Reports whether text holds need, comparing ASCII letters ignoring case, where need is lowercase ASCII.
+// It lowercases the text's ASCII letters once and searches with strings.Contains, so a long need costs linear time rather than a retry at every byte.
+func containsFold(text, need string) bool {
+	lower := []byte(text)
+	for i, b := range lower {
+		if 'A' <= b && b <= 'Z' {
+			lower[i] = b + 'a' - 'A'
+		}
+	}
+	return strings.Contains(string(lower), need)
 }
 
 // Returns the claim's machine, compiling a literal's on first use, which cannot fail since a quoted text always parses.
@@ -71,6 +125,9 @@ func (c *Claim) Required() bool {
 func (c *Claim) Holds(text string) bool {
 	if c.literal {
 		return strings.Contains(text, c.Value)
+	}
+	if c.fold && !containsFold(text, c.need) || !c.fold && !strings.Contains(text, c.need) {
+		return false
 	}
 	return c.pattern.MatchString(text)
 }
@@ -92,6 +149,14 @@ func Contradiction(required, forbidden *Claim) (Verdict, string) {
 		if strings.Contains(required.Value, forbidden.Value) {
 			return Contradicts, required.Value
 		}
+		return Escapes, ""
+	}
+	// The required claim's own shortest text, when the forbidden claim does not hold it, already escapes, which a breadth-first search over a long literal may not reach within its limits.
+	shortest, found := required.Value, true
+	if !required.literal {
+		shortest, found, _ = search(required.states(), nil)
+	}
+	if found && !forbidden.Holds(shortest) {
 		return Escapes, ""
 	}
 	_, escaped, complete := search(required.states(), forbidden.states())

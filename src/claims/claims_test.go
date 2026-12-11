@@ -31,6 +31,13 @@ func TestHolds(t *testing.T) {
 		{"contains reads an invalid byte as the replacement character", "contains", "\uFFFD", "a\xffb", true},
 		{"not contains holds a replacement character an invalid byte stands for", "not contains", "\uFFFD", "a\xffb", true},
 		{"contains finds a plain text beside an invalid byte", "contains", "b", "a\xffb", true},
+		{"matches holds a pattern's literal word in its own case", "matches", `^\s*require[\s(]`, "  require(", true},
+		{"matches fails a pattern whose literal word the text holds in another case", "matches", `^\s*require[\s(]`, "  Require(", false},
+		{"matches ignoring case holds its word in another case", "matches", "(?i)legacy", "LEGACY code", true},
+		{"matches ignoring case fails on text without its word", "matches", "(?i)legacy", "modern code", false},
+		{"matches ignoring case holds k as the Kelvin sign", "matches", "(?i)kelvin", "Kelvin", true},
+		{"matches ignoring case holds s as the long s", "matches", "(?i)use", "uſe", true},
+		{"matches reads an invalid byte as a pattern's replacement character", "matches", "a�b", "a\xffb", true},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -111,6 +118,16 @@ func TestContradiction(t *testing.T) {
 
 		if verdict != Undecided {
 			t.Fatalf("verdict = %v, want Undecided", verdict)
+		}
+	})
+
+	t.Run("escapes through the required claim's own text where the pair's search would pass its limit", func(t *testing.T) {
+		required, forbidden := compiled(t, "contains", strings.Repeat("a", 40)), compiled(t, "not matches", "(a|b)*b"+strings.Repeat("(a|b)", 24))
+
+		verdict, _ := Contradiction(required, forbidden)
+
+		if verdict != Escapes {
+			t.Fatalf("verdict = %v, want Escapes", verdict)
 		}
 	})
 
