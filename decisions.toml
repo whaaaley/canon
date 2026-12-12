@@ -1,5 +1,5 @@
 version = 3
-ignore = [".git/**", ".saga/**", "node_modules/**", "poc/**", "PLAN.md", "TODO.md"]
+ignore = [".git/**", ".saga/**", "poc/**", "PLAN.md", "TODO.md"]
 uses = []
 
 [keys]
@@ -897,4 +897,77 @@ Keeping rejected options in [[rule.rejected]] lets a reader see what stands in b
 option = "Append Rejected: lines to body or why and keep old body text in rejected"
 why = """
 Inline Rejected: lines hide turned-down options inside prose, and old rule bodies in why fail to explain why the rejected option lost.
+"""
+
+[[rule]]
+title = "bench holds only compare"
+paths = ["bench/*", "!bench/compare"]
+kind = "dir"
+forbidden = true
+body = """
+bench/ holds only bench/compare, which scripts/bench builds to time decide against alint and Archgate.
+Unused benchmark programs beside it add code nobody runs or tests.
+"""
+
+[[rule.rejected]]
+option = "Keep bench/measure and bench/chart beside bench/compare"
+why = """
+scripts/bench stopped calling measure and chart once bench/compare replaced the single-tool benchmark.
+"""
+
+[[rule]]
+title = "No unused acpx config"
+paths = [".acpxrc.json"]
+forbidden = true
+body = """
+scripts/review and scripts/build invoke agy directly rather than through acpx, so no .acpxrc.json lives in the repository.
+"""
+
+[[rule.rejected]]
+option = "Keep .acpxrc.json for acpx runs"
+why = """
+Neither script reads .acpxrc.json after switching to direct agy invocation.
+"""
+
+[[rule]]
+title = "No removed JS or konsistent manifests"
+paths = ["package.json", "pnpm-lock.yaml", "konsistent.json", "node_modules/**"]
+forbidden = true
+body = """
+decide is a single Go module that checks its own layout in decisions.toml, so no JS manifest, lockfile, konsistent config or node_modules folder lives in the repository.
+"""
+
+[[rule]]
+title = "scripts holds only the project's active scripts"
+paths = ["scripts/*", "!scripts/bench", "!scripts/build", "!scripts/check", "!scripts/issues", "!scripts/review"]
+kind = "file"
+forbidden = true
+body = """
+Top-level files under scripts/ are restricted to the five active scripts (bench, build, check, issues and review), so dead or ad-hoc scripts are caught immediately.
+"""
+
+[[rule]]
+title = "Root holds only README and SKILL markdown files"
+paths = ["*.md", "!README.md", "!SKILL.md"]
+kind = "file"
+forbidden = true
+body = """
+The repository root holds only README.md and SKILL.md as tracked markdown files, beside the AGENTS.md and CLAUDE.md symlinks and ignored PLAN.md and TODO.md.
+Stray root markdown files such as handoffs or one-off notes belong in the workspace's shared .notes/ folder instead.
+"""
+
+[[rule]]
+title = "No per-repository notes folder"
+paths = [".notes/**"]
+forbidden = true
+body = """
+Private notes live in the workspace's flat shared .notes/ folder rather than inside a per-repository .notes/ folder.
+"""
+
+[[rule]]
+title = "GitHub workflows use .yaml, never .yml"
+paths = [".github/workflows/*.yml"]
+forbidden = true
+body = """
+Every workflow file under .github/workflows/ uses the .yaml extension so references never split across .yml and .yaml spellings.
 """

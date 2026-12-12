@@ -468,7 +468,7 @@ The files a reader or contributor needs, from the program outward:
 - `decisions.toml`: decide's own rules, its folder layout included.
 - `SKILL.md`: the rules an agent follows when it uses decide.
 - `AGENTS.md` and `CLAUDE.md`: links to this README, for agents that look for those names.
-- `tools.config.json`, `scripts/review` and `.acpxrc.json`: saga's settings, the script that hands a step to the reviewer, and the command acpx runs for the reviewer.
+- `tools.config.json`, `scripts/review` and `scripts/build`: saga's settings and the scripts that hand steps to the reviewer and builder.
 - `.github/workflows/check.yaml`: runs the lint and test checks on pull requests and releases.
 - `.github/workflows/release.yaml` and `scripts/ci/create-release.sh`: on every push to `main`, run the checks, then publish a GitHub release, which is what `go install github.com/whaaaley/decide@latest` installs.
 
