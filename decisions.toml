@@ -40,11 +40,17 @@ The user moved review and build to Hydrogen, which scores level with Codex at lo
 title = "The working agent writes each test-driven step"
 paths = ["chapters/tdd.toml"]
 claims = [
-  { op = "matches", value = "gate = \"command_succeed\", run = \"scripts/check lint && scripts/check test && scripts/check decisions\"" },
+  { op = "matches", value = "gate = \"command_succeed\", run = \"scripts/check lint && scripts/check test\"" },
   { op = "not contains", value = "agent_build" },
 ]
 body = """
-The test-driven chapter runs its test-writing and implementation steps as command_succeed gates, so the working agent writes each step directly while the reviewer agent still reviews every step.
+The test-driven chapter matches saga's library tdd.toml and runs its test-writing and implementation steps as command_succeed gates, so the working agent writes each step directly while the reviewer agent still reviews every step.
+"""
+
+[[rule.rejected]]
+option = "Keep a custom tdd.toml that also runs scripts/check decisions"
+why = """
+Keeping chapters/tdd.toml identical to saga's library chapter avoids drifting from saga's primitives, while chapters/decisions.toml and chapters/final-check.toml run the rules check.
 """
 
 [[rule.rejected]]
@@ -71,13 +77,16 @@ Format version 3 dropped the unclaimed list, keeping only keys and ignore for th
 [[rule]]
 title = "One commit per piece of work"
 paths = ["chapters/commit.toml"]
-claims = [
-  { op = "contains", value = "together as one commit" },
-  { op = "contains", value = "git commit -o" },
-]
+claims = [{ op = "contains", value = "together as one commit" }]
 body = """
-Each piece of work lands as one commit of its docs, decisions, tests and code, made only at its commit step.
+Each piece of work lands as one commit of its docs, tests and code, using saga's library commit.toml so another saga's unfinished files in the same tree stay theirs to commit.
 A docs, test or code commit alone records a step nobody can use apart from the others.
+"""
+
+[[rule.rejected]]
+option = "Keep a custom commit.toml requiring a clean working tree and git commit -o"
+why = """
+Replacing chapters/commit.toml with saga's library copy avoids failing on unrelated local edits in the same tree while keeping the one-commit rule.
 """
 
 [[rule]]
