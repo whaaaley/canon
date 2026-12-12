@@ -13,4 +13,7 @@ goal = "Merge the current branch into the default branch with a fast-forward, ke
 check = { gate = "command_succeed", run = "base=$(git symbolic-ref --short refs/remotes/origin/HEAD | sed 's#^origin/##') && test \"$(git rev-parse --verify \"$base\")\" = \"$(git rev-parse --verify HEAD)\"" }
 
 [[step]]
-saga = "push"
+goal = "Push and watch the release run until its checks pass and a release exists for the head commit"
+# Why: the work is released only once the release run passes for the commit pushed.
+check = { gate = "command_succeed", run = "head=$(git rev-parse HEAD) && test \"$(gh run list --commit \"$head\" --json conclusion -q 'length > 0 and all(.[]; .conclusion == \"success\")')\" = true && test \"$(gh release view --json targetCommitish -q .targetCommitish)\" = \"$head\"" }
+next = "push the branch, watch its release run with gh run watch until it passes, then run saga advance"
