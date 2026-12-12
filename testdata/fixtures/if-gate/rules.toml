@@ -1,0 +1,19 @@
+version = 3
+ignore = []
+uses = []
+
+[keys]
+
+[[rule]]
+title = "Schemas need schema tests"
+paths = ["src/{name}"]
+kind = "dir"
+if = ["src/${name}/schema.ts"]
+exists = ["src/${name}/schema.test.ts"]
+
+[[rule]]
+title = "Packages without a schema need an entry file"
+paths = ["src/{name}"]
+kind = "dir"
+unless = ["src/${name}/schema.ts"]
+exists = ["src/${name}/${name}.ts"]

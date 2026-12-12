@@ -1,0 +1,3 @@
+packages/a/src/a.ts
+packages/a/README.md
+packages/b/src/other.ts

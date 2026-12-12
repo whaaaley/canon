@@ -1,0 +1,12 @@
+version = 3
+ignore = []
+uses = []
+
+[keys]
+
+[[rule]]
+title = "Migrations live beside a schema"
+paths = ["src/{name}"]
+kind = "dir"
+unless = ["src/${name}/schema.ts"]
+absent = ["src/${name}/migrations"]

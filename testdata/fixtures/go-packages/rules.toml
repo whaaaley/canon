@@ -1,0 +1,11 @@
+version = 3
+ignore = []
+uses = []
+
+[keys]
+
+[[rule]]
+title = "Each Go package holds a file named for it"
+paths = ["src/{name}"]
+kind = "dir"
+exists = ["src/${name}/${name}.go"]

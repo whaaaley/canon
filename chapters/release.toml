@@ -5,12 +5,12 @@ name = "Release"
 saga = "final-check"
 
 [[step]]
-goal = "Show the user every commit next adds to main with git log --oneline main..next, and wait for their sign-off in the window to merge and push"
+goal = "Show the user every commit the current branch adds to the default branch with base=$(git symbolic-ref --short refs/remotes/origin/HEAD | sed 's#^origin/##') && git log --oneline \"$base\"..HEAD, and wait for their sign-off in the window to merge and push"
 check = { gate = "user_review" }
 
 [[step]]
-goal = "Merge next into main with a fast-forward, keeping next as it is"
-check = { gate = "command_succeed", run = "main=$(git rev-parse --verify main) && next=$(git rev-parse --verify next) && test \"$main\" = \"$next\"" }
+goal = "Merge the current branch into the default branch with a fast-forward, keeping the current branch as it is"
+check = { gate = "command_succeed", run = "base=$(git symbolic-ref --short refs/remotes/origin/HEAD | sed 's#^origin/##') && test \"$(git rev-parse --verify \"$base\")\" = \"$(git rev-parse --verify HEAD)\"" }
 
 [[step]]
 saga = "push"

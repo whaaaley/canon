@@ -1,0 +1,3 @@
+src/cli/cli.go
+src/files/files.go
+src/files/list.go

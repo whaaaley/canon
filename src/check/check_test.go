@@ -2,18 +2,21 @@ package check
 
 import (
 	"errors"
+	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
 
-	"github.com/whaaaley/decide/src/decisions"
+	"github.com/whaaaley/decide/src/rules"
+	"github.com/whaaaley/decide/src/testtree"
 )
 
-func rule(key, op string, value any) decisions.Rule {
-	return decisions.Rule{Key: key, Op: op, Value: value}
+func rule(key, op string, value any) rules.ValueRule {
+	return rules.ValueRule{Key: key, Op: op, Value: value}
 }
 
-// Reads no file, for logs whose decisions state no claim.
+// Reads no file, for rules files whose rules state no claim.
 func none(path string) (string, error) {
 	return "", errors.New("no such file")
 }
@@ -29,39 +32,73 @@ func holding(contents map[string]string) func(string) (string, error) {
 	}
 }
 
-func fileKey(values ...any) decisions.Key {
-	return decisions.Key{Scope: "file", Values: values}
+func fileKey(values ...any) rules.Key {
+	return rules.Key{Scope: "file", Values: values}
 }
 
 func TestRun(t *testing.T) {
 	t.Run("reports a required claim no text can escape the forbidden claim of", func(t *testing.T) {
-		log := decisions.Log{Decisions: []decisions.Decision{
-			{ID: "D-0001", Files: []string{"a.go"}, Claims: []decisions.Claim{{Op: "contains", Value: "foo"}}},
-			{ID: "D-0002", Files: []string{"a.go"}, Claims: []decisions.Claim{{Op: "not matches", Value: "f.o"}}},
+		file := rules.File{Rules: []rules.Rule{
+			{Name: "r1", Paths: []string{"a.go"}, Claims: []rules.Claim{{Op: "contains", Value: "foo"}}},
+			{Name: "r2", Paths: []string{"a.go"}, Claims: []rules.Claim{{Op: "not matches", Value: "f.o"}}},
 		}}
 
-		problems, _, _ := Run(log, []string{"a.go"}, holding(map[string]string{"a.go": "foo"}))
+		problems, _ := Run(file, []string{"a.go"}, holding(map[string]string{"a.go": "foo"}))
 
 		want := []string{
-			`Conflict: D-0001 and D-0002 cannot both hold on a.go: D-0001 contains "foo" requires "foo", which D-0002 not matches "f.o" forbids`,
-			`D-0002: not matches "f.o" is held by a.go`,
+			`Conflict: r1 and r2 cannot both hold on a.go: r1 contains "foo" requires "foo", which r2 not matches "f.o" forbids`,
+			`r2: not matches "f.o" is held by a.go`,
 		}
 		if !slices.Equal(problems, want) {
 			t.Fatalf("problems = %v, want %v", problems, want)
 		}
 	})
 
-	t.Run("reports a conflict when two of the required claim's globs name one file", func(t *testing.T) {
-		log := decisions.Log{Decisions: []decisions.Decision{
-			{ID: "D-0001", Files: []string{"*.go", "a.go"}, Claims: []decisions.Claim{{Op: "contains", Value: "foo"}}},
-			{ID: "D-0002", Files: []string{"a.go"}, Claims: []decisions.Claim{{Op: "not contains", Value: "foo"}}},
+	t.Run("reports a conflict when two of the required claim's globs lie inside the forbidden rule's", func(t *testing.T) {
+		file := rules.File{Rules: []rules.Rule{
+			{Name: "r1", Paths: []string{"src/*.go", "src/a.go"}, Claims: []rules.Claim{{Op: "contains", Value: "foo"}}},
+			{Name: "r2", Paths: []string{"src/**"}, Claims: []rules.Claim{{Op: "not contains", Value: "foo"}}},
 		}}
 
-		problems, _, _ := Run(log, []string{"a.go"}, holding(map[string]string{"a.go": "foo"}))
+		problems, _ := Run(file, []string{"src/a.go"}, holding(map[string]string{"src/a.go": "foo"}))
 
 		want := []string{
-			`Conflict: D-0001 and D-0002 cannot both hold on a.go: D-0001 contains "foo" requires "foo", which D-0002 not contains "foo" forbids`,
-			`D-0002: not contains "foo" is held by a.go`,
+			`Conflict: r1 and r2 cannot both hold on src/a.go: r1 contains "foo" requires "foo", which r2 not contains "foo" forbids`,
+			`r2: not contains "foo" is held by src/a.go`,
+		}
+		if !slices.Equal(problems, want) {
+			t.Fatalf("problems = %v, want %v", problems, want)
+		}
+	})
+
+	t.Run("passes when the required rule's globs reach past the forbidden rule's even if only the shared file exists", func(t *testing.T) {
+		file := rules.File{Rules: []rules.Rule{
+			{Name: "r1", Paths: []string{"*.go", "a.go"}, Claims: []rules.Claim{{Op: "contains", Value: "foo"}}},
+			{Name: "r2", Paths: []string{"a.go"}, Claims: []rules.Claim{{Op: "not contains", Value: "foo"}}},
+		}}
+
+		problems, _ := Run(file, []string{"a.go"}, holding(map[string]string{"a.go": "bar"}))
+
+		want := []string{
+			`r1: contains "foo" is held by no governed file`,
+		}
+		if !slices.Equal(problems, want) {
+			t.Fatalf("problems = %v, want %v", problems, want)
+		}
+	})
+
+	t.Run("reports a text clash by glob containment even when no matching file exists", func(t *testing.T) {
+		file := rules.File{Rules: []rules.Rule{
+			{Name: "r1", Paths: []string{"src/*.go"}, Claims: []rules.Claim{{Op: "contains", Value: "foo"}}},
+			{Name: "r2", Paths: []string{"src/**"}, Claims: []rules.Claim{{Op: "not contains", Value: "foo"}}},
+		}}
+
+		problems, _ := Run(file, []string{"src/readme.md"}, holding(map[string]string{"src/readme.md": ""}))
+
+		want := []string{
+			`r1: src/*.go matches no file`,
+			`Conflict: r1 and r2 cannot both hold on src/*.go: r1 contains "foo" requires "foo", which r2 not contains "foo" forbids`,
+			`r1: contains "foo" is held by no governed file`,
 		}
 		if !slices.Equal(problems, want) {
 			t.Fatalf("problems = %v, want %v", problems, want)
@@ -69,12 +106,12 @@ func TestRun(t *testing.T) {
 	})
 
 	t.Run("passes a required claim with a text the forbidden claim allows", func(t *testing.T) {
-		log := decisions.Log{Decisions: []decisions.Decision{
-			{ID: "D-0001", Files: []string{"a.go"}, Claims: []decisions.Claim{{Op: "contains", Value: "foo"}}},
-			{ID: "D-0002", Files: []string{"a.go"}, Claims: []decisions.Claim{{Op: "not contains", Value: "bar"}}},
+		file := rules.File{Rules: []rules.Rule{
+			{Name: "r1", Paths: []string{"a.go"}, Claims: []rules.Claim{{Op: "contains", Value: "foo"}}},
+			{Name: "r2", Paths: []string{"a.go"}, Claims: []rules.Claim{{Op: "not contains", Value: "bar"}}},
 		}}
 
-		problems, _, _ := Run(log, []string{"a.go"}, holding(map[string]string{"a.go": "foo"}))
+		problems, _ := Run(file, []string{"a.go"}, holding(map[string]string{"a.go": "foo"}))
 
 		if len(problems) != 0 {
 			t.Fatalf("problems = %v, want none", problems)
@@ -82,12 +119,12 @@ func TestRun(t *testing.T) {
 	})
 
 	t.Run("passes a required claim whose files reach past the forbidden claim's", func(t *testing.T) {
-		log := decisions.Log{Decisions: []decisions.Decision{
-			{ID: "D-0001", Files: []string{"*.txt"}, Claims: []decisions.Claim{{Op: "contains", Value: "foo"}}},
-			{ID: "D-0002", Files: []string{"a.txt"}, Claims: []decisions.Claim{{Op: "not contains", Value: "foo"}}},
+		file := rules.File{Rules: []rules.Rule{
+			{Name: "r1", Paths: []string{"*.txt"}, Claims: []rules.Claim{{Op: "contains", Value: "foo"}}},
+			{Name: "r2", Paths: []string{"a.txt"}, Claims: []rules.Claim{{Op: "not contains", Value: "foo"}}},
 		}}
 
-		problems, _, _ := Run(log, []string{"a.txt", "b.txt"}, holding(map[string]string{"a.txt": "", "b.txt": "foo"}))
+		problems, _ := Run(file, []string{"a.txt", "b.txt"}, holding(map[string]string{"a.txt": "", "b.txt": "foo"}))
 
 		if len(problems) != 0 {
 			t.Fatalf("problems = %v, want none", problems)
@@ -95,14 +132,14 @@ func TestRun(t *testing.T) {
 	})
 
 	t.Run("reports a required pattern no text matches on its own", func(t *testing.T) {
-		log := decisions.Log{Decisions: []decisions.Decision{
-			{ID: "D-0001", Files: []string{"a.go"}, Claims: []decisions.Claim{{Op: "matches", Value: "^a^"}}},
-			{ID: "D-0002", Files: []string{"a.go"}, Claims: []decisions.Claim{{Op: "not contains", Value: "b"}}},
+		file := rules.File{Rules: []rules.Rule{
+			{Name: "r1", Paths: []string{"a.go"}, Claims: []rules.Claim{{Op: "matches", Value: "^a^"}}},
+			{Name: "r2", Paths: []string{"a.go"}, Claims: []rules.Claim{{Op: "not contains", Value: "b"}}},
 		}}
 
-		problems, _, _ := Run(log, []string{"a.go"}, holding(map[string]string{"a.go": "a"}))
+		problems, _ := Run(file, []string{"a.go"}, holding(map[string]string{"a.go": "a"}))
 
-		want := []string{`D-0001: matches "^a^" can hold on no file`, `D-0001: matches "^a^" is held by no governed file`}
+		want := []string{`r1: matches "^a^" can hold on no file`, `r1: matches "^a^" is held by no governed file`}
 		if !slices.Equal(problems, want) {
 			t.Fatalf("problems = %v, want %v", problems, want)
 		}
@@ -110,32 +147,32 @@ func TestRun(t *testing.T) {
 
 	t.Run("warns of a pair the search leaves undecided without counting it", func(t *testing.T) {
 		wide := strings.Repeat("(a|b)", 24)
-		log := decisions.Log{Decisions: []decisions.Decision{
-			{ID: "D-0001", Files: []string{"a.go"}, Claims: []decisions.Claim{{Op: "matches", Value: "(a|b)*a" + wide}}},
-			{ID: "D-0002", Files: []string{"a.go"}, Claims: []decisions.Claim{{Op: "not matches", Value: "(a|b)*b" + wide}}},
+		file := rules.File{Rules: []rules.Rule{
+			{Name: "r1", Paths: []string{"a.go"}, Claims: []rules.Claim{{Op: "matches", Value: "(a|b)*a" + wide}}},
+			{Name: "r2", Paths: []string{"a.go"}, Claims: []rules.Claim{{Op: "not matches", Value: "(a|b)*b" + wide}}},
 		}}
 
-		problems, warnings, _ := Run(log, []string{"a.go"}, holding(map[string]string{"a.go": "a" + strings.Repeat("a", 24)}))
+		problems, warnings := Run(file, []string{"a.go"}, holding(map[string]string{"a.go": "a" + strings.Repeat("a", 24)}))
 
-		if want := []string{"warning: D-0001 and D-0002 were not decided within the search limit"}; len(problems) != 0 || !slices.Equal(warnings, want) {
+		if want := []string{"warning: r1 and r2 were not decided within the search limit"}; len(problems) != 0 || !slices.Equal(warnings, want) {
 			t.Fatalf("problems %v and warnings %v, want none and %v", problems, warnings, want)
 		}
 	})
 
 	t.Run("reports a required claim no governed file holds", func(t *testing.T) {
-		log := decisions.Log{Decisions: []decisions.Decision{{ID: "D-0001", Files: []string{"*.go"}, Claims: []decisions.Claim{{Op: "contains", Value: "decide check"}}}}}
+		file := rules.File{Rules: []rules.Rule{{Name: "r1", Paths: []string{"*.go"}, Claims: []rules.Claim{{Op: "contains", Value: "decide check"}}}}}
 
-		problems, _, _ := Run(log, []string{"a.go", "b.go"}, holding(map[string]string{"a.go": "x", "b.go": "y"}))
+		problems, _ := Run(file, []string{"a.go", "b.go"}, holding(map[string]string{"a.go": "x", "b.go": "y"}))
 
-		if want := []string{`D-0001: contains "decide check" is held by no governed file`}; !slices.Equal(problems, want) {
+		if want := []string{`r1: contains "decide check" is held by no governed file`}; !slices.Equal(problems, want) {
 			t.Fatalf("problems = %v, want %v", problems, want)
 		}
 	})
 
 	t.Run("passes a required claim one governed file holds", func(t *testing.T) {
-		log := decisions.Log{Decisions: []decisions.Decision{{ID: "D-0001", Files: []string{"*.go"}, Claims: []decisions.Claim{{Op: "matches", Value: "^run$"}}}}}
+		file := rules.File{Rules: []rules.Rule{{Name: "r1", Paths: []string{"*.go"}, Claims: []rules.Claim{{Op: "matches", Value: "^run$"}}}}}
 
-		problems, _, _ := Run(log, []string{"a.go", "b.go"}, holding(map[string]string{"a.go": "x", "b.go": "go\nrun\n"}))
+		problems, _ := Run(file, []string{"a.go", "b.go"}, holding(map[string]string{"a.go": "x", "b.go": "go\nrun\n"}))
 
 		if len(problems) != 0 {
 			t.Fatalf("problems = %v, want none", problems)
@@ -143,19 +180,19 @@ func TestRun(t *testing.T) {
 	})
 
 	t.Run("reports a forbidden claim naming every governed file holding it", func(t *testing.T) {
-		log := decisions.Log{Decisions: []decisions.Decision{{ID: "D-0001", Files: []string{"*.go"}, Claims: []decisions.Claim{{Op: "not contains", Value: `"blue"`}}}}}
+		file := rules.File{Rules: []rules.Rule{{Name: "r1", Paths: []string{"*.go"}, Claims: []rules.Claim{{Op: "not contains", Value: `"blue"`}}}}}
 
-		problems, _, _ := Run(log, []string{"a.go", "b.go", "c.go"}, holding(map[string]string{"a.go": `x := "blue"`, "b.go": "red", "c.go": `"blue"`}))
+		problems, _ := Run(file, []string{"a.go", "b.go", "c.go"}, holding(map[string]string{"a.go": `x := "blue"`, "b.go": "red", "c.go": `"blue"`}))
 
-		if want := []string{`D-0001: not contains "\"blue\"" is held by a.go, c.go`}; !slices.Equal(problems, want) {
+		if want := []string{`r1: not contains "\"blue\"" is held by a.go, c.go`}; !slices.Equal(problems, want) {
 			t.Fatalf("problems = %v, want %v", problems, want)
 		}
 	})
 
 	t.Run("passes a forbidden claim no governed file holds", func(t *testing.T) {
-		log := decisions.Log{Decisions: []decisions.Decision{{ID: "D-0001", Files: []string{"*.go"}, Except: []string{"b.go"}, Claims: []decisions.Claim{{Op: "not contains", Value: "panic("}}}}}
+		file := rules.File{Rules: []rules.Rule{{Name: "r1", Paths: []string{"*.go", "!b.go"}, Claims: []rules.Claim{{Op: "not contains", Value: "panic("}}}}}
 
-		problems, _, _ := Run(log, []string{"a.go", "b.go"}, holding(map[string]string{"a.go": "ok", "b.go": "panic("}))
+		problems, _ := Run(file, []string{"a.go", "b.go"}, holding(map[string]string{"a.go": "ok", "b.go": "panic("}))
 
 		if len(problems) != 0 {
 			t.Fatalf("problems = %v, want none", problems)
@@ -163,29 +200,29 @@ func TestRun(t *testing.T) {
 	})
 
 	t.Run("quotes a path holding a newline so its problem stays on one line", func(t *testing.T) {
-		log := decisions.Log{Decisions: []decisions.Decision{{ID: "D-0001", Files: []string{"*.go"}, Claims: []decisions.Claim{{Op: "not contains", Value: "x"}}}}}
+		file := rules.File{Rules: []rules.Rule{{Name: "r1", Paths: []string{"*.go"}, Claims: []rules.Claim{{Op: "not contains", Value: "x"}}}}}
 
-		problems, _, _ := Run(log, []string{"a\nb.go"}, holding(map[string]string{"a\nb.go": "x"}))
+		problems, _ := Run(file, []string{"a\nb.go"}, holding(map[string]string{"a\nb.go": "x"}))
 
-		if want := []string{`D-0001: not contains "x" is held by "a\nb.go"`}; !slices.Equal(problems, want) {
+		if want := []string{`r1: not contains "x" is held by "a\nb.go"`}; !slices.Equal(problems, want) {
 			t.Fatalf("problems = %v, want %v", problems, want)
 		}
 	})
 
 	t.Run("quotes a path holding a line separator so its problem stays on one line", func(t *testing.T) {
-		log := decisions.Log{Decisions: []decisions.Decision{{ID: "D-0001", Files: []string{"*.go"}, Claims: []decisions.Claim{{Op: "not contains", Value: "x"}}}}}
+		file := rules.File{Rules: []rules.Rule{{Name: "r1", Paths: []string{"*.go"}, Claims: []rules.Claim{{Op: "not contains", Value: "x"}}}}}
 
-		problems, _, _ := Run(log, []string{"a\u2028b.go"}, holding(map[string]string{"a\u2028b.go": "x"}))
+		problems, _ := Run(file, []string{"a\u2028b.go"}, holding(map[string]string{"a\u2028b.go": "x"}))
 
-		if want := []string{`D-0001: not contains "x" is held by "a\u2028b.go"`}; !slices.Equal(problems, want) {
+		if want := []string{`r1: not contains "x" is held by "a\u2028b.go"`}; !slices.Equal(problems, want) {
 			t.Fatalf("problems = %v, want %v", problems, want)
 		}
 	})
 
 	t.Run("quotes an unreadable path holding a newline so its problem stays on one line", func(t *testing.T) {
-		log := decisions.Log{Decisions: []decisions.Decision{{ID: "D-0001", Files: []string{"*.go"}, Claims: []decisions.Claim{{Op: "not contains", Value: "x"}}}}}
+		file := rules.File{Rules: []rules.Rule{{Name: "r1", Paths: []string{"*.go"}, Claims: []rules.Claim{{Op: "not contains", Value: "x"}}}}}
 
-		problems, _, _ := Run(log, []string{"a\nb.go"}, holding(map[string]string{}))
+		problems, _ := Run(file, []string{"a\nb.go"}, holding(map[string]string{}))
 
 		if want := []string{`"a\nb.go": cannot read: no such file`}; !slices.Equal(problems, want) {
 			t.Fatalf("problems = %v, want %v", problems, want)
@@ -193,30 +230,21 @@ func TestRun(t *testing.T) {
 	})
 
 	t.Run("reports a governed file it cannot read", func(t *testing.T) {
-		log := decisions.Log{Decisions: []decisions.Decision{{ID: "D-0001", Files: []string{"a.go"}, Claims: []decisions.Claim{{Op: "not contains", Value: "x"}}}}}
+		file := rules.File{Rules: []rules.Rule{{Name: "r1", Paths: []string{"a.go"}, Claims: []rules.Claim{{Op: "not contains", Value: "x"}}}}}
 
-		problems, _, _ := Run(log, []string{"a.go"}, holding(map[string]string{}))
+		problems, _ := Run(file, []string{"a.go"}, holding(map[string]string{}))
 
 		if want := []string{"a.go: cannot read: no such file"}; !slices.Equal(problems, want) {
 			t.Fatalf("problems = %v, want %v", problems, want)
 		}
 	})
 
-	t.Run("lists an active decision with no claim or rule", func(t *testing.T) {
-		log := decisions.Log{Unclaimed: []string{"D-0001"}, Decisions: []decisions.Decision{{ID: "D-0001", Files: []string{"src/**"}}}}
-
-		problems, _, noClaim := Run(log, []string{"src/a.go"}, none)
-
-		if len(problems) != 0 || !slices.Equal(noClaim, []string{"D-0001"}) {
-			t.Fatalf("problems %v and no claim %v, want none and D-0001", problems, noClaim)
-		}
-	})
 }
 
 func TestRules(t *testing.T) {
 	cases := []struct {
 		name     string
-		a, b     decisions.Rule
+		a, b     rules.ValueRule
 		conflict bool
 	}{
 		{"reports = of two different values", rule("k", "=", int64(75)), rule("k", "=", int64(60)), true},
@@ -245,82 +273,84 @@ func TestRules(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			log := decisions.Log{Keys: map[string]decisions.Key{"k": fileKey()}, Decisions: []decisions.Decision{
-				{ID: "D-0001", Files: []string{"a.go"}, Rules: []decisions.Rule{c.a}},
-				{ID: "D-0002", Files: []string{"a.go"}, Rules: []decisions.Rule{c.b}},
+			file := rules.File{Keys: map[string]rules.Key{"k": fileKey()}, Rules: []rules.Rule{
+				{Name: "r1", Paths: []string{"a.go"}, Values: []rules.ValueRule{c.a}},
+				{Name: "r2", Paths: []string{"a.go"}, Values: []rules.ValueRule{c.b}},
 			}}
 
-			problems, _, _ := Run(log, []string{"a.go"}, none)
+			problems, _ := Run(file, []string{"a.go"}, none)
 
-			var want []string
 			if c.conflict {
-				want = []string{"Conflict: D-0001 and D-0002 cannot both hold for k on a.go"}
+				if len(problems) != 1 || !strings.HasPrefix(problems[0], "Conflict: r1 and r2 cannot both hold for k on a.go: r1 allows ") {
+					t.Fatalf("problems = %v, want Conflict for k on a.go with allows", problems)
+				}
+				return
 			}
-			if !slices.Equal(problems, want) {
-				t.Fatalf("problems = %v, want %v", problems, want)
+			if len(problems) != 0 {
+				t.Fatalf("problems = %v, want none", problems)
 			}
 		})
 	}
 
 	t.Run("reports three rules that conflict only together on a key with values", func(t *testing.T) {
-		log := decisions.Log{Keys: map[string]decisions.Key{"db.engine": fileKey("sqlite", "postgres", "mysql")}, Decisions: []decisions.Decision{
-			{ID: "D-0001", Files: []string{"a.go"}, Rules: []decisions.Rule{rule("db.engine", "!=", "sqlite")}},
-			{ID: "D-0002", Files: []string{"a.go"}, Rules: []decisions.Rule{rule("db.engine", "!=", "postgres")}},
-			{ID: "D-0003", Files: []string{"a.go"}, Rules: []decisions.Rule{rule("db.engine", "!=", "mysql")}},
+		file := rules.File{Keys: map[string]rules.Key{"db.engine": fileKey("sqlite", "postgres", "mysql")}, Rules: []rules.Rule{
+			{Name: "r1", Paths: []string{"a.go"}, Values: []rules.ValueRule{rule("db.engine", "!=", "sqlite")}},
+			{Name: "r2", Paths: []string{"a.go"}, Values: []rules.ValueRule{rule("db.engine", "!=", "postgres")}},
+			{Name: "r3", Paths: []string{"a.go"}, Values: []rules.ValueRule{rule("db.engine", "!=", "mysql")}},
 		}}
 
-		problems, _, _ := Run(log, []string{"a.go"}, none)
+		problems, _ := Run(file, []string{"a.go"}, none)
 
-		if want := []string{"Conflict: D-0001, D-0002 and D-0003 cannot both hold for db.engine on a.go"}; !slices.Equal(problems, want) {
+		if want := []string{`Conflict: r1, r2 and r3 cannot both hold for db.engine on a.go: r1 allows != "sqlite", r2 allows != "postgres", r3 allows != "mysql"`}; !slices.Equal(problems, want) {
 			t.Fatalf("problems = %v, want %v", problems, want)
 		}
 	})
 
 	t.Run("passes != rules that leave one value of the key's values", func(t *testing.T) {
-		log := decisions.Log{Keys: map[string]decisions.Key{"db.engine": fileKey("sqlite", "postgres", "mysql")}, Decisions: []decisions.Decision{
-			{ID: "D-0001", Files: []string{"a.go"}, Rules: []decisions.Rule{rule("db.engine", "!=", "sqlite")}},
-			{ID: "D-0002", Files: []string{"a.go"}, Rules: []decisions.Rule{rule("db.engine", "!=", "postgres")}},
+		file := rules.File{Keys: map[string]rules.Key{"db.engine": fileKey("sqlite", "postgres", "mysql")}, Rules: []rules.Rule{
+			{Name: "r1", Paths: []string{"a.go"}, Values: []rules.ValueRule{rule("db.engine", "!=", "sqlite")}},
+			{Name: "r2", Paths: []string{"a.go"}, Values: []rules.ValueRule{rule("db.engine", "!=", "postgres")}},
 		}}
 
-		problems, _, _ := Run(log, []string{"a.go"}, none)
+		problems, _ := Run(file, []string{"a.go"}, none)
 
 		if len(problems) != 0 {
 			t.Fatalf("problems = %v, want none", problems)
 		}
 	})
 
-	t.Run("reports one decision whose own rules on a key contradict", func(t *testing.T) {
-		log := decisions.Log{Keys: map[string]decisions.Key{"k": fileKey()}, Decisions: []decisions.Decision{
-			{ID: "D-0001", Files: []string{"a.go"}, Rules: []decisions.Rule{rule("k", ">=", int64(80)), rule("k", "<=", int64(50))}},
+	t.Run("reports one rule whose own value rules on a key clash", func(t *testing.T) {
+		file := rules.File{Keys: map[string]rules.Key{"k": fileKey()}, Rules: []rules.Rule{
+			{Name: "r1", Paths: []string{"a.go"}, Values: []rules.ValueRule{rule("k", ">=", int64(80)), rule("k", "<=", int64(50))}},
 		}}
 
-		problems, _, _ := Run(log, []string{"a.go"}, none)
+		problems, _ := Run(file, []string{"a.go"}, none)
 
-		if want := []string{"Conflict: D-0001 cannot hold for k on a.go"}; !slices.Equal(problems, want) {
+		if want := []string{"Conflict: r1 cannot hold for k on a.go: r1 allows >= 80 and <= 50"}; !slices.Equal(problems, want) {
 			t.Fatalf("problems = %v, want %v", problems, want)
 		}
 	})
 
-	t.Run("compares a decision's later rule against another decision", func(t *testing.T) {
-		log := decisions.Log{Keys: map[string]decisions.Key{"k": fileKey(), "j": fileKey()}, Decisions: []decisions.Decision{
-			{ID: "D-0001", Files: []string{"a.go"}, Rules: []decisions.Rule{rule("j", "=", "x"), rule("k", ">=", int64(80))}},
-			{ID: "D-0002", Files: []string{"a.go"}, Rules: []decisions.Rule{rule("k", "<=", int64(50))}},
+	t.Run("compares a rule's later value rule against another rule", func(t *testing.T) {
+		file := rules.File{Keys: map[string]rules.Key{"k": fileKey(), "j": fileKey()}, Rules: []rules.Rule{
+			{Name: "r1", Paths: []string{"a.go"}, Values: []rules.ValueRule{rule("j", "=", "x"), rule("k", ">=", int64(80))}},
+			{Name: "r2", Paths: []string{"a.go"}, Values: []rules.ValueRule{rule("k", "<=", int64(50))}},
 		}}
 
-		problems, _, _ := Run(log, []string{"a.go"}, none)
+		problems, _ := Run(file, []string{"a.go"}, none)
 
-		if want := []string{"Conflict: D-0001 and D-0002 cannot both hold for k on a.go"}; !slices.Equal(problems, want) {
+		if want := []string{"Conflict: r1 and r2 cannot both hold for k on a.go: r1 allows >= 80, r2 allows <= 50"}; !slices.Equal(problems, want) {
 			t.Fatalf("problems = %v, want %v", problems, want)
 		}
 	})
 
 	t.Run("compares a file key only where files overlap", func(t *testing.T) {
-		log := decisions.Log{Keys: map[string]decisions.Key{"k": fileKey()}, Decisions: []decisions.Decision{
-			{ID: "D-0001", Files: []string{"src/api/**"}, Rules: []decisions.Rule{rule("k", ">=", int64(90))}},
-			{ID: "D-0002", Files: []string{"src/legacy/**"}, Rules: []decisions.Rule{rule("k", "<=", int64(50))}},
+		file := rules.File{Keys: map[string]rules.Key{"k": fileKey()}, Rules: []rules.Rule{
+			{Name: "r1", Paths: []string{"src/api/**"}, Values: []rules.ValueRule{rule("k", ">=", int64(90))}},
+			{Name: "r2", Paths: []string{"src/legacy/**"}, Values: []rules.ValueRule{rule("k", "<=", int64(50))}},
 		}}
 
-		problems, _, _ := Run(log, []string{"src/api/a.go", "src/legacy/b.go"}, none)
+		problems, _ := Run(file, []string{"src/api/a.go", "src/legacy/b.go"}, none)
 
 		if len(problems) != 0 {
 			t.Fatalf("problems = %v, want none", problems)
@@ -328,25 +358,25 @@ func TestRules(t *testing.T) {
 	})
 
 	t.Run("compares a project key across files that do not overlap", func(t *testing.T) {
-		log := decisions.Log{Keys: map[string]decisions.Key{"db.engine": {Scope: "project"}}, Decisions: []decisions.Decision{
-			{ID: "D-0001", Files: []string{"wrangler.toml"}, Rules: []decisions.Rule{rule("db.engine", "=", "sqlite")}},
-			{ID: "D-0002", Files: []string{"src/db.go"}, Rules: []decisions.Rule{rule("db.engine", "=", "postgres")}},
+		file := rules.File{Keys: map[string]rules.Key{"db.engine": {Scope: "project"}}, Rules: []rules.Rule{
+			{Name: "r1", Paths: []string{"wrangler.toml"}, Values: []rules.ValueRule{rule("db.engine", "=", "sqlite")}},
+			{Name: "r2", Paths: []string{"src/db.go"}, Values: []rules.ValueRule{rule("db.engine", "=", "postgres")}},
 		}}
 
-		problems, _, _ := Run(log, []string{"wrangler.toml", "src/db.go"}, none)
+		problems, _ := Run(file, []string{"wrangler.toml", "src/db.go"}, none)
 
-		if want := []string{"Conflict: D-0001 and D-0002 cannot both hold for db.engine across the project"}; !slices.Equal(problems, want) {
+		if want := []string{`Conflict: r1 and r2 cannot both hold for db.engine across the project: r1 allows = "sqlite", r2 allows = "postgres"`}; !slices.Equal(problems, want) {
 			t.Fatalf("problems = %v, want %v", problems, want)
 		}
 	})
 
-	t.Run("leaves out the files except matches", func(t *testing.T) {
-		log := decisions.Log{Keys: map[string]decisions.Key{"k": fileKey()}, Decisions: []decisions.Decision{
-			{ID: "D-0001", Files: []string{"src/**"}, Except: []string{"src/legacy/**"}, Rules: []decisions.Rule{rule("k", ">=", int64(80))}},
-			{ID: "D-0002", Files: []string{"src/legacy/**"}, Rules: []decisions.Rule{rule("k", "<=", int64(50))}},
+	t.Run("leaves out the paths ! matches", func(t *testing.T) {
+		file := rules.File{Keys: map[string]rules.Key{"k": fileKey()}, Rules: []rules.Rule{
+			{Name: "r1", Paths: []string{"src/**", "!src/legacy/**"}, Values: []rules.ValueRule{rule("k", ">=", int64(80))}},
+			{Name: "r2", Paths: []string{"src/legacy/**"}, Values: []rules.ValueRule{rule("k", "<=", int64(50))}},
 		}}
 
-		problems, _, _ := Run(log, []string{"src/a.go", "src/legacy/b.go"}, none)
+		problems, _ := Run(file, []string{"src/a.go", "src/legacy/b.go"}, none)
 
 		if len(problems) != 0 {
 			t.Fatalf("problems = %v, want none", problems)
@@ -354,89 +384,242 @@ func TestRules(t *testing.T) {
 	})
 
 	t.Run("merges files sharing one conflicting group onto one line", func(t *testing.T) {
-		log := decisions.Log{Keys: map[string]decisions.Key{"k": fileKey()}, Decisions: []decisions.Decision{
-			{ID: "D-0001", Files: []string{"src/**"}, Rules: []decisions.Rule{rule("k", ">=", int64(80))}},
-			{ID: "D-0002", Files: []string{"src/legacy/**"}, Rules: []decisions.Rule{rule("k", "<=", int64(50))}},
+		file := rules.File{Keys: map[string]rules.Key{"k": fileKey()}, Rules: []rules.Rule{
+			{Name: "r1", Paths: []string{"src/**"}, Values: []rules.ValueRule{rule("k", ">=", int64(80))}},
+			{Name: "r2", Paths: []string{"src/legacy/**"}, Values: []rules.ValueRule{rule("k", "<=", int64(50))}},
 		}}
 
-		problems, _, _ := Run(log, []string{"src/a.go", "src/legacy/old.go", "src/legacy/report.go"}, none)
+		problems, _ := Run(file, []string{"src/a.go", "src/legacy/old.go", "src/legacy/report.go"}, none)
 
-		if want := []string{"Conflict: D-0001 and D-0002 cannot both hold for k on src/legacy/old.go, src/legacy/report.go"}; !slices.Equal(problems, want) {
+		if want := []string{"Conflict: r1 and r2 cannot both hold for k on src/legacy/old.go, src/legacy/report.go: r1 allows >= 80, r2 allows <= 50"}; !slices.Equal(problems, want) {
 			t.Fatalf("problems = %v, want %v", problems, want)
 		}
 	})
 
-	t.Run("leaves a superseded decision's rules out of the comparison", func(t *testing.T) {
-		log := decisions.Log{Keys: map[string]decisions.Key{"k": fileKey()}, Decisions: []decisions.Decision{
-			{ID: "D-0001", Files: []string{"a.go"}, SupersededBy: "D-0002", Rules: []decisions.Rule{rule("k", "=", "one")}},
-			{ID: "D-0002", Files: []string{"a.go"}, Supersedes: "D-0001", Rules: []decisions.Rule{rule("k", "=", "two")}},
+	t.Run("reports a rule whose key is not in keys", func(t *testing.T) {
+		file := rules.File{Keys: map[string]rules.Key{}, Rules: []rules.Rule{
+			{Name: "r1", Paths: []string{"a.go"}, Values: []rules.ValueRule{rule("db.engin", "=", "sqlite")}},
 		}}
 
-		problems, _, _ := Run(log, []string{"a.go"}, none)
+		problems, _ := Run(file, []string{"a.go"}, none)
+
+		if want := []string{"r1: rule key db.engin is not in keys"}; !slices.Equal(problems, want) {
+			t.Fatalf("problems = %v, want %v", problems, want)
+		}
+	})
+
+	t.Run("reports a rule value outside the key's values", func(t *testing.T) {
+		file := rules.File{Keys: map[string]rules.Key{"db.engine": fileKey("sqlite", "postgres")}, Rules: []rules.Rule{
+			{Name: "r1", Paths: []string{"a.go"}, Values: []rules.ValueRule{rule("db.engine", "=", "sqlit")}},
+		}}
+
+		problems, _ := Run(file, []string{"a.go"}, none)
+
+		if want := []string{`r1: rule db.engine value "sqlit" is not in the key's values`}; !slices.Equal(problems, want) {
+			t.Fatalf("problems = %v, want %v", problems, want)
+		}
+	})
+
+	t.Run("reports a bound outside the key's values", func(t *testing.T) {
+		file := rules.File{Keys: map[string]rules.Key{"k": fileKey(int64(1), int64(2))}, Rules: []rules.Rule{
+			{Name: "r1", Paths: []string{"a.go"}, Values: []rules.ValueRule{rule("k", "<=", int64(3))}},
+		}}
+
+		problems, _ := Run(file, []string{"a.go"}, none)
+
+		if want := []string{"r1: rule k value 3 is not in the key's values"}; !slices.Equal(problems, want) {
+			t.Fatalf("problems = %v, want %v", problems, want)
+		}
+	})
+
+	t.Run("reports a not in list that excludes both bools", func(t *testing.T) {
+		file := rules.File{Keys: map[string]rules.Key{"k": fileKey()}, Rules: []rules.Rule{
+			{Name: "r1", Paths: []string{"a.go"}, Values: []rules.ValueRule{rule("k", "not in", []any{true, false})}},
+		}}
+
+		problems, _ := Run(file, []string{"a.go"}, none)
+
+		if want := []string{"Conflict: r1 cannot hold for k on a.go: r1 allows not in [true, false]"}; !slices.Equal(problems, want) {
+			t.Fatalf("problems = %v, want %v", problems, want)
+		}
+	})
+
+	t.Run("reports a text value against a number rule on one key as a type problem", func(t *testing.T) {
+		file := rules.File{Keys: map[string]rules.Key{"k": fileKey()}, Rules: []rules.Rule{
+			{Name: "r1", Paths: []string{"a.go"}, Values: []rules.ValueRule{rule("k", "=", "eighty")}},
+			{Name: "r2", Paths: []string{"a.go"}, Values: []rules.ValueRule{rule("k", ">=", int64(80))}},
+		}}
+
+		problems, _ := Run(file, []string{"a.go"}, none)
+
+		if want := []string{"k: rules mix text and number values"}; !slices.Equal(problems, want) {
+			t.Fatalf("problems = %v, want %v", problems, want)
+		}
+	})
+}
+
+func readLines(t *testing.T, path string) []string {
+	t.Helper()
+	raw, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var out []string
+	for _, line := range strings.Split(strings.TrimSpace(string(raw)), "\n") {
+		if line != "" {
+			out = append(out, line)
+		}
+	}
+	return out
+}
+
+func TestFixtures(t *testing.T) {
+	cases, err := filepath.Glob(filepath.FromSlash("../../testdata/fixtures/*/rules.toml"))
+	if err != nil || len(cases) < 11 {
+		t.Fatalf("got %d fixtures (err %v), want at least 11", len(cases), err)
+	}
+	for _, rulesFile := range cases {
+		dir := filepath.Dir(rulesFile)
+		t.Run(filepath.Base(dir), func(t *testing.T) {
+			raw, err := os.ReadFile(rulesFile)
+			if err != nil {
+				t.Fatal(err)
+			}
+			passFiles := readLines(t, filepath.Join(dir, "pass.txt"))
+			passTree := map[string]string{"decisions.toml": string(raw)}
+			for _, f := range passFiles {
+				passTree[f] = ""
+			}
+			passDir := testtree.With(t, passTree)
+			file, loadProblems, _, err := rules.Load(passDir)
+			if err != nil || len(loadProblems) != 0 {
+				t.Fatalf("pass load err %v, problems %v", err, loadProblems)
+			}
+			passGot, _ := Run(file, passFiles, none)
+			if len(passGot) != 0 {
+				t.Fatalf("passing tree reports %v, want none", passGot)
+			}
+
+			brokenFiles := readLines(t, filepath.Join(dir, "broken.txt"))
+			brokenGot, _ := Run(file, brokenFiles, none)
+			if want := readLines(t, filepath.Join(dir, "want.txt")); !slices.Equal(brokenGot, want) {
+				t.Fatalf("breaking tree reports %v, want %v", brokenGot, want)
+			}
+		})
+	}
+}
+
+func TestPathChecks(t *testing.T) {
+	t.Run("passes a folder exists target when a file sits under it", func(t *testing.T) {
+		file := rules.File{Rules: []rules.Rule{
+			{Name: "r1", Paths: []string{"src/{name}"}, Kind: "dir", Exists: []string{"src/${name}/tests"}},
+		}}
+
+		problems, _ := Run(file, []string{"src/ui/card.ts", "src/ui/tests/card.test.ts"}, none)
 
 		if len(problems) != 0 {
 			t.Fatalf("problems = %v, want none", problems)
 		}
 	})
 
-	t.Run("reports a rule whose key is not in keys", func(t *testing.T) {
-		log := decisions.Log{Keys: map[string]decisions.Key{}, Decisions: []decisions.Decision{
-			{ID: "D-0001", Files: []string{"a.go"}, Rules: []decisions.Rule{rule("db.engin", "=", "sqlite")}},
+	t.Run("never reports forbidden or absent rules as stale when matching nothing", func(t *testing.T) {
+		file := rules.File{Rules: []rules.Rule{
+			{Name: "r1", Paths: []string{"src/**/*.js"}, Forbidden: true},
+			{Name: "r2", Paths: []string{"src/{name}"}, Kind: "dir", Absent: []string{"src/${name}/migrations"}},
 		}}
 
-		problems, _, _ := Run(log, []string{"a.go"}, none)
+		problems, _ := Run(file, []string{"src/a/main.ts"}, none)
 
-		if want := []string{"D-0001: rule key db.engin is not in keys"}; !slices.Equal(problems, want) {
+		if len(problems) != 0 {
+			t.Fatalf("problems = %v, want none", problems)
+		}
+	})
+
+	t.Run("reports matches no folder when a kind = dir rule matches nothing", func(t *testing.T) {
+		file := rules.File{Rules: []rules.Rule{
+			{Name: "r1", Paths: []string{"packages/{name}"}, Kind: "dir", Exists: []string{"packages/${name}/README.md"}},
+		}}
+
+		problems, _ := Run(file, []string{"src/a.go"}, none)
+
+		if want := []string{"r1: packages/{name} matches no folder"}; !slices.Equal(problems, want) {
 			t.Fatalf("problems = %v, want %v", problems, want)
 		}
 	})
 
-	t.Run("reports a rule value outside the key's values", func(t *testing.T) {
-		log := decisions.Log{Keys: map[string]decisions.Key{"db.engine": fileKey("sqlite", "postgres")}, Decisions: []decisions.Decision{
-			{ID: "D-0001", Files: []string{"a.go"}, Rules: []decisions.Rule{rule("db.engine", "=", "sqlit")}},
-		}}
+	t.Run("gates claims and value rules with if and unless", func(t *testing.T) {
+		file := rules.File{
+			Keys: map[string]rules.Key{"k": fileKey()},
+			Rules: []rules.Rule{
+				{Name: "r1", Paths: []string{"src/{name}.ts"}, If: []string{"src/${name}.gate"}, Claims: []rules.Claim{{Op: "not contains", Value: "bad"}}},
+				{Name: "r2", Paths: []string{"src/{name}.ts"}, Unless: []string{"src/${name}.skip"}, Values: []rules.ValueRule{rule("k", "=", int64(1))}},
+				{Name: "r3", Paths: []string{"src/a.ts"}, Values: []rules.ValueRule{rule("k", "=", int64(2))}},
+			},
+		}
 
-		problems, _, _ := Run(log, []string{"a.go"}, none)
+		passProblems, _ := Run(file, []string{"src/a.ts", "src/a.skip"}, holding(map[string]string{"src/a.ts": "bad", "src/a.skip": ""}))
+		if len(passProblems) != 0 {
+			t.Fatalf("gated off passProblems = %v, want none", passProblems)
+		}
 
-		if want := []string{`D-0001: rule db.engine value "sqlit" is not in the key's values`}; !slices.Equal(problems, want) {
-			t.Fatalf("problems = %v, want %v", problems, want)
+		failProblems, _ := Run(file, []string{"src/a.ts", "src/a.gate"}, holding(map[string]string{"src/a.ts": "bad", "src/a.gate": ""}))
+		if len(failProblems) != 2 {
+			t.Fatalf("gated on failProblems = %v, want 2 problems", failProblems)
 		}
 	})
 
-	t.Run("reports a bound outside the key's values", func(t *testing.T) {
-		log := decisions.Log{Keys: map[string]decisions.Key{"k": fileKey(int64(1), int64(2))}, Decisions: []decisions.Decision{
-			{ID: "D-0001", Files: []string{"a.go"}, Rules: []decisions.Rule{rule("k", "<=", int64(3))}},
+	t.Run("applies a rule only when every if target exists", func(t *testing.T) {
+		file := rules.File{Rules: []rules.Rule{
+			{Name: "r1", Paths: []string{"src/{name}.ts"}, If: []string{"src/${name}.a", "src/${name}.b"}, Exists: []string{"src/${name}.test.ts"}},
 		}}
 
-		problems, _, _ := Run(log, []string{"a.go"}, none)
+		oneGate, _ := Run(file, []string{"src/x.ts", "src/x.a"}, none)
+		if len(oneGate) != 0 {
+			t.Fatalf("one of two if targets: problems = %v, want none", oneGate)
+		}
 
-		if want := []string{"D-0001: rule k value 3 is not in the key's values"}; !slices.Equal(problems, want) {
-			t.Fatalf("problems = %v, want %v", problems, want)
+		bothGates, _ := Run(file, []string{"src/x.ts", "src/x.a", "src/x.b"}, none)
+		if want := []string{"r1: src/x.ts needs src/x.test.ts"}; !slices.Equal(bothGates, want) {
+			t.Fatalf("both if targets: problems = %v, want %v", bothGates, want)
 		}
 	})
 
-	t.Run("reports a not in list that excludes both bools", func(t *testing.T) {
-		log := decisions.Log{Keys: map[string]decisions.Key{"k": fileKey()}, Decisions: []decisions.Decision{
-			{ID: "D-0001", Files: []string{"a.go"}, Rules: []decisions.Rule{rule("k", "not in", []any{true, false})}},
+	t.Run("applies a rule only when no unless target exists", func(t *testing.T) {
+		file := rules.File{Rules: []rules.Rule{
+			{Name: "r1", Paths: []string{"src/{name}.ts"}, Unless: []string{"src/${name}.a", "src/${name}.b"}, Exists: []string{"src/${name}.test.ts"}},
 		}}
 
-		problems, _, _ := Run(log, []string{"a.go"}, none)
+		oneSkip, _ := Run(file, []string{"src/x.ts", "src/x.b"}, none)
+		if len(oneSkip) != 0 {
+			t.Fatalf("one of two unless targets: problems = %v, want none", oneSkip)
+		}
 
-		if want := []string{"Conflict: D-0001 cannot hold for k on a.go"}; !slices.Equal(problems, want) {
-			t.Fatalf("problems = %v, want %v", problems, want)
+		noSkip, _ := Run(file, []string{"src/x.ts"}, none)
+		if want := []string{"r1: src/x.ts needs src/x.test.ts"}; !slices.Equal(noSkip, want) {
+			t.Fatalf("no unless target: problems = %v, want %v", noSkip, want)
 		}
 	})
 
-	t.Run("reports a text value against a number rule on one key as a type problem", func(t *testing.T) {
-		log := decisions.Log{Keys: map[string]decisions.Key{"k": fileKey()}, Decisions: []decisions.Decision{
-			{ID: "D-0001", Files: []string{"a.go"}, Rules: []decisions.Rule{rule("k", "=", "eighty")}},
-			{ID: "D-0002", Files: []string{"a.go"}, Rules: []decisions.Rule{rule("k", ">=", int64(80))}},
+	t.Run("reports path clashes and ! warnings through Run", func(t *testing.T) {
+		clash := rules.File{Rules: []rules.Rule{
+			{Name: "r12", Paths: []string{"src/ui/card.tsx"}, Exists: []string{"src/ui/card.test.ts"}},
+			{Name: "r20", Paths: []string{"src/ui/card.test.ts"}, Forbidden: true},
 		}}
+		problems, _ := Run(clash, []string{"src/ui/card.tsx", "src/ui/card.test.ts"}, none)
+		if want := []string{
+			"Conflict: r12 and r20 cannot both hold: r12 needs src/ui/card.test.ts, which r20 forbids",
+			"r20: src/ui/card.test.ts is forbidden",
+		}; !slices.Equal(problems, want) {
+			t.Fatalf("clash problems = %v, want %v", problems, want)
+		}
 
-		problems, _, _ := Run(log, []string{"a.go"}, none)
-
-		if want := []string{"k: rules mix text and number values"}; !slices.Equal(problems, want) {
-			t.Fatalf("problems = %v, want %v", problems, want)
+		warned := rules.File{Rules: []rules.Rule{
+			{Name: "r1", Paths: []string{"src/{name}.tsx"}, Exists: []string{"src/${name}.test.ts"}},
+			{Name: "r2", Paths: []string{"src/*.test.ts", "!src/keep.test.ts"}, Forbidden: true},
+		}}
+		warnProblems, warnings := Run(warned, []string{"src/a.tsx", "src/a.test.ts"}, none)
+		if len(warnProblems) != 1 || len(warnings) != 1 {
+			t.Fatalf("warnProblems = %v, warnings = %v, want 1 problem and 1 warning", warnProblems, warnings)
 		}
 	})
 }

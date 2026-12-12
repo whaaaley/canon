@@ -1,0 +1,1 @@
+"Test every schema": src/b/schema.ts needs src/b/schema.test.ts

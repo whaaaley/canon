@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"bytes"
 	"context"
 	"os"
 	"os/exec"
@@ -13,46 +14,53 @@ import (
 	"github.com/whaaaley/decide/src/testtree"
 )
 
-const header = `version = 2
-unclaimed = []
+const header = `version = 3
 ignore = []
+uses = []
 
 [keys]
 "code.layout" = { scope = "file" }
 "code.lines" = { scope = "file" }
 `
 
-// Runs decide in a new folder holding the given files, after the user accepts the log as first written, returning its exit code and output.
-func run(t *testing.T, files map[string]string, args ...string) (int, string) {
-	t.Helper()
-	at := project(t, files)
-	if code, _ := at.run(t, "", "check"); code == 2 {
-		for _, request := range at.requests(t) {
-			at.run(t, "", "decide", request.id, "accept", "--key", request.key)
-		}
-	}
-	return at.run(t, "", args...)
+type place struct {
+	root string
 }
 
-// Builds a log from the header and the given decision tables, beside the files they govern.
-func logWith(decisions ...string) map[string]string {
+func project(t *testing.T, files map[string]string) place {
+	t.Helper()
+	return place{root: testtree.With(t, files)}
+}
+
+func (at place) run(t *testing.T, args ...string) (int, string) {
+	t.Helper()
+	var out bytes.Buffer
+	code := Run(args, at.root, &out)
+	return code, out.String()
+}
+
+// Runs decide in a new folder holding the given files, returning its exit code and output.
+func run(t *testing.T, files map[string]string, args ...string) (int, string) {
+	t.Helper()
+	return project(t, files).run(t, args...)
+}
+
+// Builds a rules file from the header and the given rule tables, beside the files they govern.
+func rulesWith(tables ...string) map[string]string {
 	return map[string]string{
-		"decisions.toml": header + strings.Join(decisions, "\n"),
+		"decisions.toml": header + strings.Join(tables, "\n"),
 		"src/a.go":       "package a\n",
 		"src/b.go":       "package b\n",
 		"README.md":      "# readme\n",
 	}
 }
 
-// Writes one decision table with the given extra lines after its required fields.
-func decision(id, files string, extra ...string) string {
+// Writes one rule table with the given extra lines after its required fields.
+func rule(title, paths string, extra ...string) string {
 	lines := []string{
-		"[[decision]]",
-		`id = "` + id + `"`,
-		`title = "A decision"`,
-		"files = " + files,
-		`decided_by = "Dustin"`,
-		"date = 2026-12-08",
+		"[[rule]]",
+		`title = "` + title + `"`,
+		"paths = " + paths,
 	}
 	lines = append(lines, extra...)
 	return strings.Join(lines, "\n") + "\n"
@@ -106,7 +114,7 @@ func TestHelp(t *testing.T) {
 			_, block, _ := strings.Cut(usage, "```\n")
 			block, _, _ = strings.Cut(block, "```\n")
 
-			code, out := project(t, map[string]string{}).run(t, "", arg)
+			code, out := project(t, map[string]string{}).run(t, arg)
 
 			if code != 0 || out != block {
 				t.Fatalf("exit %d, output differs from the README's Usage block:\n%s", code, out)
@@ -117,21 +125,21 @@ func TestHelp(t *testing.T) {
 
 func TestRefusals(t *testing.T) {
 	t.Run("refuses an unknown command with the usage line", func(t *testing.T) {
-		code, out := run(t, logWith(), "list")
+		code, out := run(t, rulesWith(), "list")
 
-		expect(t, code, out, 2, "usage: decide check | decide lint | decide decide <id> accept|reject --key <k>")
+		expect(t, code, out, 2, usage)
 	})
 
 	t.Run("refuses no command with the usage line", func(t *testing.T) {
-		code, out := run(t, logWith())
+		code, out := run(t, rulesWith())
 
-		expect(t, code, out, 2, "usage: decide check | decide lint | decide decide <id> accept|reject --key <k>")
+		expect(t, code, out, 2, usage)
 	})
 
 	t.Run("refuses an extra argument with the usage line", func(t *testing.T) {
-		code, out := run(t, logWith(), "check", "now")
+		code, out := run(t, rulesWith(), "check", "now")
 
-		expect(t, code, out, 2, "usage: decide check | decide lint | decide decide <id> accept|reject --key <k>")
+		expect(t, code, out, 2, usage)
 	})
 
 	t.Run("refuses a folder with no decisions.toml", func(t *testing.T) {
@@ -140,54 +148,63 @@ func TestRefusals(t *testing.T) {
 		expect(t, code, out, 2, "decide: decisions.toml not found")
 	})
 
-	t.Run("refuses a log whose version is not 2", func(t *testing.T) {
-		files := logWith()
-		files["decisions.toml"] = strings.Replace(files["decisions.toml"], "version = 2", "version = 3", 1)
+	t.Run("refuses a version 2 file", func(t *testing.T) {
+		files := rulesWith()
+		files["decisions.toml"] = strings.Replace(files["decisions.toml"], "version = 3", "version = 2", 1)
 
 		code, out := run(t, files, "check")
 
-		expect(t, code, out, 2, "decide: decisions.toml has version 3, and this decide reads version 2")
+		expect(t, code, out, 2, "decide: decisions.toml has version 2, and this decide reads version 3")
 	})
 
-	t.Run("refuses a log whose version is not an integer", func(t *testing.T) {
-		files := logWith()
-		files["decisions.toml"] = strings.Replace(files["decisions.toml"], "version = 2", `version = "2"`, 1)
+	t.Run("refuses a file whose version is not an integer", func(t *testing.T) {
+		files := rulesWith()
+		files["decisions.toml"] = strings.Replace(files["decisions.toml"], "version = 3", `version = "3"`, 1)
 
 		code, out := run(t, files, "check")
 
-		expect(t, code, out, 2, "and this decide reads version 2")
+		expect(t, code, out, 2, "and this decide reads version 3")
 	})
 
-	t.Run("refuses a log with no version", func(t *testing.T) {
-		files := logWith()
-		files["decisions.toml"] = strings.Replace(files["decisions.toml"], "version = 2\n", "", 1)
+	t.Run("refuses a file with no version", func(t *testing.T) {
+		files := rulesWith()
+		files["decisions.toml"] = strings.Replace(files["decisions.toml"], "version = 3\n", "", 1)
 
 		code, out := run(t, files, "check")
 
-		expect(t, code, out, 2, "and this decide reads version 2")
+		expect(t, code, out, 2, "and this decide reads version 3")
+	})
+
+	t.Run("refuses a non-empty uses list", func(t *testing.T) {
+		files := rulesWith()
+		files["decisions.toml"] = strings.Replace(files["decisions.toml"], "uses = []", `uses = ["shared"]`, 1)
+
+		code, out := run(t, files, "check")
+
+		expect(t, code, out, 2, "decide: uses is reserved and must be empty")
 	})
 
 }
 
 func TestCheckPasses(t *testing.T) {
-	t.Run("passes a consistent log", func(t *testing.T) {
-		code, out := run(t, logWith(decision("D-0001", `["src/**"]`, `claims = [{ op = "contains", value = "package" }]`)), "check")
+	t.Run("passes consistent rules", func(t *testing.T) {
+		code, out := run(t, rulesWith(rule("Rule one", `["src/**"]`, `claims = [{ op = "contains", value = "package" }]`)), "check")
 
 		expect(t, code, out, 0)
-		expectLine(t, out, "0 active decisions have no claim:", "none")
 	})
+
 	t.Run("prints an undecided pair as a warning and still passes", func(t *testing.T) {
 		wide := strings.Repeat("(a|b)", 24)
-		files := logWith(
-			decision("D-0001", `["src/c.txt"]`, `claims = [{ op = "matches", value = "(a|b)*a`+wide+`" }]`),
-			decision("D-0002", `["src/c.txt"]`, `claims = [{ op = "not matches", value = "(a|b)*b`+wide+`" }]`),
+		files := rulesWith(
+			rule("Rule one", `["src/c.txt"]`, `claims = [{ op = "matches", value = "(a|b)*a`+wide+`" }]`),
+			rule("Rule two", `["src/c.txt"]`, `claims = [{ op = "not matches", value = "(a|b)*b`+wide+`" }]`),
 		)
 		files["src/c.txt"] = strings.Repeat("a", 25)
 
 		code, out := run(t, files, "check")
 
 		expect(t, code, out, 0)
-		expectLine(t, out, "warning: D-0001 and D-0002 were not decided within the search limit")
+		expectLine(t, out, `warning: "Rule one" and "Rule two" were not decided within the search limit`)
 	})
 }
 
@@ -208,19 +225,14 @@ func TestCheckReads(t *testing.T) {
 		if err := syscall.Setrlimit(syscall.RLIMIT_AS, &limit); err != nil {
 			t.Fatal(err)
 		}
-		files := logWith(decision("D-0001", `["src/**"]`, `claims = [{ op = "not contains", value = "panic(" }]`))
+		files := rulesWith(rule("Rule one", `["src/**"]`, `claims = [{ op = "not contains", value = "panic(" }]`))
 		files["src/big.txt"] = ""
 		at := project(t, files)
 		if err := os.Truncate(filepath.Join(at.root, "src/big.txt"), 1<<40); err != nil {
 			t.Fatal(err)
 		}
-		if code, _ := at.run(t, "", "check"); code == 2 {
-			for _, request := range at.requests(t) {
-				at.run(t, "", "decide", request.id, "accept", "--key", request.key)
-			}
-		}
 
-		code, out := at.run(t, "", "check")
+		code, out := at.run(t, "check")
 
 		expect(t, code, out, 1)
 		expectLine(t, out, "src/big.txt: cannot read: larger than the file limit")
@@ -266,19 +278,14 @@ func TestCheckReads(t *testing.T) {
 	})
 
 	t.Run("keeps an unreadable file's problem on one line when its name holds a newline", func(t *testing.T) {
-		files := logWith(decision("D-0001", `["src/**"]`, `claims = [{ op = "not contains", value = "panic(" }]`))
+		files := rulesWith(rule("Rule one", `["src/**"]`, `claims = [{ op = "not contains", value = "panic(" }]`))
 		files["src/a\nb.go"] = "x"
 		at := project(t, files)
 		if err := os.Chmod(filepath.Join(at.root, "src/a\nb.go"), 0); err != nil {
 			t.Fatal(err)
 		}
-		if code, _ := at.run(t, "", "check"); code == 2 {
-			for _, request := range at.requests(t) {
-				at.run(t, "", "decide", request.id, "accept", "--key", request.key)
-			}
-		}
 
-		code, out := at.run(t, "", "check")
+		code, out := at.run(t, "check")
 
 		expect(t, code, out, 1)
 		expectLine(t, out, `"src/a\nb.go": cannot read: permission denied`)
@@ -287,22 +294,22 @@ func TestCheckReads(t *testing.T) {
 
 func TestCheckSchema(t *testing.T) {
 	t.Run("reports a file that is not valid TOML", func(t *testing.T) {
-		files := logWith()
-		files["decisions.toml"] = header + "[[decision]\n"
+		files := rulesWith()
+		files["decisions.toml"] = header + "[[rule]\n"
 
 		code, out := run(t, files, "check")
 
 		expect(t, code, out, 1, "line")
 	})
 
-	t.Run("reports an unknown key in a decision with its id", func(t *testing.T) {
-		code, out := run(t, logWith(decision("D-0001", `["src/**"]`, `claims = [{ op = "contains", value = "package" }]`, `owner = "x"`)), "check")
+	t.Run("reports an unknown key in a rule with its quoted title", func(t *testing.T) {
+		code, out := run(t, rulesWith(rule("Rule one", `["src/**"]`, `claims = [{ op = "contains", value = "package" }]`, `owner = "x"`)), "check")
 
-		expect(t, code, out, 1, "D-0001", "owner")
+		expect(t, code, out, 1, `"Rule one"`, "owner")
 	})
 
 	t.Run("reports an unknown top-level key", func(t *testing.T) {
-		files := logWith(decision("D-0001", `["src/**"]`, `claims = [{ op = "contains", value = "package" }]`))
+		files := rulesWith(rule("Rule one", `["src/**"]`, `claims = [{ op = "contains", value = "package" }]`))
 		files["decisions.toml"] = "colour = \"red\"\n" + files["decisions.toml"]
 
 		code, out := run(t, files, "check")
@@ -311,21 +318,21 @@ func TestCheckSchema(t *testing.T) {
 	})
 
 	t.Run("reports a value of the wrong type", func(t *testing.T) {
-		code, out := run(t, logWith(decision("D-0001", `"src/**"`, `claims = [{ op = "contains", value = "package" }]`)), "check")
+		code, out := run(t, rulesWith(rule("Rule one", `"src/**"`, `claims = [{ op = "contains", value = "package" }]`)), "check")
 
-		expect(t, code, out, 1, "files")
+		expect(t, code, out, 1, "paths")
 	})
 
-	t.Run("reports a missing required field with the decision's id", func(t *testing.T) {
-		table := strings.Replace(decision("D-0001", `["src/**"]`, `claims = [{ op = "contains", value = "package" }]`), "title = \"A decision\"\n", "", 1)
+	t.Run("reports a missing required field with the rule number", func(t *testing.T) {
+		table := strings.Replace(rule("Rule one", `["src/**"]`, `claims = [{ op = "contains", value = "package" }]`), "title = \"Rule one\"\n", "", 1)
 
-		code, out := run(t, logWith(table), "check")
+		code, out := run(t, rulesWith(table), "check")
 
-		expect(t, code, out, 1, "D-0001", "title")
+		expect(t, code, out, 1, "rule 1", "title")
 	})
 
 	t.Run("reports a missing top-level list", func(t *testing.T) {
-		files := logWith(decision("D-0001", `["src/**"]`, `claims = [{ op = "contains", value = "package" }]`))
+		files := rulesWith(rule("Rule one", `["src/**"]`, `claims = [{ op = "contains", value = "package" }]`))
 		files["decisions.toml"] = strings.Replace(files["decisions.toml"], "[keys]\n\"code.layout\" = { scope = \"file\" }\n\"code.lines\" = { scope = \"file\" }\n", "", 1)
 
 		code, out := run(t, files, "check")
@@ -334,7 +341,7 @@ func TestCheckSchema(t *testing.T) {
 	})
 
 	t.Run("reports a top-level list that is not an array of strings", func(t *testing.T) {
-		files := logWith(decision("D-0001", `["src/**"]`, `claims = [{ op = "contains", value = "package" }]`))
+		files := rulesWith(rule("Rule one", `["src/**"]`, `claims = [{ op = "contains", value = "package" }]`))
 		files["decisions.toml"] = strings.Replace(files["decisions.toml"], "ignore = []", "ignore = [1]", 1)
 
 		code, out := run(t, files, "check")
@@ -342,121 +349,62 @@ func TestCheckSchema(t *testing.T) {
 		expect(t, code, out, 1, "ignore")
 	})
 
-	t.Run("reports an id that is not D- and four digits", func(t *testing.T) {
-		code, out := run(t, logWith(decision("D-12", `["src/**"]`, `claims = [{ op = "contains", value = "package" }]`)), "check")
+	t.Run("reports id as an unknown key", func(t *testing.T) {
+		code, out := run(t, rulesWith(rule("Rule one", `["src/**"]`, `id = "R-1"`, `claims = [{ op = "contains", value = "package" }]`)), "check")
 
-		expect(t, code, out, 1, "D-12")
+		expect(t, code, out, 1, `"Rule one"`, "unknown key id")
 	})
 
-	t.Run("reports an empty id", func(t *testing.T) {
-		code, out := run(t, logWith(decision("", `["src/**"]`, `claims = [{ op = "contains", value = "package" }]`)), "check")
+	t.Run("reports an empty title", func(t *testing.T) {
+		code, out := run(t, rulesWith(rule("", `["src/**"]`, `claims = [{ op = "contains", value = "package" }]`)), "check")
 
-		expect(t, code, out, 1, `""`)
+		expect(t, code, out, 1, "title must not be empty")
 	})
 
-	t.Run("reports an empty supersede link", func(t *testing.T) {
-		code, out := run(t, logWith(decision("D-0001", `["src/**"]`, `supersedes = ""`, `claims = [{ op = "contains", value = "package" }]`)), "check")
+	t.Run("reports two rules with the same title", func(t *testing.T) {
+		one := rule("Rule one", `["src/**"]`, `claims = [{ op = "contains", value = "package" }]`)
 
-		expect(t, code, out, 1, "D-0001", "supersedes")
-	})
+		code, out := run(t, rulesWith(one, one), "check")
 
-	t.Run("reports a decision that supersedes itself", func(t *testing.T) {
-		code, out := run(t, logWith(decision("D-0001", `["src/**"]`, `supersedes = "D-0001"`, `superseded_by = "D-0001"`)), "check")
-
-		expect(t, code, out, 1, "D-0001", "itself")
-	})
-
-	t.Run("prints the unclaimed count as unknown while the log has schema problems", func(t *testing.T) {
-		files := logWith(decision("D-0001", `["src/**"]`))
-		files["decisions.toml"] = "colour = \"red\"\n" + files["decisions.toml"]
-
-		code, out := run(t, files, "check")
-
-		expect(t, code, out, 1, "unknown until the problems above are fixed")
-	})
-
-	t.Run("reports two decisions with the same id", func(t *testing.T) {
-		one := decision("D-0001", `["src/**"]`, `claims = [{ op = "contains", value = "package" }]`)
-
-		code, out := run(t, logWith(one, one), "check")
-
-		expect(t, code, out, 1, "D-0001")
+		expect(t, code, out, 1, `"Rule one"`, "used by 2 rules")
 	})
 
 	t.Run("reports a pattern that does not compile", func(t *testing.T) {
-		code, out := run(t, logWith(decision("D-0001", `["src/**"]`, `claims = [{ op = "matches", value = "(" }]`)), "check")
+		code, out := run(t, rulesWith(rule("Rule one", `["src/**"]`, `claims = [{ op = "matches", value = "(" }]`)), "check")
 
-		expect(t, code, out, 1, "D-0001", "(")
+		expect(t, code, out, 1, `"Rule one"`, "(")
 	})
 }
 
 func TestCheckLists(t *testing.T) {
 	t.Run("reports a setting key missing from keys", func(t *testing.T) {
-		code, out := run(t, logWith(decision("D-0001", `["src/**"]`, `rules = [{ key = "code.colour", op = "=", value = "red" }]`)), "check")
+		code, out := run(t, rulesWith(rule("Rule one", `["src/**"]`, `rules = [{ key = "code.colour", op = "=", value = "red" }]`)), "check")
 
-		expect(t, code, out, 1, "D-0001", "code.colour")
+		expect(t, code, out, 1, `"Rule one"`, "code.colour")
 	})
 
-	t.Run("reports an active decision with no claim that unclaimed does not list", func(t *testing.T) {
-		code, out := run(t, logWith(decision("D-0001", `["src/**"]`)), "check")
+	t.Run("reports a rule with no check", func(t *testing.T) {
+		code, out := run(t, rulesWith(rule("Rule one", `["src/**"]`)), "check")
 
-		expect(t, code, out, 1, "D-0001")
+		expect(t, code, out, 1, `"Rule one": states no check`)
 	})
 
-	t.Run("passes a decision with no claim that unclaimed lists, counting only active unclaimed ones", func(t *testing.T) {
-		unclaimedOne := decision("D-0001", `["src/**"]`)
-		claimed := decision("D-0002", `["src/**"]`, `supersedes = "D-0003"`, `claims = [{ op = "contains", value = "package" }]`)
-		superseded := decision("D-0003", `["src/**"]`, `superseded_by = "D-0002"`)
-		files := logWith(unclaimedOne, claimed, superseded)
-		files["decisions.toml"] = strings.Replace(files["decisions.toml"], "unclaimed = []", `unclaimed = ["D-0001"]`, 1)
-
-		code, out := run(t, files, "check")
-
-		expect(t, code, out, 0)
-		expectLine(t, out, "1 active decisions have no claim:", "D-0001")
-	})
 }
 
 func TestCheckGlobs(t *testing.T) {
 	t.Run("reports a glob matching no file", func(t *testing.T) {
-		code, out := run(t, logWith(decision("D-0001", `["docs/**"]`, `claims = [{ op = "contains", value = "x" }]`)), "check")
+		code, out := run(t, rulesWith(rule("Rule one", `["docs/**"]`, `claims = [{ op = "contains", value = "x" }]`)), "check")
 
-		expect(t, code, out, 1, "D-0001", "docs/**")
+		expect(t, code, out, 1, `"Rule one"`, "docs/**")
 	})
 
 	t.Run("reports a glob matching only ignored files", func(t *testing.T) {
-		files := logWith(decision("D-0001", `["src/**"]`, `claims = [{ op = "contains", value = "package" }]`))
+		files := rulesWith(rule("Rule one", `["src/**"]`, `claims = [{ op = "contains", value = "package" }]`))
 		files["decisions.toml"] = strings.Replace(files["decisions.toml"], "ignore = []", `ignore = ["src/**"]`, 1)
 
 		code, out := run(t, files, "check")
 
-		expect(t, code, out, 1, "D-0001", "src/**")
-	})
-}
-
-func TestCheckSupersede(t *testing.T) {
-	t.Run("passes a supersede link both decisions state", func(t *testing.T) {
-		older := decision("D-0001", `["src/**"]`, `superseded_by = "D-0002"`, `rules = [{ key = "code.layout", op = "=", value = "one" }]`)
-		newer := decision("D-0002", `["src/**"]`, `supersedes = "D-0001"`, `rules = [{ key = "code.layout", op = "=", value = "split" }]`)
-
-		code, out := run(t, logWith(older, newer), "check")
-
-		expect(t, code, out, 0)
-	})
-
-	t.Run("reports a supersedes link the named decision does not answer", func(t *testing.T) {
-		older := decision("D-0001", `["src/**"]`, `claims = [{ op = "contains", value = "package" }]`)
-		newer := decision("D-0002", `["src/**"]`, `supersedes = "D-0001"`, `claims = [{ op = "contains", value = "package" }]`)
-
-		code, out := run(t, logWith(older, newer), "check")
-
-		expect(t, code, out, 1, "D-0002", "D-0001")
-	})
-
-	t.Run("reports a superseded_by link naming no decision", func(t *testing.T) {
-		code, out := run(t, logWith(decision("D-0001", `["src/**"]`, `superseded_by = "D-0099"`, `claims = [{ op = "contains", value = "package" }]`)), "check")
-
-		expect(t, code, out, 1, "D-0001", "D-0099")
+		expect(t, code, out, 1, `"Rule one"`, "src/**")
 	})
 }
 
@@ -482,109 +430,162 @@ func TestCheckConflicts(t *testing.T) {
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			code, out := run(t, logWith(decision("D-0001", `["src/**"]`, c.claimA), decision("D-0002", `["src/*.go"]`, c.claimB)), "check")
+			code, out := run(t, rulesWith(rule("Rule one", `["src/*.go"]`, c.claimA), rule("Rule two", `["src/**"]`, c.claimB)), "check")
 
 			if !c.conflict {
 				expect(t, code, out, 0)
 				return
 			}
 			expect(t, code, out, 1)
-			expectLine(t, out, "D-0001", "D-0002", "src/a.go", "src/b.go")
+			expectLine(t, out, "Conflict:", `"Rule one"`, `"Rule two"`, "src/a.go", "src/b.go")
 		})
 	}
 
+	t.Run("reports a text clash by glob even with no matching file on disk", func(t *testing.T) {
+		files := rulesWith(
+			rule("Rule one", `["src/*.ts"]`, `claims = [{ op = "contains", value = "export" }]`),
+			rule("Rule two", `["src/**"]`, `claims = [{ op = "not contains", value = "export" }]`),
+		)
+
+		code, out := run(t, files, "check")
+
+		expect(t, code, out, 1)
+		expectLine(t, out, "Conflict:", `"Rule one"`, `"Rule two"`, "src/*.ts")
+	})
+
 	t.Run("reports text and number rules on one key as a type problem", func(t *testing.T) {
-		code, out := run(t, logWith(decision("D-0001", `["src/**"]`, `rules = [{ key = "code.layout", op = "=", value = 1 }]`), decision("D-0002", `["src/*.go"]`, `rules = [{ key = "code.layout", op = "=", value = "1" }]`)), "check")
+		code, out := run(t, rulesWith(rule("Rule one", `["src/**"]`, `rules = [{ key = "code.layout", op = "=", value = 1 }]`), rule("Rule two", `["src/*.go"]`, `rules = [{ key = "code.layout", op = "=", value = "1" }]`)), "check")
 
 		expect(t, code, out, 1, "code.layout: rules mix text and number values")
 	})
 
-	t.Run("passes clashing claims on decisions sharing no file", func(t *testing.T) {
-		code, out := run(t, logWith(decision("D-0001", `["src/**"]`, `rules = [{ key = "code.layout", op = "=", value = "one" }]`), decision("D-0002", `["README.md"]`, `rules = [{ key = "code.layout", op = "=", value = "split" }]`)), "check")
+	t.Run("passes clashing value rules on rules sharing no file", func(t *testing.T) {
+		code, out := run(t, rulesWith(rule("Rule one", `["src/**"]`, `rules = [{ key = "code.layout", op = "=", value = "one" }]`), rule("Rule two", `["README.md"]`, `rules = [{ key = "code.layout", op = "=", value = "split" }]`)), "check")
 
 		expect(t, code, out, 0)
 	})
 
-	t.Run("passes opposing text claims on decisions sharing no file", func(t *testing.T) {
-		code, out := run(t, logWith(decision("D-0001", `["src/**"]`, `claims = [{ op = "contains", value = "package" }]`), decision("D-0002", `["README.md"]`, `claims = [{ op = "not contains", value = "package" }]`)), "check")
+	t.Run("passes opposing text claims on rules sharing no file", func(t *testing.T) {
+		code, out := run(t, rulesWith(rule("Rule one", `["src/**"]`, `claims = [{ op = "contains", value = "package" }]`), rule("Rule two", `["README.md"]`, `claims = [{ op = "not contains", value = "package" }]`)), "check")
 
 		expect(t, code, out, 0)
 	})
 
-	t.Run("passes opposing pattern claims on decisions sharing no file", func(t *testing.T) {
-		code, out := run(t, logWith(decision("D-0001", `["src/**"]`, `claims = [{ op = "matches", value = "^package" }]`), decision("D-0002", `["README.md"]`, `claims = [{ op = "not matches", value = "^package" }]`)), "check")
+	t.Run("passes opposing pattern claims on rules sharing no file", func(t *testing.T) {
+		code, out := run(t, rulesWith(rule("Rule one", `["src/**"]`, `claims = [{ op = "matches", value = "^package" }]`), rule("Rule two", `["README.md"]`, `claims = [{ op = "not matches", value = "^package" }]`)), "check")
 
 		expect(t, code, out, 0)
 	})
 
-	t.Run("passes clashing claims when one decision is superseded", func(t *testing.T) {
-		older := decision("D-0001", `["src/**"]`, `superseded_by = "D-0002"`, `claims = [{ op = "not contains", value = "package" }]`)
-		newer := decision("D-0002", `["src/**"]`, `supersedes = "D-0001"`, `claims = [{ op = "contains", value = "package" }]`)
-
-		code, out := run(t, logWith(older, newer), "check")
-
-		expect(t, code, out, 0)
-	})
 }
 
 func TestCheckFailureGuidance(t *testing.T) {
 	t.Run("ends a failed check with a next line telling to fix each problem", func(t *testing.T) {
-		code, out := run(t, logWith(decision("D-0001", `["docs/**"]`, `claims = [{ op = "contains", value = "x" }]`)), "check")
+		code, out := run(t, rulesWith(rule("Rule one", `["docs/**"]`, `claims = [{ op = "contains", value = "x" }]`)), "check")
 
 		expect(t, code, out, 1)
 		expectLine(t, out, "next: ", "fix each problem")
 	})
 }
 
-func TestLint(t *testing.T) {
-	t.Run("passes a consistent log nobody accepted, writing no state", func(t *testing.T) {
-		at := project(t, logWith(decision("D-0001", `["src/**"]`, `claims = [{ op = "contains", value = "package" }]`)))
+func TestShow(t *testing.T) {
+	t.Run("prints each rule whose paths match a given path, as its quoted title", func(t *testing.T) {
+		files := rulesWith(rule("Rule one", `["src/**"]`, `claims = [{ op = "contains", value = "package" }]`), rule("Rule two", `["README.md"]`, `claims = [{ op = "contains", value = "readme" }]`))
 
-		code, out := at.run(t, "", "lint")
+		code, out := project(t, files).run(t, "show", "src/a.go")
 
-		expect(t, code, out, 0, "hint: the log is consistent, but lint skips the seal, so only decide check confirms the user accepted this log")
-		expectLine(t, out, "0 active decisions have no claim:", "none")
-		entries, err := os.ReadDir(at.state)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if len(entries) != 0 {
-			t.Fatalf("lint wrote %d entries into the state folder", len(entries))
+		if code != 0 || out != "\"Rule one\"\n" {
+			t.Fatalf("exit %d, output %q", code, out)
 		}
 	})
 
-	t.Run("reports a broken claim as check does", func(t *testing.T) {
-		at := project(t, logWith(decision("D-0001", `["src/**"]`, `claims = [{ op = "not contains", value = "package" }]`)))
+	t.Run("leaves out a rule whose ! pattern removes the path", func(t *testing.T) {
+		files := rulesWith(rule("Rule one", `["src/**", "!src/a.go"]`, `claims = [{ op = "contains", value = "package" }]`))
 
-		code, out := at.run(t, "", "lint")
+		code, out := project(t, files).run(t, "show", "src/a.go")
 
-		expect(t, code, out, 1, "hint: the log has 1 problems, and lint skips the seal", "next: fix each problem printed above, then run decide lint again")
-		expectLine(t, out, "D-0001:", "not contains", "src/a.go")
-	})
-
-	t.Run("passes a log changed after the user accepted it, filing no request", func(t *testing.T) {
-		at := pinnedProject(t, decision("D-0001", `["src/**"]`, `claims = [{ op = "contains", value = "package" }]`))
-		at.edit(t, `title = "A decision"`, `title = "A changed decision"`)
-
-		code, out := at.run(t, "", "lint")
-
-		expect(t, code, out, 0)
-		if pending := at.requests(t); len(pending) != 0 {
-			t.Fatalf("lint filed %d requests", len(pending))
+		if code != 0 || out != "" {
+			t.Fatalf("exit %d, output %q", code, out)
 		}
-		checkCode, checkOut := at.run(t, "", "check")
-		expect(t, checkCode, checkOut, 2, "decisions.toml: decision D-0001 changed outside decide")
 	})
 
-	t.Run("refuses an extra argument with the usage line", func(t *testing.T) {
-		code, out := project(t, logWith()).run(t, "", "lint", "now")
+	t.Run("prints a rule once when several given paths match it", func(t *testing.T) {
+		files := rulesWith(rule("Rule one", `["src/**"]`, `claims = [{ op = "contains", value = "package" }]`), rule("Rule two", `["README.md"]`, `claims = [{ op = "contains", value = "readme" }]`))
 
-		expect(t, code, out, 2, "usage: decide check | decide lint | decide decide <id> accept|reject --key <k>")
+		code, out := project(t, files).run(t, "show", "src/a.go", "src/b.go", "README.md")
+
+		if code != 0 || out != "\"Rule one\"\n\"Rule two\"\n" {
+			t.Fatalf("exit %d, output %q", code, out)
+		}
 	})
 
-	t.Run("refuses a folder with no decisions.toml", func(t *testing.T) {
-		code, out := project(t, map[string]string{"a.txt": ""}).run(t, "", "lint")
+	t.Run("refuses a show with no path with the usage line", func(t *testing.T) {
+		code, out := project(t, rulesWith()).run(t, "show")
 
-		expect(t, code, out, 2, "decide: decisions.toml not found")
+		expect(t, code, out, 2, usage)
+	})
+
+	t.Run("matches src/** against src itself and {name} captures in show", func(t *testing.T) {
+		files := rulesWith(
+			rule("Rule one", `["src/**"]`, `forbidden = true`),
+			rule("Rule two", `["src/{name}.go"]`, `exists = ["src/${name}_test.go"]`),
+		)
+
+		code, out := project(t, files).run(t, "show", "src", "src/a.go")
+
+		if code != 0 || out != "\"Rule one\"\n\"Rule two\"\n" {
+			t.Fatalf("exit %d, output %q", code, out)
+		}
+	})
+}
+
+func TestCheckPathRules(t *testing.T) {
+	t.Run("checks exists, absent, unless and pascal case end-to-end", func(t *testing.T) {
+		files := rulesWith(
+			rule("Rule one", `["src/providers/{provider:matches(ai$)}"]`, `kind = "dir"`, `exists = ["src/nav/${provider:pascal}Nav.tsx"]`),
+			rule("Rule two", `["src/{name}"]`, `kind = "dir"`, `unless = ["src/${name}/schema.ts"]`, `absent = ["src/${name}/migrations"]`),
+		)
+		delete(files, "src/a.go")
+		delete(files, "src/b.go")
+		files["src/providers/open-ai/index.ts"] = ""
+		files["src/billing/migrations/001.sql"] = ""
+
+		code, out := project(t, files).run(t, "check")
+
+		expect(t, code, out, 1,
+			`"Rule one": src/providers/open-ai needs src/nav/OpenAiNav.tsx`,
+			`"Rule two": src/billing needs src/billing/migrations absent`,
+		)
+	})
+}
+
+func TestCheckForbiddenAndIf(t *testing.T) {
+	t.Run("reports a forbidden path and an if-gated rule end-to-end", func(t *testing.T) {
+		files := rulesWith(
+			rule("Rule one", `[".github/workflows/*.yml"]`, `forbidden = true`),
+			rule("Rule two", `["src/{name}.go"]`, `if = ["src/${name}.gate"]`, `exists = ["src/${name}_test.go"]`),
+		)
+		files[".github/workflows/ci.yml"] = ""
+		files["src/a.gate"] = ""
+
+		code, out := project(t, files).run(t, "check")
+
+		expect(t, code, out, 1, `"Rule one": .github/workflows/ci.yml is forbidden`, `"Rule two": src/a.go needs src/a_test.go`)
+		if strings.Contains(out, "src/b.go needs") {
+			t.Fatalf("the rule applied to src/b.go, which has no gate:\n%s", out)
+		}
+	})
+
+	t.Run("prints a path clash warning for a forbidden rule with a ! pattern", func(t *testing.T) {
+		files := rulesWith(
+			rule("Rule one", `["src/{name}.go"]`, `exists = ["src/${name}_test.go"]`),
+			rule("Rule two", `["src/*_test.go", "!src/keep_test.go"]`, `forbidden = true`),
+		)
+		files["src/a_test.go"] = "package a\n"
+		files["src/b_test.go"] = "package b\n"
+
+		_, out := project(t, files).run(t, "check")
+
+		expectLine(t, out, "warning: ", `"Rule two"`)
 	})
 }

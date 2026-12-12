@@ -1,0 +1,1 @@
+"Packages with matching entry file need a README": packages/a/src/a.ts needs packages/a/README.md

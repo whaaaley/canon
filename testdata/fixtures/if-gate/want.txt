@@ -1,0 +1,2 @@
+"Schemas need schema tests": src/b needs src/b/schema.test.ts
+"Packages without a schema need an entry file": src/a needs src/a/a.ts

@@ -1,0 +1,10 @@
+version = 3
+ignore = []
+uses = []
+
+[keys]
+
+[[rule]]
+title = "No JavaScript files under src"
+paths = ["src/**/*.js"]
+forbidden = true

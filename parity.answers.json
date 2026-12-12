@@ -1,22 +1,6 @@
 {
   "parity": {
     "files": {
-      "konsistent.json": {
-        "0a846513bf88": [
-          {
-            "why": "decide reads TOML through an external module whose checksums go.sum holds",
-            "verdict": "project",
-            "behavior": "decide parses decisions.toml with github.com/BurntSushi/toml; parity uses only the standard library"
-          }
-        ],
-        "f91aafd5d148": [
-          {
-            "why": "parity ships a skills folder it requires; decide ships no skills folder",
-            "verdict": "project",
-            "behavior": "parity ships the parity-saga skill; decide ships only its root SKILL.md"
-          }
-        ]
-      },
       "scripts/bench": {
         "6d0d018e15ec": [
           {
@@ -49,15 +33,6 @@
   },
   "sagas": {
     "files": {
-      "sagas/decide.toml": {
-        "file": [
-          {
-            "why": "decide's backbone saga, kept by decision D-0005",
-            "verdict": "project",
-            "behavior": "decide grows its own build through one backbone saga"
-          }
-        ]
-      },
       "sagas/toml.toml": {
         "file": [
           {

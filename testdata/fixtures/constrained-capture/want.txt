@@ -1,0 +1,1 @@
+"AI providers have a stem file": packages/openai needs packages/openai/src/openai-stem.ts

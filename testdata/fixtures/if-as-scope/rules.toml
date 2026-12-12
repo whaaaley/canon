@@ -1,0 +1,11 @@
+version = 3
+ignore = []
+uses = []
+
+[keys]
+
+# The if-gate fixture's "Schemas need schema tests" rule with its condition moved into paths, so no if field is needed.
+[[rule]]
+title = "Test every schema"
+paths = ["src/{name}/schema.ts"]
+exists = ["src/${name}/schema.test.ts"]

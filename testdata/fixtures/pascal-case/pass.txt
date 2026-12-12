@@ -1,0 +1,3 @@
+src/providers/open-ai/index.ts
+src/nav/OpenAiNav.tsx
+src/providers/stripe/index.ts

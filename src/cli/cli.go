@@ -9,58 +9,39 @@ import (
 	"syscall"
 
 	"github.com/whaaaley/decide/src/check"
-	"github.com/whaaaley/decide/src/decisions"
 	"github.com/whaaaley/decide/src/files"
+	"github.com/whaaaley/decide/src/rules"
 )
 
 // The most bytes decide check reads from one governed file before it reports the file instead.
 const fileLimit = 8 << 20
 
-const usage = "usage: decide check | decide lint | decide decide <id> accept|reject --key <k> | decide help"
+const usage = "usage: decide check | decide show <path>... | decide help"
 
 // Runs one decide command in dir, writing its output to stdout, and returns the exit code.
-func Run(args []string, dir, stateHome string, stdin io.Reader, stdout io.Writer) int {
-	if len(args) == 5 && args[0] == "decide" && args[3] == "--key" && (args[2] == "accept" || args[2] == "reject") {
-		return runDecide(dir, stateHome, args[1:], stdin, stdout)
-	}
+func Run(args []string, dir string, stdout io.Writer) int {
 	if len(args) == 1 && (args[0] == "help" || args[0] == "--help") {
 		fmt.Fprint(stdout, page)
 		return 0
 	}
-	if len(args) != 1 || (args[0] != "check" && args[0] != "lint") {
-		return refusal(stdout, usage, "decide takes check, lint, help, or decide with a request id, accept or reject, and --key", "run decide check")
+	if len(args) > 1 && args[0] == "show" {
+		return runShow(dir, args[1:], stdout)
 	}
-	lint := args[0] == "lint"
-	log, problems, text, err := decisions.Load(dir)
-	var refused decisions.Refusal
-	if errors.As(err, &refused) {
-		return refusal(stdout, refused.Message, "decide could not read the log", "fix what the line above names, then run decide check again")
+	if len(args) != 1 || args[0] != "check" {
+		return refusal(stdout, usage, "decide takes check, show with paths, or help", "run decide check")
 	}
-	if err != nil {
-		return refusal(stdout, "decide: "+err.Error(), "decide could not read the log", "fix what the line above names, then run decide check again")
+	file, problems, _, err := rules.Load(dir)
+	if code, refused := loadRefusal(stdout, err); refused {
+		return code
 	}
-	if !lint && (len(problems) == 0 || !strings.HasPrefix(problems[0], decisions.FileName+": ")) {
-		current, err := currentValues(text)
-		if err != nil {
-			return refusal(stdout, "decide: "+err.Error(), "decide could not read the log", "fix what the line above names, then run decide check again")
-		}
-		var held pinError
-		if err := sealed(dir, stateHome, current); errors.As(err, &held) {
-			return refusal(stdout, held.message, "the log differs from what the user last accepted", held.next)
-		} else if err != nil {
-			return refusal(stdout, "decide: "+err.Error(), "decide could not open its state folder", "set XDG_STATE_HOME or HOME to a folder decide can write, then run decide check again")
-		}
-	}
-	var noClaim []string
-	checked := len(problems) == 0
-	if checked {
-		paths, err := files.List(dir, log.Ignore)
+	if len(problems) == 0 {
+		paths, err := files.List(dir, file.Ignore)
 		if err != nil {
 			return refusal(stdout, "decide: "+err.Error(), "decide could not list the project's files", "fix what the line above names, then run decide check again")
 		}
 		var warnings []string
 		buffer := make([]byte, 32<<10)
-		problems, warnings, noClaim = check.Run(log, paths, func(path string) (string, error) {
+		problems, warnings = check.Run(file, paths, func(path string) (string, error) {
 			return readGoverned(dir, path, buffer)
 		})
 		for _, warning := range warnings {
@@ -70,32 +51,46 @@ func Run(args []string, dir, stateHome string, stdin io.Reader, stdout io.Writer
 	for _, problem := range problems {
 		fmt.Fprintln(stdout, problem)
 	}
-	if len(problems) > 0 && noClaim == nil && !checked {
-		fmt.Fprintln(stdout, "active decisions with no claim: unknown until the problems above are fixed")
-	} else {
-		listed := "none"
-		if len(noClaim) > 0 {
-			listed = strings.Join(noClaim, ", ")
-		}
-		fmt.Fprintf(stdout, "%d active decisions have no claim: %s\n", len(noClaim), listed)
-	}
-	if lint {
-		if len(problems) > 0 {
-			fmt.Fprintf(stdout, "hint: the log has %d problems, and lint skips the seal\n", len(problems))
-			fmt.Fprintln(stdout, "next: fix each problem printed above, then run decide lint again")
-			return 1
-		}
-		fmt.Fprintln(stdout, "hint: the log is consistent, but lint skips the seal, so only decide check confirms the user accepted this log")
-		fmt.Fprintln(stdout, "next: log each new decision in decisions.toml, then run decide lint again")
-		return 0
-	}
 	if len(problems) > 0 {
-		fmt.Fprintf(stdout, "hint: the log has %d problems\n", len(problems))
+		fmt.Fprintf(stdout, "hint: %d problems\n", len(problems))
 		fmt.Fprintln(stdout, "next: fix each problem printed above, then run decide check again")
 		return 1
 	}
-	fmt.Fprintln(stdout, "hint: the log is consistent")
-	fmt.Fprintln(stdout, "next: log each new decision in decisions.toml, then run decide check again")
+	fmt.Fprintln(stdout, "hint: no problems")
+	fmt.Fprintln(stdout, "next: add each new rule to decisions.toml, then run decide check again")
+	return 0
+}
+
+// Prints a refusal for a failed load and reports whether it did.
+func loadRefusal(stdout io.Writer, err error) (int, bool) {
+	if err == nil {
+		return 0, false
+	}
+	next := "fix what the line above names, then run decide check again"
+	var refused rules.Refusal
+	if !errors.As(err, &refused) {
+		return refusal(stdout, "decide: "+err.Error(), "decide could not read the rules", next), true
+	}
+	if refused.Next != "" {
+		next = refused.Next
+	}
+	return refusal(stdout, refused.Message, "decide could not read the rules", next), true
+}
+
+// Prints each rule whose paths match any of the given paths, as its quoted title.
+func runShow(dir string, paths []string, stdout io.Writer) int {
+	file, problems, _, err := rules.Load(dir)
+	if code, refused := loadRefusal(stdout, err); refused {
+		return code
+	}
+	if len(problems) > 0 {
+		return refusal(stdout, "decide: "+problems[0], "show needs a rules file with no schema problems", "fix what the line above names, then run decide show again")
+	}
+	for _, rule := range file.Rules {
+		if files.Governs(rule.Paths, paths) {
+			fmt.Fprintln(stdout, rule.Name)
+		}
+	}
 	return 0
 }
 

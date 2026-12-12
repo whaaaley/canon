@@ -1,0 +1,11 @@
+version = 3
+ignore = []
+uses = []
+
+[keys]
+
+[[rule]]
+title = "Each AI provider has a nav"
+paths = ["src/providers/{provider:matches(ai$)}"]
+kind = "dir"
+exists = ["src/nav/${provider:pascal}Nav.tsx"]

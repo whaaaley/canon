@@ -1,0 +1,2 @@
+"Test every module file": src/card.ts needs src/card.test.ts
+"No extensionless files under src": src/stray is forbidden

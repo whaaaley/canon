@@ -1,0 +1,1 @@
+"Each Go package holds a file named for it": src/files needs src/files/files.go

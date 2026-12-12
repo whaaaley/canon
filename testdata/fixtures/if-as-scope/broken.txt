@@ -1,0 +1,4 @@
+src/a/main.ts
+src/b/schema.ts
+src/c/schema.ts
+src/c/schema.test.ts

@@ -1,0 +1,1 @@
+"Each AI provider has a nav": src/providers/open-ai needs src/nav/OpenAiNav.tsx

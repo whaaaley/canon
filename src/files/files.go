@@ -4,34 +4,21 @@ import (
 	"io/fs"
 	"path/filepath"
 	"regexp"
-	"strings"
+
+	"github.com/whaaaley/decide/src/engine/path"
 )
 
-// Compiles a glob into a pattern a slash-separated path matches, where * stays within one segment and ** crosses any number.
+// Compile compiles a glob into a pattern a slash-separated path matches, where * stays within one segment and ** crosses any number.
 func Compile(glob string) *regexp.Regexp {
-	var out strings.Builder
-	out.WriteString("(?s)^")
-	for i := 0; i < len(glob); i++ {
-		switch {
-		case strings.HasPrefix(glob[i:], "**/"):
-			out.WriteString("(?:.*/)?")
-			i += 2
-		case strings.HasPrefix(glob[i:], "**"):
-			out.WriteString(".*")
-			i++
-		case glob[i] == '*':
-			out.WriteString("[^/]*")
-		case glob[i] == '?':
-			out.WriteString("[^/]")
-		default:
-			out.WriteString(regexp.QuoteMeta(glob[i : i+1]))
-		}
-	}
-	out.WriteString("$")
-	return regexp.MustCompile(out.String())
+	return path.Compile(glob)
 }
 
-// Lists every file under root as a sorted slash-separated relative path, leaving out each one an ignore glob matches.
+// Governs reports whether any path is matched by a pattern without a leading ! and by none with one.
+func Governs(patterns, paths []string) bool {
+	return path.Governs(patterns, paths)
+}
+
+// List lists every file under root as a sorted slash-separated relative path, leaving out each one an ignore glob matches.
 func List(root string, ignore []string) ([]string, error) {
 	ignored := make([]*regexp.Regexp, 0, len(ignore))
 	for _, glob := range ignore {
@@ -49,13 +36,13 @@ func List(root string, ignore []string) ([]string, error) {
 		if err != nil {
 			return err
 		}
-		path := filepath.ToSlash(relative)
+		p := filepath.ToSlash(relative)
 		for _, glob := range ignored {
-			if glob.MatchString(path) {
+			if glob.MatchString(p) {
 				return nil
 			}
 		}
-		paths = append(paths, path)
+		paths = append(paths, p)
 		return nil
 	})
 	return paths, err

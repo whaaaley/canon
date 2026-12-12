@@ -1,0 +1,2 @@
+src/a.tsx
+src/a.test.ts

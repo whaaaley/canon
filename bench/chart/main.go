@@ -18,12 +18,12 @@ type spread struct {
 }
 
 type row struct {
-	Project   string `json:"project"`
-	Decisions int    `json:"decisions"`
-	Claims    int    `json:"claims"`
-	Files     int    `json:"files"`
-	Time      spread `json:"time"`
-	Memory    spread `json:"memory"`
+	Project string `json:"project"`
+	Rules   int    `json:"rules"`
+	Claims  int    `json:"claims"`
+	Files   int    `json:"files"`
+	Time    spread `json:"time"`
+	Memory  spread `json:"memory"`
 }
 
 type results struct {
@@ -46,7 +46,7 @@ const (
 // Mid-tone colors that read on both GitHub's light and dark backgrounds.
 var palette = map[string]string{"text": "#6e7781", "heading": "#8c959f", "bar": "#2f81f7"}
 
-// Reads lines of "<project> <seconds> <MiB> <decisions> <claims> <files>" from scripts/bench and writes results.json and results.svg, os.Args[1] naming the runs per project.
+// Reads lines of "<project> <seconds> <MiB> <rules> <claims> <files>" from scripts/bench and writes results.json and results.svg, os.Args[1] naming the runs per project.
 func main() {
 	runs, err := strconv.Atoi(os.Args[1])
 	if err != nil {
@@ -60,7 +60,7 @@ func main() {
 	for lines.Scan() {
 		fields := strings.Fields(lines.Text())
 		if len(fields) != 6 {
-			fail("chart: each line is <project> <seconds> <MiB> <decisions> <claims> <files>, not " + strconv.Quote(lines.Text()))
+			fail("chart: each line is <project> <seconds> <MiB> <rules> <claims> <files>, not " + strconv.Quote(lines.Text()))
 		}
 		seconds, timeErr := strconv.ParseFloat(fields[1], 64)
 		mib, memoryErr := strconv.ParseFloat(fields[2], 64)
@@ -85,7 +85,7 @@ func main() {
 	out := results{Go: runtime.Version(), Platform: runtime.GOOS, Arch: runtime.GOARCH, Runs: runs}
 	for _, name := range order {
 		size := sizes[name]
-		out.Rows = append(out.Rows, row{Project: name, Decisions: size[0], Claims: size[1], Files: size[2], Time: spreadOf(times[name]), Memory: spreadOf(memories[name])})
+		out.Rows = append(out.Rows, row{Project: name, Rules: size[0], Claims: size[1], Files: size[2], Time: spreadOf(times[name]), Memory: spreadOf(memories[name])})
 	}
 	data, err := json.MarshalIndent(out, "", "  ")
 	if err != nil {
@@ -124,14 +124,14 @@ func draw(out results) string {
 		largest := slices.Max(values)
 		for index, r := range out.Rows {
 			parts = append(parts, fmt.Sprintf(`<text x="0" y="%d" class="label">%s</text>`, y+barHeight-3, r.Project))
-			parts = append(parts, fmt.Sprintf(`<text x="0" y="%d" class="size">%d decisions, %d claims, %d files</text>`, y+barHeight+11, r.Decisions, r.Claims, r.Files))
+			parts = append(parts, fmt.Sprintf(`<text x="0" y="%d" class="size">%d rules, %d claims, %d files</text>`, y+barHeight+11, r.Rules, r.Claims, r.Files))
 			parts = append(parts, fmt.Sprintf(`<rect x="%d" y="%d" width="%.1f" height="%d" rx="3" class="bar"/>`, labelWidth, y, max(2, values[index]/largest*barWidth), barHeight))
 			parts = append(parts, fmt.Sprintf(`<text x="%d" y="%d" text-anchor="end" class="value">%.1f %s</text>`, width, y+barHeight-3, values[index], section.unit))
 			y += barHeight + 14 + groupGap
 		}
 	}
 
-	title := "decide check on real decision logs"
+	title := "decide check on real rules files"
 	subtitle := fmt.Sprintf("Median of %d runs, %s on %s %s", out.Runs, out.Go, out.Platform, out.Arch)
 	style := strings.Join([]string{
 		fmt.Sprintf(".label, .size, .value, .title, .heading { font: 13px ui-sans-serif, system-ui, sans-serif; fill: %s }", palette["text"]),

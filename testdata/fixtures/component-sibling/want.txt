@@ -1,0 +1,1 @@
+"Test every component": src/ui/button.tsx needs src/ui/button.test.ts

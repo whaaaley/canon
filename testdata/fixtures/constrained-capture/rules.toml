@@ -1,0 +1,11 @@
+version = 3
+ignore = []
+uses = []
+
+[keys]
+
+[[rule]]
+title = "AI providers have a stem file"
+paths = ["packages/{provider:matches(ai$)}"]
+kind = "dir"
+exists = ["packages/${provider}/src/${provider}-stem.ts"]

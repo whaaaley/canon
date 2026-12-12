@@ -1,0 +1,2 @@
+src/a/main.ts
+src/b/schema.ts

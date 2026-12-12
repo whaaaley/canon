@@ -1,0 +1,3 @@
+src/a/a.ts
+src/b/schema.ts
+src/b/schema.test.ts

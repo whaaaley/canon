@@ -1,24 +1,21 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Usage: scripts/bench <project>...
-# Builds bench/measure from the working tree, runs it BENCH_RUNS times on every project's decisions.toml with the
-# garbage collection percent and processors main.go sets, and has bench/chart write results.json and results.svg.
-if [ "$#" -lt 1 ]; then
-  echo "usage: scripts/bench <project>..." >&2
+# Usage: scripts/bench <alint> <archgate> <rules.d.ts> <project>...
+# Builds decide and bench/compare from the working tree, then has bench/compare time decide, alint and Archgate
+# BENCH_RUNS times on the same checks in a copy of every project and on an empty folder, writing results.json and results.svg.
+if [ "$#" -lt 4 ]; then
+  echo "usage: scripts/bench <alint> <archgate> <rules.d.ts> <project>..." >&2
   exit 2
 fi
 runs=${BENCH_RUNS:-15}
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
-go build -o "$work/measure" ./bench/measure
-gc=$(sed -n 's/^const gcPercent = \([0-9]*\)$/\1/p' main.go)
-procs=$(sed -n 's/^const procs = \([0-9]*\)$/\1/p' main.go)
-
-for project in "$@"; do
-  name=$(basename "$(cd "$project" && pwd)")
-  for _ in $(seq "$runs"); do
-    echo "$name $(GOMAXPROCS=$procs "$work/measure" "$project" "$gc")"
-  done
-done | go run ./bench/chart "$runs"
+go build -o "$work/decide" .
+go build -o "$work/compare" ./bench/compare
+alint=$(realpath "$1")
+archgate=$(realpath "$2")
+types=$(realpath "$3")
+shift 3
+"$work/compare" "$runs" "$work/decide" "$alint" "$archgate" "$types" "$@"

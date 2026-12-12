@@ -1,0 +1,10 @@
+version = 3
+ignore = []
+uses = []
+
+[keys]
+
+[[rule]]
+title = "Packages with matching entry file need a README"
+paths = ["packages/{pkg}/src/{pkg}.ts"]
+exists = ["packages/${pkg}/README.md"]
