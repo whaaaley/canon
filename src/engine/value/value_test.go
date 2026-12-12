@@ -82,7 +82,7 @@ func TestConflicting(t *testing.T) {
 		}
 	})
 
-	t.Run("reports one rule whose own bounds contradict", func(t *testing.T) {
+	t.Run("reports one rule whose own bounds clash", func(t *testing.T) {
 		entries := []Entry{
 			{Name: "r1", Values: []Rule{rule("k", ">=", int64(80)), rule("k", "<=", int64(50))}},
 		}
