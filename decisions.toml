@@ -33,7 +33,10 @@ The user moved review and build to Hydrogen, which scores level with Codex at lo
 [[rule]]
 title = "The working agent writes each test-driven step"
 paths = ["chapters/tdd.toml"]
-claims = [{ op = "matches", value = "gate = \"command_succeed\", run = \"scripts/check lint && scripts/check test && scripts/check decisions\"" }]
+claims = [
+  { op = "matches", value = "gate = \"command_succeed\", run = \"scripts/check lint && scripts/check test && scripts/check decisions\"" },
+  { op = "not contains", value = "agent_build" },
+]
 body = """
 The test-driven chapter runs its test-writing and implementation steps as command_succeed gates, so the working agent writes each step directly while the reviewer agent still reviews every step.
 """
@@ -73,11 +76,12 @@ A docs, test or code commit alone records a step nobody can use apart from the o
 
 [[rule]]
 title = "The rules file is TOML, with unique rule titles"
-paths = ["README.md"]
+paths = ["README.md", "src/check/check.go"]
 claims = [
   { op = "contains", value = "decisions.toml" },
   { op = "contains", value = "[[rule]]" },
   { op = "contains", value = "unique in the file" },
+  { op = "contains", value = "used by %d rules" },
   { op = "not contains", value = "decisions.md" },
 ]
 body = """
@@ -93,11 +97,13 @@ Shared rule sets pulled in through uses would collide on numeric ids, so rules a
 
 [[rule]]
 title = "Go with the standard library and one TOML parser"
-paths = ["scripts/check"]
+paths = ["scripts/check", "go.mod"]
 rules = [{ key = "code.language", op = "=", value = "go" }]
 claims = [
   { op = "contains", value = "gofmt -l ." },
   { op = "contains", value = "go vet ./..." },
+  { op = "contains", value = "github.com/BurntSushi/toml" },
+  { op = "not contains", value = "pelletier/go-toml" },
 ]
 body = """
 decide is written in Go, formatted by gofmt and checked by go vet, never Rust, using the standard library plus github.com/BurntSushi/toml as its one dependency.
@@ -118,8 +124,11 @@ Its speed and options buy nothing for the rules file.
 
 [[rule]]
 title = "Every setting decide reads lives in decisions.toml"
-paths = ["README.md"]
-claims = [{ op = "contains", value = "which hold all of decide's" }]
+paths = ["src/**", "!src/**/*_test.go"]
+claims = [
+  { op = "contains", value = "const FileName = \"decisions.toml\"" },
+  { op = "not contains", value = "tools.config.json" },
+]
 body = """
 Every setting decide reads lives in decisions.toml, beside the rules, never in a separate config file or a section of another tool's config.
 One file is the whole of what decide reads, so nothing about a project's rules hides elsewhere.
@@ -127,7 +136,7 @@ One file is the whole of what decide reads, so nothing about a project's rules h
 
 [[rule]]
 title = "decide needs no version control"
-paths = ["README.md"]
+paths = ["README.md", "src/**", "!src/**/*_test.go"]
 claims = [
   { op = "contains", value = "decide needs no version control" },
   { op = "contains", value = "ignore = [" },
@@ -168,6 +177,7 @@ Format version 3 uses [[rule]] tables for current rules edited in place.
 [[rule]]
 title = "decide is developed with saga"
 paths = ["README.md"]
+exists = ["sagas", "chapters"]
 claims = [{ op = "contains", value = "https://github.com/whaaaley/saga" }]
 body = """
 decide is developed with the saga harness, its sagas and chapters committed in sagas/ and chapters/, and README.md links saga where it describes those folders.
@@ -176,7 +186,7 @@ saga is named because the repository carries its files, where parity is not, sin
 
 [[rule]]
 title = "decide checks its own layout in decisions.toml"
-paths = ["README.md", "SKILL.md", "src/**"]
+paths = ["README.md", "SKILL.md", "src/**", "scripts/check", ".github/workflows/check.yaml"]
 claims = [
   { op = "contains", value = "`decisions.toml`: decide's own rules, its folder layout included." },
   { op = "contains", value = "exists = [" },
@@ -214,7 +224,7 @@ It ties decide to another tool and a second config file against the single-file 
 
 [[rule]]
 title = "One feature loop"
-paths = ["chapters/*.toml"]
+paths = ["chapters/feature.toml"]
 rules = [{ key = "chapter.loop", op = "=", value = "docs-decisions-tests-implementation-commit" }]
 claims = [{ op = "matches", value = "^saga = \"docs\"\\n\\n\\[\\[step\\]\\]\\nsaga = \"decisions\"\\n\\n\\[\\[step\\]\\]\\nsaga = \"tdd\"\\n\\n\\[\\[step\\]\\]\\nsaga = \"commit\"$" }]
 body = """
@@ -235,7 +245,7 @@ decide checks its own layout in decisions.toml, so chapters/konsistent.toml and 
 
 [[rule]]
 title = "One rules file with keys, ignore and uses"
-paths = ["README.md"]
+paths = ["README.md", "src/**", "!src/**/*_test.go"]
 claims = [
   { op = "contains", value = "[keys]" },
   { op = "contains", value = "uses = []" },
@@ -265,7 +275,8 @@ paths = ["README.md"]
 claims = [
   { op = "contains", value = "db.engine" },
   { op = "not contains", value = "ui.background" },
-  { op = "not contains", value = "\"blue\"" },
+  { op = "not contains", value = "No blue" },
+  { op = "not matches", value = "\\\\?\"blue\\\\?\"" },
 ]
 body = """
 Examples in the docs use settings a real project decides, such as the database engine or test coverage, rather than colors like red and blue.
@@ -308,9 +319,10 @@ Nobody ever checks when old formats stop being used.
 
 [[rule]]
 title = "The rules file is format version 3"
-paths = ["README.md"]
+paths = ["README.md", "src/rules/rules.go"]
 claims = [
   { op = "contains", value = "version = 3" },
+  { op = "contains", value = "const Version = 3" },
   { op = "contains", value = "decide refuses a file with any other version" },
   { op = "not matches", value = "(?i)version 1" },
 ]
@@ -353,18 +365,23 @@ decide is a command-line tool with no UI and commits only chapters it runs itsel
 
 [[rule]]
 title = "check tests claims against the files"
-paths = ["README.md"]
-claims = [{ op = "contains", value = "A rule's claims are tested against the regular files its `paths` match." }]
+paths = ["README.md", "src/check/check.go"]
+claims = [
+  { op = "contains", value = "A rule's claims are tested against the regular files its `paths` match." },
+  { op = "contains", value = "is held by no governed file" },
+  { op = "contains", value = "is held by %s" },
+]
 body = """
 decide check tests every rule's claims against the regular files its paths match: a required claim fails when no governed file holds it, and a forbidden claim fails naming each governed file that holds it.
 """
 
 [[rule]]
 title = "Claim clashes are decided by containment"
-paths = ["README.md"]
+paths = ["README.md", "src/engine/engine.go"]
 claims = [
   { op = "contains", value = "clash when every text the required claim accepts is one the forbidden claim bans" },
   { op = "contains", value = "Every clash line names the rules and an example: a text, a path or the values each rule allows." },
+  { op = "contains", value = "text.Clash(required, forbidden)" },
 ]
 body = """
 A required and a forbidden claim clash when every text the required claim accepts is one the forbidden claim bans, whatever their wording, decided on automata and only when every path the required rule governs is governed by the forbidden rule.
@@ -380,7 +397,7 @@ Version 3 reworded contradictions to clashes over rules.
 
 [[rule]]
 title = "Rules and claims replace the old claim fields"
-paths = ["README.md"]
+paths = ["README.md", "src/rules/rules.go"]
 claims = [
   { op = "contains", value = "`rules` is a list of Value checks, each `{ key, op, value }`" },
   { op = "contains", value = "| `not in` | non-empty list of one type | none of the listed values |" },
@@ -388,7 +405,7 @@ claims = [
   { op = "contains", value = "`claims` is a list of Text checks, each `{ op, value }`" },
   { op = "contains", value = "| `not matches` | regular expression | no governed file matches it |" },
   { op = "not contains", value = "`sets`: a table of setting keys" },
-  { op = "not contains", value = "`requires_text`: some governed file contains" },
+  { op = "not contains", value = "requires_text" },
 ]
 body = """
 A rule states settings as rules, each a TOML table of key, op and value with the operators =, !=, <, <=, >, >=, in and not in, and file contents as claims, each a table of op and value with contains, not contains, matches and not matches, so TOML parses both and decide needs no parser.
@@ -420,11 +437,13 @@ It needed override rules instead of splitting into separate rules.
 
 [[rule]]
 title = "check reads only regular files, within a size limit"
-paths = ["README.md"]
+paths = ["README.md", "src/cli/cli.go"]
 claims = [
   { op = "contains", value = "decide never follows a symlink" },
   { op = "contains", value = "larger than `fileLimit` in `src/cli/cli.go`" },
   { op = "contains", value = "written in Go's quoted form, as `\"a\\nb.go\"`, so each problem stays on one line" },
+  { op = "contains", value = "const fileLimit = 8 << 20" },
+  { op = "contains", value = "syscall.O_NOFOLLOW" },
 ]
 body = """
 decide check counts only regular files and never follows a symlink, so a link in the project cannot make it read a file outside the folder holding decisions.toml.
@@ -452,10 +471,11 @@ The user asked for a man-page Usage section in the manpage saga, merged into Nex
 
 [[rule]]
 title = "decide help prints the README's Usage page"
-paths = ["README.md"]
+paths = ["README.md", "src/cli/cli.go"]
 claims = [
   { op = "contains", value = "`decide help` prints this page, and `decide --help` prints the same." },
   { op = "matches", value = "^    help, --help$" },
+  { op = "contains", value = "args[0] == \"help\" || args[0] == \"--help\"" },
 ]
 body = """
 decide help and decide --help print the README's Usage page to stdout and exit 0, so a reader at a terminal and a reader of the README see the same page.
@@ -465,7 +485,7 @@ The user asked for this in the manpage saga, merged into Next release on 2026-12
 
 [[rule]]
 title = "Exit codes, hint and next"
-paths = ["README.md"]
+paths = ["README.md", "src/cli/cli.go"]
 claims = [
   { op = "matches", value = "^- `2`: decide refused to run" },
   { op = "matches", value = "^- `next:` " },
@@ -518,32 +538,6 @@ It needs a size tuned per machine.
 option = "Leave Go's default GC percent of 100"
 why = """
 It let the heap double past what is live.
-"""
-
-[[rule]]
-title = "Settle a claim pair by the required claim's shortest text before searching"
-paths = ["src/engine/text/text.go", "README.md"]
-claims = [
-  { op = "contains", value = "if found && !forbidden.Holds(shortest) {" },
-  { op = "contains", value = "is settled by that text when the forbidden claim does not hold it" },
-]
-body = """
-Clash checking first finds the shortest text the required claim accepts, the literal itself for a contains claim, and returns Escapes when the forbidden claim does not hold it, since that text satisfies one claim and avoids the other.
-The product search goes shortest-first over every rune class, so it ran to workLimit before reaching a 60-character literal on four of tooling/saga's pairs, which took 0.93 s of 1.34 s and printed four warnings for pairs that were compatible.
-Those four warnings went away, which the user approved on 2026-12-11 although the time stage asked for no changed verdict.
-Holds also skips a pattern's regexp on a text lacking the longest literal every match holds, folding case only for ASCII literals without k or s and never using one holding U+FFFD, which took decide on tooling/parity's rules from 25 to 11 ms.
-"""
-
-[[rule.rejected]]
-option = "Raise workLimit"
-why = """
-It costs time on every undecided pair.
-"""
-
-[[rule.rejected]]
-option = "Keep the four warnings byte-identical"
-why = """
-It kept saga's rules at 1.5 s for pairs with a one-line answer.
 """
 
 [[rule]]
@@ -607,7 +601,7 @@ It measured no gain.
 
 [[rule]]
 title = "decide has no seal"
-paths = ["README.md", "SKILL.md"]
+paths = ["README.md", "SKILL.md", "src/**", "!src/**/*_test.go"]
 claims = [
   { op = "not contains", value = "decide decide" },
   { op = "not contains", value = "decide lint" },
@@ -644,8 +638,10 @@ With no seal there is nothing for lint to skip, so decide check is the one comma
 
 [[rule]]
 title = "Claim pairs settle by literals, then the shortest text, then a bounded search"
-paths = ["README.md"]
+paths = ["src/engine/text/text.go", "README.md"]
 claims = [
+  { op = "contains", value = "if found && !forbidden.Holds(shortest) {" },
+  { op = "contains", value = "is settled by that text when the forbidden claim does not hold it" },
   { op = "contains", value = "they clash exactly when the forbidden text is part of the required text" },
   { op = "contains", value = "`workLimit` on the steps it takes" },
   { op = "contains", value = "Only a pair that test leaves open" },
@@ -654,12 +650,25 @@ body = """
 A contains claim and a not contains claim clash exactly when the forbidden text is a substring of the required one, so check decides such a pair by that test and runs no search.
 Any other pair is first settled by the required claim's shortest text: when the forbidden claim does not hold that text, the pair is compatible.
 Only a pair that test leaves open is searched in full, within stateLimit on the states visited and workLimit on the rune steps taken across them, and a pair past either is a warning.
+Holds also skips a pattern's regexp on a text lacking the longest literal every match holds, folding case only for ASCII literals without k or s and never using one holding U+FFFD, which took decide on tooling/parity's rules from 25 to 11 ms.
 """
 
 [[rule.rejected]]
 option = "Claim search is bounded by its work, and literal pairs need no search"
 why = """
 Searching every non-literal pair hit workLimit on long literals that one shortest-text check settles.
+"""
+
+[[rule.rejected]]
+option = "Raise workLimit"
+why = """
+It costs time on every undecided pair.
+"""
+
+[[rule.rejected]]
+option = "Keep the four warnings byte-identical"
+why = """
+It kept saga's rules at 1.5 s for pairs with a one-line answer.
 """
 
 [[rule.rejected]]
@@ -731,8 +740,9 @@ src/engine/ now exists, so the rule governs src/engine/** directly.
 title = "Every why and body is a multi-line string"
 paths = ["decisions.toml", "README.md"]
 claims = [
-  { op = "not matches", value = "(why|body) = \"[^\"]" },
+  { op = "not matches", value = "^(why|body) = \"([^\"]|\"($|[^\"]))" },
   { op = "matches", value = "^why = \"\"\"$" },
+  { op = "matches", value = "^body = \"\"\"$" },
 ]
 body = """
 Every why and every body, in decisions.toml and in the README's examples, is written as a multi-line string, one sentence per line, so a reason reads as prose and an edit to one sentence shows as one changed line.
@@ -818,6 +828,11 @@ claims = [
   { op = "contains", value = "| `if` | list of targets | the rule applies to a match only when every target exists |" },
   { op = "contains", value = "| `unless` | list of targets | the rule applies to a match only when no target exists |" },
   { op = "contains", value = "`${name:pascal}` for it in PascalCase" },
+  { op = "contains", value = "Forbidden bool" },
+  { op = "contains", value = "Exists    []string" },
+  { op = "contains", value = "Absent    []string" },
+  { op = "contains", value = "If        []string" },
+  { op = "contains", value = "Unless    []string" },
 ]
 body = """
 A rule states which paths exist beside each match with five fields, covering the konsistent features in use across our projects.

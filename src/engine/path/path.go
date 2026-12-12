@@ -298,11 +298,6 @@ func TargetLanguageWith(target string, markers map[string]string) (string, bool,
 			}
 			i += loc[1]
 		default:
-			if re, n, ok := globOperator(rest); ok {
-				lang.WriteString(re)
-				i += n
-				continue
-			}
 			lang.WriteString(regexp.QuoteMeta(rest[:1]))
 			i++
 		}

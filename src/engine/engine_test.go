@@ -351,7 +351,7 @@ func TestClashesPath(t *testing.T) {
 
 	t.Run("reports exists clashing with absent in the same ungated rule without kind", func(t *testing.T) {
 		rules := []Rule{
-			{Name: "r1", Paths: []string{"src/{name}.tsx"}, Exists: []string{"src/${name}.test.ts"}, Absent: []string{"src/*.test.ts"}},
+			{Name: "r1", Paths: []string{"src/{name}.tsx"}, Exists: []string{"src/${name}.test.ts"}, Absent: []string{"src/${name}.test.ts"}},
 		}
 
 		problems, _ := Clashes(rules, nil, nil)
@@ -361,9 +361,21 @@ func TestClashesPath(t *testing.T) {
 		}
 	})
 
+	t.Run("passes exists and absent in one rule when absent holds a literal glob character", func(t *testing.T) {
+		rules := []Rule{
+			{Name: "r1", Paths: []string{"src/{name}.tsx"}, Exists: []string{"src/${name}.test.ts"}, Absent: []string{"src/*.test.ts"}},
+		}
+
+		problems, _ := Clashes(rules, nil, nil)
+
+		if len(problems) != 0 {
+			t.Fatalf("problems = %v, want none", problems)
+		}
+	})
+
 	t.Run("skips exists vs absent when the rule has a kind", func(t *testing.T) {
 		rules := []Rule{
-			{Name: "r1", Paths: []string{"src/{name}"}, Kind: "dir", Exists: []string{"src/${name}/a.ts"}, Absent: []string{"src/*/a.ts"}},
+			{Name: "r1", Paths: []string{"src/{name}"}, Kind: "dir", Exists: []string{"src/${name}/a.ts"}, Absent: []string{"src/${name}/a.ts"}},
 		}
 
 		problems, _ := Clashes(rules, nil, nil)
@@ -399,7 +411,7 @@ func TestClashesPath(t *testing.T) {
 
 	t.Run("warns instead of comparing exists and absent in a rule with a ! pattern", func(t *testing.T) {
 		rules := []Rule{
-			{Name: "r1", Paths: []string{"src/{name}.tsx", "!src/keep.tsx"}, Exists: []string{"src/${name}.test.ts"}, Absent: []string{"src/*.test.ts"}},
+			{Name: "r1", Paths: []string{"src/{name}.tsx", "!src/keep.tsx"}, Exists: []string{"src/${name}.test.ts"}, Absent: []string{"src/${name}.test.ts"}},
 		}
 
 		problems, warnings := Clashes(rules, nil, nil)
@@ -411,7 +423,7 @@ func TestClashesPath(t *testing.T) {
 
 	t.Run("skips exists and absent in a gated rule", func(t *testing.T) {
 		rules := []Rule{
-			{Name: "r1", Paths: []string{"src/{name}.tsx"}, Gated: true, Exists: []string{"src/${name}.test.ts"}, Absent: []string{"src/*.test.ts"}},
+			{Name: "r1", Paths: []string{"src/{name}.tsx"}, Gated: true, Exists: []string{"src/${name}.test.ts"}, Absent: []string{"src/${name}.test.ts"}},
 		}
 
 		problems, _ := Clashes(rules, nil, nil)
@@ -424,7 +436,7 @@ func TestClashesPath(t *testing.T) {
 	t.Run("skips exists in one rule vs absent in another", func(t *testing.T) {
 		rules := []Rule{
 			{Name: "r1", Paths: []string{"src/{name}.tsx"}, Exists: []string{"src/${name}.test.ts"}},
-			{Name: "r2", Paths: []string{"src/{name}.tsx"}, Absent: []string{"src/*.test.ts"}},
+			{Name: "r2", Paths: []string{"src/{name}.tsx"}, Absent: []string{"src/${name}.test.ts"}},
 		}
 
 		problems, _ := Clashes(rules, nil, nil)

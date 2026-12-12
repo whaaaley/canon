@@ -622,4 +622,52 @@ func TestPathChecks(t *testing.T) {
 			t.Fatalf("warnProblems = %v, warnings = %v, want 1 problem and 1 warning", warnProblems, warnings)
 		}
 	})
+
+	t.Run("reports a tree-level file key clash on directories for kind dir rules", func(t *testing.T) {
+		file := rules.File{
+			Keys: map[string]rules.Key{"k": fileKey()},
+			Rules: []rules.Rule{
+				{Name: "r1", Paths: []string{"src/*", "!src/legacy"}, Kind: "dir", Values: []rules.ValueRule{rule("k", ">=", int64(80))}},
+				{Name: "r2", Paths: []string{"src/api"}, Kind: "dir", Values: []rules.ValueRule{rule("k", "<=", int64(50))}},
+			},
+		}
+
+		problems, _ := Run(file, []string{"src/api/a.go", "src/legacy/b.go"}, none)
+
+		if want := []string{"Conflict: r1 and r2 cannot both hold for k on src/api: r1 allows >= 80, r2 allows <= 50"}; !slices.Equal(problems, want) {
+			t.Fatalf("problems = %v, want %v", problems, want)
+		}
+	})
+
+	t.Run("passes a tree-level file key check on directories when ! removes the overlapping folder", func(t *testing.T) {
+		file := rules.File{
+			Keys: map[string]rules.Key{"k": fileKey()},
+			Rules: []rules.Rule{
+				{Name: "r1", Paths: []string{"src/*", "!src/legacy"}, Kind: "dir", Values: []rules.ValueRule{rule("k", ">=", int64(80))}},
+				{Name: "r2", Paths: []string{"src/legacy"}, Kind: "dir", Values: []rules.ValueRule{rule("k", "<=", int64(50))}},
+			},
+		}
+
+		problems, _ := Run(file, []string{"src/api/a.go", "src/legacy/b.go"}, none)
+
+		if len(problems) != 0 {
+			t.Fatalf("problems = %v, want none", problems)
+		}
+	})
+
+	t.Run("reports a gated file key clash on directories when the gate passes", func(t *testing.T) {
+		file := rules.File{
+			Keys: map[string]rules.Key{"k": fileKey()},
+			Rules: []rules.Rule{
+				{Name: "r1", Paths: []string{"src/{name}"}, Kind: "dir", If: []string{"src/${name}/schema.ts"}, Values: []rules.ValueRule{rule("k", ">=", int64(80))}},
+				{Name: "r2", Paths: []string{"src/{name}"}, Kind: "dir", Values: []rules.ValueRule{rule("k", "<=", int64(50))}},
+			},
+		}
+
+		problems, _ := Run(file, []string{"src/api/schema.ts"}, none)
+
+		if want := []string{"Conflict: r1 and r2 cannot both hold for k on src/api: r1 allows >= 80, r2 allows <= 50"}; !slices.Equal(problems, want) {
+			t.Fatalf("problems = %v, want %v", problems, want)
+		}
+	})
 }

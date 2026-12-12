@@ -298,4 +298,23 @@ func TestLanguages(t *testing.T) {
 			t.Fatalf("negated %v exact %v err %v", negated, exact, err)
 		}
 	})
+
+	t.Run("a target treats *, ? and ** as literal characters rather than globs", func(t *testing.T) {
+		for _, c := range []struct {
+			target, match, reject string
+		}{
+			{"src/*.test.ts", "src/*.test.ts", "src/a.test.ts"},
+			{"src/a?.ts", "src/a?.ts", "src/ab.ts"},
+			{"src/**/a.ts", "src/**/a.ts", "src/x/a.ts"},
+		} {
+			lang, exact, err := TargetLanguage(c.target)
+			if err != nil {
+				t.Fatalf("TargetLanguage(%q): %v", c.target, err)
+			}
+			re := language(t, lang)
+			if !exact || !re.MatchString(c.match) || re.MatchString(c.reject) {
+				t.Fatalf("target %q lang %q exact %v: match=%v reject=%v", c.target, lang, exact, re.MatchString(c.match), re.MatchString(c.reject))
+			}
+		}
+	})
 }

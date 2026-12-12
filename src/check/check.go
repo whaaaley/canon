@@ -131,9 +131,9 @@ func Run(file rules.File, paths []string, read func(string) (string, error)) ([]
 		}
 	}
 
-	conflicts, warnings := engine.Clashes(engineRules, engineKeys, paths)
+	conflicts, warnings := engine.Clashes(engineRules, engineKeys, tree.all)
 	problems = append(problems, conflicts...)
-	problems = append(problems, engine.TreeValueClashes(engineRules, engineKeys, paths)...)
+	problems = append(problems, engine.TreeValueClashes(engineRules, engineKeys, tree.all)...)
 	problems = append(problems, pathProblems...)
 	problems = append(problems, fileProblems(file.Rules, compiled, governedText, read)...)
 	return problems, warnings

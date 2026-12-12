@@ -222,7 +222,7 @@ A `contains` or `matches` claim fails when no governed file holds it, and a `not
 
 ```
 "Run decide check": contains "decide check" is held by no governed file
-"No blue": not contains "\"blue\"" is held by src/theme.go, src/view.go
+"No panic": not contains "panic(" is held by src/run.go, src/cli.go
 ```
 
 A required claim whose pattern no text can match, such as `matches "^a^"`, is reported on its own as `"No empty match": matches "^a^" can hold on no file`.
