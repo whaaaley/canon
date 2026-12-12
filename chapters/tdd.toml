@@ -13,7 +13,7 @@ check = { gate = "agent_review" }
 
 [[step]]
 goal = "Implement the behavior until format, lint, tests and the project's decision checks pass"
-# Why: the behavior is done only once every check holds, its own decision log included.
+# Why: the behavior is done only once every check holds, its own rules included.
 check = { gate = "command_succeed", run = "scripts/check lint && scripts/check test && scripts/check decisions" }
 
 [[step]]

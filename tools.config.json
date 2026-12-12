@@ -1,8 +1,8 @@
 {
   "saga": {
     "round_cap": 10,
-    "agent_review": { "run": "sh scripts/review --model gemini-4-hydrogen", "output": "text" },
-    "agent_build": { "run": "sh scripts/build --model gemini-4-hydrogen", "output": "text" },
+    "agent_review": { "run": "sh scripts/review --conversation 0fc8171f-295a-48a3-8275-1ac9af166691 --model gemini-4-hydrogen", "output": "text" },
+    "agent_build": { "run": "sh scripts/build --conversation 304d8f29-d2d9-403b-b6f9-6622d419edc7 --model gemini-4-hydrogen", "output": "text" },
     "issues": "sh scripts/issues",
     "features": {
       "auto_advance": true,

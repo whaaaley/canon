@@ -1,2 +1,2 @@
 #!/bin/sh
-exec agy -p "$(cat)" --project canon-build --continue "$@"
+exec agy -p "$(cat)" "$@"
