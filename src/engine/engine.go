@@ -68,11 +68,7 @@ func pathClashes(rules []Rule) ([]string, []string) {
 				verdict, witness := text.SubsetWitness(reqLang, forbLang)
 				switch verdict {
 				case text.Clashes:
-					head := fmt.Sprintf("%s and %s cannot both hold", a.Name, b.Name)
-					if a.Name == b.Name {
-						head = a.Name + " cannot hold"
-					}
-					problems = append(problems, fmt.Sprintf("Conflict: %s: %s needs %s, which %s forbids", head, a.Name, ShownPath(witness), b.Name))
+					problems = append(problems, fmt.Sprintf("Conflict: %s: %s needs %s, which %s forbids", clashHead(a.Name, b.Name), a.Name, ShownPath(witness), b.Name))
 				case text.Undecided:
 					warnings = append(warnings, fmt.Sprintf("warning: %s and %s were not decided within the search limit", a.Name, b.Name))
 				}
@@ -180,11 +176,7 @@ func textClashes(rules []Rule) ([]string, []string) {
 					verdict, witness := text.Clash(required, forbidden)
 					switch verdict {
 					case text.Clashes:
-						head := fmt.Sprintf("%s and %s cannot both hold", a.Name, b.Name)
-						if a.Name == b.Name {
-							head = a.Name + " cannot hold"
-						}
-						problems = append(problems, fmt.Sprintf("Conflict: %s on %s: %s %s %q requires %q, which %s %s %q forbids", head, ShownPaths(target), a.Name, required.Op, required.Value, witness, b.Name, forbidden.Op, forbidden.Value))
+						problems = append(problems, fmt.Sprintf("Conflict: %s on %s: %s %s %q requires %q, which %s %s %q forbids", clashHead(a.Name, b.Name), ShownPaths(target), a.Name, required.Op, required.Value, witness, b.Name, forbidden.Op, forbidden.Value))
 					case text.Undecided:
 						warnings = append(warnings, fmt.Sprintf("warning: %s and %s were not decided within the search limit", a.Name, b.Name))
 					}
@@ -195,27 +187,41 @@ func textClashes(rules []Rule) ([]string, []string) {
 	return problems, warnings
 }
 
+func clashHead(a, b string) string {
+	if a == b {
+		return a + " cannot hold"
+	}
+	return fmt.Sprintf("%s and %s cannot both hold", a, b)
+}
+
+func keyParticipants(rules []Rule, name string, key value.Key, includeGated bool) ([]Rule, []value.Entry, bool) {
+	var participants []Rule
+	var entries []value.Entry
+	hasActiveGated := false
+	for _, r := range rules {
+		if r.Gated && (!includeGated || len(r.Governed) == 0) {
+			continue
+		}
+		var own []value.Rule
+		for _, v := range r.Values {
+			if v.Key == name && len(value.Unlisted(v, key)) == 0 {
+				own = append(own, v)
+			}
+		}
+		if len(own) > 0 {
+			hasActiveGated = hasActiveGated || r.Gated
+			participants = append(participants, r)
+			entries = append(entries, value.Entry{Name: r.Name, Values: own})
+		}
+	}
+	return participants, entries, hasActiveGated
+}
+
 func valueClashes(rules []Rule, keys map[string]value.Key, paths []string) []string {
 	var problems []string
 	for _, name := range slices.Sorted(maps.Keys(keys)) {
 		key := keys[name]
-		var participants []Rule
-		var entries []value.Entry
-		for _, r := range rules {
-			if r.Gated {
-				continue
-			}
-			var own []value.Rule
-			for _, v := range r.Values {
-				if v.Key == name && len(value.Unlisted(v, key)) == 0 {
-					own = append(own, v)
-				}
-			}
-			if len(own) > 0 {
-				participants = append(participants, r)
-				entries = append(entries, value.Entry{Name: r.Name, Values: own})
-			}
-		}
+		participants, entries, _ := keyParticipants(rules, name, key, false)
 		if len(entries) == 0 {
 			continue
 		}
@@ -290,27 +296,7 @@ func TreeValueClashes(rules []Rule, keys map[string]value.Key, paths []string) [
 	var problems []string
 	for _, name := range slices.Sorted(maps.Keys(keys)) {
 		key := keys[name]
-		var participants []Rule
-		var entries []value.Entry
-		hasActiveGated := false
-		for _, r := range rules {
-			if r.Gated && len(r.Governed) == 0 {
-				continue
-			}
-			var own []value.Rule
-			for _, v := range r.Values {
-				if v.Key == name && len(value.Unlisted(v, key)) == 0 {
-					own = append(own, v)
-				}
-			}
-			if len(own) > 0 {
-				if r.Gated {
-					hasActiveGated = true
-				}
-				participants = append(participants, r)
-				entries = append(entries, value.Entry{Name: r.Name, Values: own})
-			}
-		}
+		participants, entries, hasActiveGated := keyParticipants(rules, name, key, true)
 		if !hasActiveGated {
 			continue
 		}
@@ -330,12 +316,7 @@ func TreeValueClashes(rules []Rule, keys map[string]value.Key, paths []string) [
 }
 
 func anyGated(participants []Rule, ids []string) bool {
-	for _, r := range participants {
-		if r.Gated && slices.Contains(ids, r.Name) {
-			return true
-		}
-	}
-	return false
+	return slices.ContainsFunc(participants, func(r Rule) bool { return r.Gated && slices.Contains(ids, r.Name) })
 }
 
 func innermostRule(rules []Rule) (Rule, bool) {

@@ -7,15 +7,21 @@ uses = []
 "code.language" = { scope = "project" }
 
 [[rule]]
-title = "Hydrogen reviews and builds, each in its own session"
+title = "Neon High reviews and Hydrogen builds, each in its own session"
 paths = ["tools.config.json"]
 claims = [
-  { op = "matches", value = "\"agent_review\":.*sh scripts/review.*--model gemini-4-hydrogen" },
+  { op = "matches", value = "\"agent_review\":.*sh scripts/review.*--model gemini-4-neon-high" },
   { op = "matches", value = "\"agent_build\":.*sh scripts/build.*--model gemini-4-hydrogen" },
 ]
 body = """
-Gemini 4 Hydrogen, run directly through agy by scripts/review and scripts/build, is both the reviewer and the builder, the user's choice on 2026-12-12.
+Gemini 4 Neon High reviews through scripts/review and Gemini 4 Hydrogen builds through scripts/build, both run directly through agy, the user's choice on 2026-12-12.
 The builder and the reviewer each keep their own separate session, so the reviewer never reads the builder's reasoning.
+"""
+
+[[rule.rejected]]
+option = "Hydrogen as the reviewer"
+why = """
+The user moved review to Gemini 4 Neon High on 2026-12-12 for stronger review findings.
 """
 
 [[rule.rejected]]

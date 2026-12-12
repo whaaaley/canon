@@ -3,7 +3,6 @@ package text
 import (
 	"regexp/syntax"
 	"slices"
-	"strings"
 	"unicode"
 )
 
@@ -202,13 +201,9 @@ func (m *machine) accepts(set int, prev rune) bool {
 	if *known > 0 {
 		return *known == 2
 	}
-	accepted := false
-	for _, pc := range m.resolve(m.sets[set], prev, -1) {
-		if m.prog.Inst[pc].Op == syntax.InstMatch {
-			accepted = true
-			break
-		}
-	}
+	accepted := slices.ContainsFunc(m.resolve(m.sets[set], prev, -1), func(pc uint32) bool {
+		return m.prog.Inst[pc].Op == syntax.InstMatch
+	})
 	*known = 1
 	if accepted {
 		*known = 2
@@ -347,9 +342,5 @@ func path(nodes []node, i int) string {
 		runes = append(runes, nodes[i].r)
 	}
 	slices.Reverse(runes)
-	var text strings.Builder
-	for _, r := range runes {
-		text.WriteRune(r)
-	}
-	return text.String()
+	return string(runes)
 }

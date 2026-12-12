@@ -1,2 +1,8 @@
 #!/bin/sh
-exec agy -p "$(cat)" "$@"
+# Prints each tool call as it starts, so the saga window shows the review live, then the reply, whose last line saga
+# reads as the verdict.
+agy -p "$(cat)" --output-format stream-json "$@" | jq --unbuffered -r '
+  if .event == "step_update" and .step_update.state == "ACTIVE" and .step_update.step_type == "tool"
+  then "tool: \(.step_update.tool_name) \(.step_update.tool_info.parameters | tostring | .[0:200])"
+  elif .event == "result" then .result.response
+  else empty end'

@@ -208,11 +208,11 @@ func openRangeHolds(rules []Rule) bool {
 		}
 		switch rule.Op {
 		case ">", ">=":
-			if order := bound.Cmp(orZero(low)); low == nil || order > 0 || (order == 0 && rule.Op == ">") {
+			if low == nil || bound.Cmp(low) > 0 || (bound.Cmp(low) == 0 && rule.Op == ">") {
 				low, lowOpen = bound, rule.Op == ">"
 			}
 		case "<", "<=":
-			if order := bound.Cmp(orZero(high)); high == nil || order < 0 || (order == 0 && rule.Op == "<") {
+			if high == nil || bound.Cmp(high) < 0 || (bound.Cmp(high) == 0 && rule.Op == "<") {
 				high, highOpen = bound, rule.Op == "<"
 			}
 		}
@@ -228,13 +228,6 @@ func openRangeHolds(rules []Rule) bool {
 		return false
 	}
 	return holdsAll(low, rules)
-}
-
-func orZero(val *big.Float) *big.Float {
-	if val == nil {
-		return new(big.Float)
-	}
-	return val
 }
 
 func listed(rule Rule) []any {

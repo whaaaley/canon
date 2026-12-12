@@ -2,6 +2,7 @@ package check
 
 import (
 	"fmt"
+	"maps"
 	gopath "path"
 	"slices"
 	"strconv"
@@ -66,26 +67,8 @@ func Run(file rules.File, paths []string, read func(string) (string, error)) ([]
 			if r.Forbidden {
 				pathProblems = append(pathProblems, fmt.Sprintf("%s: %s is forbidden", name, engine.ShownPath(p)))
 			}
-			for _, target := range r.Exists {
-				want, err := path.Expand(target, captures)
-				if err != nil {
-					pathProblems = append(pathProblems, fmt.Sprintf("%s: %v", name, err))
-					continue
-				}
-				if !tree.exists(want) {
-					pathProblems = append(pathProblems, fmt.Sprintf("%s: %s needs %s", name, engine.ShownPath(p), engine.ShownPath(want)))
-				}
-			}
-			for _, target := range r.Absent {
-				unwanted, err := path.Expand(target, captures)
-				if err != nil {
-					pathProblems = append(pathProblems, fmt.Sprintf("%s: %v", name, err))
-					continue
-				}
-				if tree.exists(unwanted) {
-					pathProblems = append(pathProblems, fmt.Sprintf("%s: %s needs %s absent", name, engine.ShownPath(p), engine.ShownPath(unwanted)))
-				}
-			}
+			pathProblems = append(pathProblems, checkTargets(name, p, captures, r.Exists, true, tree)...)
+			pathProblems = append(pathProblems, checkTargets(name, p, captures, r.Absent, false, tree)...)
 			if tree.files[p] && r.Kind != "dir" {
 				governedText[i] = append(governedText[i], p)
 				governedValue[i] = append(governedValue[i], p)
@@ -157,22 +140,31 @@ func buildTree(paths []string) fileTree {
 			t.dirs[d] = true
 		}
 	}
-	both := map[string]bool{}
-	for p := range t.files {
-		t.fileAll = append(t.fileAll, p)
-		both[p] = true
-	}
-	for d := range t.dirs {
-		t.dirAll = append(t.dirAll, d)
-		both[d] = true
-	}
-	for p := range both {
-		t.all = append(t.all, p)
-	}
-	slices.Sort(t.fileAll)
-	slices.Sort(t.dirAll)
+	t.fileAll = slices.Sorted(maps.Keys(t.files))
+	t.dirAll = slices.Sorted(maps.Keys(t.dirs))
+	t.all = slices.Concat(t.fileAll, t.dirAll)
 	slices.Sort(t.all)
+	t.all = slices.Compact(t.all)
 	return t
+}
+
+func checkTargets(name, p string, captures map[string]string, targets []string, wantExists bool, tree fileTree) []string {
+	var problems []string
+	for _, target := range targets {
+		resolved, err := path.Expand(target, captures)
+		if err != nil {
+			problems = append(problems, fmt.Sprintf("%s: %v", name, err))
+			continue
+		}
+		if tree.exists(resolved) != wantExists {
+			suffix := ""
+			if !wantExists {
+				suffix = " absent"
+			}
+			problems = append(problems, fmt.Sprintf("%s: %s needs %s%s", name, engine.ShownPath(p), engine.ShownPath(resolved), suffix))
+		}
+	}
+	return problems
 }
 
 func (t fileTree) entries(kind string) []string {
@@ -189,20 +181,18 @@ func (t fileTree) exists(p string) bool {
 	return t.files[p] || t.dirs[p]
 }
 
-func (t fileTree) gatePasses(r rules.Rule, captures map[string]string) bool {
-	for _, target := range r.If {
-		want, err := path.Expand(target, captures)
-		if err != nil || !t.exists(want) {
-			return false
-		}
-	}
-	for _, target := range r.Unless {
-		unwanted, err := path.Expand(target, captures)
-		if err != nil || t.exists(unwanted) {
+func (t fileTree) targetsMatch(targets []string, captures map[string]string, wantExists bool) bool {
+	for _, target := range targets {
+		resolved, err := path.Expand(target, captures)
+		if err != nil || t.exists(resolved) != wantExists {
 			return false
 		}
 	}
 	return true
+}
+
+func (t fileTree) gatePasses(r rules.Rule, captures map[string]string) bool {
+	return t.targetsMatch(r.If, captures, true) && t.targetsMatch(r.Unless, captures, false)
 }
 
 func compilePatterns(patterns []string) (positive, negative []*path.Template) {

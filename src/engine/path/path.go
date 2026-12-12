@@ -24,11 +24,11 @@ type Template struct {
 	exact       bool
 }
 
-var identStart = func(b byte) bool {
+func identStart(b byte) bool {
 	return ('a' <= b && b <= 'z') || ('A' <= b && b <= 'Z')
 }
 
-var identChar = func(b byte) bool {
+func identChar(b byte) bool {
 	return identStart(b) || ('0' <= b && b <= '9') || b == '_'
 }
 
@@ -349,29 +349,14 @@ func Governs(patterns, paths []string) bool {
 		}
 		kept = append(kept, tmpl)
 	}
-	matches := func(templates []*Template, p string) bool {
-		for _, tmpl := range templates {
-			if _, ok := tmpl.Match(p); ok {
-				return true
-			}
-		}
-		return false
-	}
-	for _, p := range paths {
-		if matches(kept, p) && !matches(removed, p) {
-			return true
-		}
-	}
-	return false
+	return slices.ContainsFunc(paths, func(p string) bool {
+		hit := func(t *Template) bool { _, ok := t.Match(p); return ok }
+		return slices.ContainsFunc(kept, hit) && !slices.ContainsFunc(removed, hit)
+	})
 }
 
 func HasNegation(patterns []string) bool {
-	for _, p := range patterns {
-		if strings.HasPrefix(p, "!") {
-			return true
-		}
-	}
-	return false
+	return slices.ContainsFunc(patterns, func(p string) bool { return strings.HasPrefix(p, "!") })
 }
 
 func Contains(a, b []string) bool {

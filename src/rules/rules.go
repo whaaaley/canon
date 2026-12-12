@@ -125,11 +125,10 @@ func Load(dir string) (File, []string, error) {
 			count[r.Name]++
 		}
 	}
-	reported := map[string]bool{}
 	for _, r := range file.Rules {
-		if r.Title != "" && count[r.Name] > 1 && !reported[r.Name] {
-			reported[r.Name] = true
+		if r.Title != "" && count[r.Name] > 1 {
 			problems = append(problems, fmt.Sprintf("%s: used by %d rules", r.Name, count[r.Name]))
+			count[r.Name] = 0
 		}
 	}
 	return file, problems, nil
@@ -210,12 +209,20 @@ func readRule(index int, table map[string]any, problems *[]string) Rule {
 		report("title must not be empty")
 	}
 	text("body")
-	if value, present := table["paths"]; present {
-		paths, ok := stringList(value)
-		if !ok {
-			report("paths must be an array of strings")
+	readStrings := func(key string) ([]string, bool) {
+		value, present := table[key]
+		if !present {
+			return nil, false
 		}
-		if ok && len(paths) == 0 {
+		list, ok := stringList(value)
+		if !ok {
+			report(key + " must be an array of strings")
+			return nil, false
+		}
+		return list, true
+	}
+	if paths, ok := readStrings("paths"); ok {
+		if len(paths) == 0 {
 			report("paths must list at least one pattern")
 		}
 		rule.Paths = paths
@@ -230,21 +237,10 @@ func readRule(index int, table map[string]any, problems *[]string) Rule {
 		}
 		rule.Forbidden = b
 	}
-	readStrings := func(key string) []string {
-		value, present := table[key]
-		if !present {
-			return nil
-		}
-		list, ok := stringList(value)
-		if !ok {
-			report(key + " must be an array of strings")
-		}
-		return list
-	}
-	rule.Exists = readStrings("exists")
-	rule.Absent = readStrings("absent")
-	rule.If = readStrings("if")
-	rule.Unless = readStrings("unless")
+	rule.Exists, _ = readStrings("exists")
+	rule.Absent, _ = readStrings("absent")
+	rule.If, _ = readStrings("if")
+	rule.Unless, _ = readStrings("unless")
 	validatePathsAndTargets(rule, report)
 	rule.Values = readValues(tables(table, "rules", report), report)
 	rule.Claims = readClaims(tables(table, "claims", report), report)
@@ -289,14 +285,9 @@ func validatePathsAndTargets(rule Rule, report func(string)) {
 				continue
 			}
 			for _, ref := range refs {
-				boundAll := len(positive) > 0
-				for _, tmpl := range positive {
-					if !slices.Contains(tmpl.Captures(), ref) {
-						boundAll = false
-						break
-					}
-				}
-				if !boundAll {
+				if len(positive) == 0 || slices.ContainsFunc(positive, func(tmpl *path.Template) bool {
+					return !slices.Contains(tmpl.Captures(), ref)
+				}) {
 					report(fmt.Sprintf("%s target %q names capture %q not bound by paths", group.name, target, ref))
 				}
 			}
