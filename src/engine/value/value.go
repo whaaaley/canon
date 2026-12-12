@@ -8,26 +8,22 @@ import (
 	"strings"
 )
 
-// Key names a setting's scope and optional allowed values.
 type Key struct {
 	Scope  string
 	Values []any
 }
 
-// Rule states what value a setting may take.
 type Rule struct {
 	Key   string
 	Op    string
 	Value any
 }
 
-// Entry groups one rule's value rules by quoted rule title.
 type Entry struct {
 	Name   string
 	Values []Rule
 }
 
-// KindOf names a value's kind, text, number or bool, or returns empty for anything else.
 func KindOf(value any) string {
 	switch value.(type) {
 	case string:
@@ -40,7 +36,6 @@ func KindOf(value any) string {
 	return ""
 }
 
-// Unlisted returns the values a rule names that the key's values leave out.
 func Unlisted(rule Rule, key Key) []any {
 	if len(key.Values) == 0 {
 		return nil
@@ -54,7 +49,6 @@ func Unlisted(rule Rule, key Key) []any {
 	return out
 }
 
-// MixedType reports a problem message when entries mix value kinds on one key, or empty.
 func MixedType(keyName string, entries []Entry) string {
 	kinds := map[string]bool{}
 	for _, entry := range entries {
@@ -78,7 +72,6 @@ func MixedType(keyName string, entries []Entry) string {
 	return keyName + ": rules mix " + strings.Join(named, " and ") + " values"
 }
 
-// Conflicting returns a smallest set of rule names whose rules allow no value, or nil.
 func Conflicting(entries []Entry, allowed []any) []string {
 	if satisfiable(entries, allowed) {
 		return nil
@@ -99,7 +92,6 @@ func Conflicting(entries []Entry, allowed []any) []string {
 	return names
 }
 
-// Allows formats the conflicting rules as "<name> allows <expr>, ...".
 func Allows(entries []Entry, names []string) string {
 	byName := map[string][]Rule{}
 	for _, entry := range entries {
@@ -117,7 +109,6 @@ func Allows(entries []Entry, names []string) string {
 	return strings.Join(parts, ", ")
 }
 
-// CannotHold formats the conflicting rule names into the clash prefix.
 func CannotHold(names []string) string {
 	if len(names) == 1 {
 		return names[0] + " cannot hold"
@@ -207,7 +198,6 @@ func holds(val any, rule Rule) bool {
 	return order >= 0
 }
 
-// Reports whether some value satisfies rules that fix no finite set: only exclusions and bounds over the reals.
 func openRangeHolds(rules []Rule) bool {
 	var low, high *big.Float
 	lowOpen, highOpen := false, false
@@ -271,7 +261,6 @@ func compare(a, b any) (int, bool) {
 	return x.Cmp(y), true
 }
 
-// Holds an integer, a float, or a bound already exact, with no rounding.
 func exact(val any) (*big.Float, bool) {
 	switch number := val.(type) {
 	case int64:

@@ -15,7 +15,6 @@ const (
 	captureValue = `[a-zA-Z0-9_-]+`
 )
 
-// Template is a parsed path pattern that can match paths and bind captures.
 type Template struct {
 	Source      string
 	re          *regexp.Regexp
@@ -33,7 +32,6 @@ var identChar = func(b byte) bool {
 	return identStart(b) || ('0' <= b && b <= '9') || b == '_'
 }
 
-// parses `{name}` or `{name:matches(re)}` starting at s[0] == '{'. Returns name, constraint, total consumed length, and error.
 func parseCapture(s string) (name, constraint string, consumed int, ok bool, err error) {
 	if len(s) < 3 || s[0] != '{' || !identStart(s[1]) {
 		return "", "", 0, false, nil
@@ -76,7 +74,6 @@ func parseCapture(s string) (name, constraint string, consumed int, ok bool, err
 	return name, s[start:i], i + 2, true, nil
 }
 
-// globOperator returns the regular expression for the glob operator opening rest and its length, or ok false when rest opens with none.
 func globOperator(rest string) (re string, n int, ok bool) {
 	switch {
 	case strings.HasPrefix(rest, "**/"):
@@ -93,7 +90,6 @@ func globOperator(rest string) (re string, n int, ok bool) {
 	return "", 0, false
 }
 
-// Parse parses a scope pattern holding *, ?, **, {name}, or {name:matches(re)}.
 func Parse(source string) (*Template, error) {
 	t := &Template{Source: source, constraints: map[string]*regexp.Regexp{}, exact: true}
 	var match, lang strings.Builder
@@ -152,7 +148,6 @@ func Parse(source string) (*Template, error) {
 	return t, nil
 }
 
-// Match matches a path against the template and returns any bound captures.
 func (t *Template) Match(p string) (map[string]string, bool) {
 	m := t.re.FindStringSubmatch(p)
 	if m == nil {
@@ -172,7 +167,6 @@ func (t *Template) Match(p string) (map[string]string, bool) {
 	return captures, true
 }
 
-// Captures returns the unique capture names bound by the template.
 func (t *Template) Captures() []string {
 	var out []string
 	for _, g := range t.groups {
@@ -183,16 +177,15 @@ func (t *Template) Captures() []string {
 	return out
 }
 
-// Exact reports whether the template's language matches its real paths exactly.
 func (t *Template) Exact() bool {
 	return t.exact
 }
 
-// Language returns the regular expression of every path the template can match.
 func (t *Template) Language() string {
 	return t.language
 }
 
+// Matches ${name} and ${name:modifier} capture references in path targets.
 var refPattern = regexp.MustCompile(`\$\{([a-zA-Z][a-zA-Z0-9_]*)(?::([a-zA-Z]+))?\}`)
 
 func toPascalCase(s string) string {
@@ -213,7 +206,6 @@ func toPascalCase(s string) string {
 	return out.String()
 }
 
-// TargetCaptures validates target references and returns the unique capture names it references.
 func TargetCaptures(target string) ([]string, error) {
 	var out []string
 	last := 0
@@ -239,7 +231,6 @@ func TargetCaptures(target string) ([]string, error) {
 	return out, nil
 }
 
-// Expand replaces ${name} and ${name:pascal} references in target with bound capture values.
 func Expand(target string, captures map[string]string) (string, error) {
 	if _, err := TargetCaptures(target); err != nil {
 		return "", err
@@ -264,12 +255,10 @@ func Expand(target string, captures map[string]string) (string, error) {
 	return out, nil
 }
 
-// TargetLanguage returns the regular expression of every path target can name, and whether it is exact.
 func TargetLanguage(target string) (string, bool, error) {
 	return TargetLanguageWith(target, nil)
 }
 
-// TargetLanguageWith builds a target regular expression, replacing plain captures present in markers with their marker regex.
 func TargetLanguageWith(target string, markers map[string]string) (string, bool, error) {
 	if _, err := TargetCaptures(target); err != nil {
 		return "", false, err
@@ -305,7 +294,6 @@ func TargetLanguageWith(target string, markers map[string]string) (string, bool,
 	return lang.String(), exact, nil
 }
 
-// ScopeLanguage returns the union regular expression for a rule's positive patterns, whether any ! negation exists, and whether it is exact.
 func ScopeLanguage(patterns []string) (lang string, hasNegation bool, exact bool, err error) {
 	var alts []string
 	exact = true
@@ -328,7 +316,6 @@ func ScopeLanguage(patterns []string) (lang string, hasNegation bool, exact bool
 	return strings.Join(alts, "|"), hasNegation, exact, nil
 }
 
-// Compile compiles a glob into a pattern a slash-separated path matches, where * stays within one segment and ** crosses any number.
 func Compile(glob string) *regexp.Regexp {
 	if tmpl, err := Parse(glob); err == nil {
 		return tmpl.re
@@ -348,7 +335,6 @@ func Compile(glob string) *regexp.Regexp {
 	return regexp.MustCompile(out.String())
 }
 
-// Governs reports whether any path is matched by a pattern without a leading ! and by none with one.
 func Governs(patterns, paths []string) bool {
 	var kept, removed []*Template
 	for _, pattern := range patterns {
@@ -379,7 +365,6 @@ func Governs(patterns, paths []string) bool {
 	return false
 }
 
-// HasNegation reports whether any pattern starts with !.
 func HasNegation(patterns []string) bool {
 	for _, p := range patterns {
 		if strings.HasPrefix(p, "!") {
@@ -389,7 +374,6 @@ func HasNegation(patterns []string) bool {
 	return false
 }
 
-// Contains reports whether every path matched by a is also matched by b, returning false when either holds a ! negation.
 func Contains(a, b []string) bool {
 	if len(a) == 0 || len(b) == 0 || HasNegation(a) || HasNegation(b) {
 		return false

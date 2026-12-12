@@ -2,6 +2,7 @@ package engine
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 	"strconv"
 	"strings"
@@ -13,7 +14,6 @@ import (
 	"github.com/whaaaley/decide/src/engine/value"
 )
 
-// Rule holds the engine inputs for one rule.
 type Rule struct {
 	Name      string
 	Paths     []string
@@ -27,7 +27,6 @@ type Rule struct {
 	Governed  []string
 }
 
-// Clashes finds clashes across rules within and across categories without requiring governed files on disk.
 func Clashes(rules []Rule, keys map[string]value.Key, paths []string) (problems, warnings []string) {
 	problems = append(problems, emptyClaimProblems(rules)...)
 	textProblems, textWarnings := textClashes(rules)
@@ -198,7 +197,7 @@ func textClashes(rules []Rule) ([]string, []string) {
 
 func valueClashes(rules []Rule, keys map[string]value.Key, paths []string) []string {
 	var problems []string
-	for _, name := range sortedNames(keys) {
+	for _, name := range slices.Sorted(maps.Keys(keys)) {
 		key := keys[name]
 		var participants []Rule
 		var entries []value.Entry
@@ -287,10 +286,9 @@ func fileTreeClashes(name string, key value.Key, participants []Rule, entries []
 	return problems
 }
 
-// TreeValueClashes reports value clashes on the real tree that involve at least one gated rule whose gate passed.
 func TreeValueClashes(rules []Rule, keys map[string]value.Key, paths []string) []string {
 	var problems []string
-	for _, name := range sortedNames(keys) {
+	for _, name := range slices.Sorted(maps.Keys(keys)) {
 		key := keys[name]
 		var participants []Rule
 		var entries []value.Entry
@@ -375,15 +373,6 @@ func rulesByName(rules []Rule, names []string) []Rule {
 	return out
 }
 
-func sortedNames(keys map[string]value.Key) []string {
-	names := make([]string, 0, len(keys))
-	for name := range keys {
-		names = append(names, name)
-	}
-	slices.Sort(names)
-	return names
-}
-
 // ShownPath writes a path holding invalid UTF-8 or any non-printable rune in Go's quoted form, so a file name cannot break a problem onto a second line.
 func ShownPath(p string) string {
 	if !utf8.ValidString(p) || strings.IndexFunc(p, func(r rune) bool { return !unicode.IsPrint(r) }) >= 0 {
@@ -392,7 +381,6 @@ func ShownPath(p string) string {
 	return p
 }
 
-// ShownPaths joins ShownPath for each path with ", ".
 func ShownPaths(paths []string) string {
 	shown := make([]string, len(paths))
 	for i, p := range paths {

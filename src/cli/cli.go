@@ -9,16 +9,15 @@ import (
 	"syscall"
 
 	"github.com/whaaaley/decide/src/check"
+	"github.com/whaaaley/decide/src/engine/path"
 	"github.com/whaaaley/decide/src/files"
 	"github.com/whaaaley/decide/src/rules"
 )
 
-// The most bytes decide check reads from one governed file before it reports the file instead.
 const fileLimit = 8 << 20
 
 const usage = "usage: decide check | decide show <path>... | decide help"
 
-// Runs one decide command in dir, writing its output to stdout, and returns the exit code.
 func Run(args []string, dir string, stdout io.Writer) int {
 	if len(args) == 1 && (args[0] == "help" || args[0] == "--help") {
 		fmt.Fprint(stdout, page)
@@ -30,7 +29,7 @@ func Run(args []string, dir string, stdout io.Writer) int {
 	if len(args) != 1 || args[0] != "check" {
 		return refusal(stdout, usage, "decide takes check, show with paths, or help", "run decide check")
 	}
-	file, problems, _, err := rules.Load(dir)
+	file, problems, err := rules.Load(dir)
 	if code, refused := loadRefusal(stdout, err); refused {
 		return code
 	}
@@ -61,7 +60,6 @@ func Run(args []string, dir string, stdout io.Writer) int {
 	return 0
 }
 
-// Prints a refusal for a failed load and reports whether it did.
 func loadRefusal(stdout io.Writer, err error) (int, bool) {
 	if err == nil {
 		return 0, false
@@ -71,15 +69,11 @@ func loadRefusal(stdout io.Writer, err error) (int, bool) {
 	if !errors.As(err, &refused) {
 		return refusal(stdout, "decide: "+err.Error(), "decide could not read the rules", next), true
 	}
-	if refused.Next != "" {
-		next = refused.Next
-	}
 	return refusal(stdout, refused.Message, "decide could not read the rules", next), true
 }
 
-// Prints each rule whose paths match any of the given paths, as its quoted title.
 func runShow(dir string, paths []string, stdout io.Writer) int {
-	file, problems, _, err := rules.Load(dir)
+	file, problems, err := rules.Load(dir)
 	if code, refused := loadRefusal(stdout, err); refused {
 		return code
 	}
@@ -87,7 +81,7 @@ func runShow(dir string, paths []string, stdout io.Writer) int {
 		return refusal(stdout, "decide: "+problems[0], "show needs a rules file with no schema problems", "fix what the line above names, then run decide show again")
 	}
 	for _, rule := range file.Rules {
-		if files.Governs(rule.Paths, paths) {
+		if path.Governs(rule.Paths, paths) {
 			fmt.Fprintln(stdout, rule.Name)
 		}
 	}

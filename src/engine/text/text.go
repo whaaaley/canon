@@ -7,19 +7,14 @@ import (
 	"unicode/utf8"
 )
 
-// Verdict says how a required claim and a forbidden claim stand together.
 type Verdict int
 
 const (
-	// Escapes means some text satisfies the required claim and avoids the forbidden one.
 	Escapes Verdict = iota
-	// Clashes means every text the required claim accepts is one the forbidden claim forbids.
 	Clashes
-	// Undecided means the search passed stateLimit or workLimit before settling either way.
 	Undecided
 )
 
-// Claim is one claim compiled for reading files and for comparing with other claims.
 type Claim struct {
 	Op, Value string
 	source    string
@@ -33,7 +28,6 @@ type Claim struct {
 	skips []int
 }
 
-// Compile compiles a claim, reading a matches pattern with ^ and $ at every line boundary as README.md states.
 func Compile(op, value string) (*Claim, error) {
 	source := "(?m)" + value
 	if strings.HasSuffix(op, "contains") {
@@ -91,7 +85,6 @@ func needed(re *syntax.Regexp) (string, bool) {
 	return "", false
 }
 
-// Builds need's KMP failure table: for each prefix, the length of its longest proper prefix that is also its suffix.
 func failures(need string) []int {
 	skips := make([]int, len(need))
 	k := 0
@@ -107,7 +100,6 @@ func failures(need string) []int {
 	return skips
 }
 
-// Reports whether text holds need, comparing ASCII letters ignoring case, where need is lowercase ASCII and skips its failure table.
 func containsFold(text, need string, skips []int) bool {
 	k := 0
 	for i := 0; i < len(text); i++ {
@@ -144,12 +136,10 @@ func (c *Claim) states() *machine {
 	return c.machine
 }
 
-// Required reports whether the claim needs some governed file to hold its text, as contains and matches do.
 func (c *Claim) Required() bool {
 	return !strings.HasPrefix(c.Op, "not ")
 }
 
-// Holds reports whether the text holds the claim's text or pattern, whichever side of the claim it is.
 func (c *Claim) Holds(text string) bool {
 	if c.literal {
 		return strings.Contains(text, c.Value)
@@ -160,7 +150,6 @@ func (c *Claim) Holds(text string) bool {
 	return c.matcher().MatchString(text)
 }
 
-// Empty reports whether no text at all holds the claim's pattern, as for ^a^, counting a search that passes stateLimit as not empty.
 func (c *Claim) Empty() bool {
 	// A literal is held by its own text, so it needs no search.
 	if c.literal {
@@ -170,7 +159,6 @@ func (c *Claim) Empty() bool {
 	return complete && !found
 }
 
-// Clash decides whether required and forbidden clash, returning a text the required claim accepts as the example when they do.
 func Clash(required, forbidden *Claim) (Verdict, string) {
 	// Every text holding the required text holds the forbidden one exactly when the forbidden text is part of the required one, so two literals need no search.
 	if required.literal && forbidden.literal {
@@ -198,13 +186,11 @@ func Clash(required, forbidden *Claim) (Verdict, string) {
 	return Clashes, witness
 }
 
-// Subset reports whether every whole string matched by pattern a is also matched by pattern b.
 func Subset(a, b string) bool {
 	verdict, _ := SubsetWitness(a, b)
 	return verdict == Clashes
 }
 
-// SubsetWitness checks whether every whole string matched by pattern a is also matched by pattern b, returning an example accepted by a when so.
 func SubsetWitness(a, b string) (Verdict, string) {
 	ma, err := compileExactMachine(a)
 	if err != nil {

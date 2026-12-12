@@ -6,7 +6,6 @@ import (
 	"testing"
 )
 
-// Writes the given files under a new temporary folder, creating their folders, and returns its path.
 func With(t *testing.T, files map[string]string) string {
 	t.Helper()
 	root := t.TempDir()

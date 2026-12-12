@@ -16,12 +16,10 @@ func rule(key, op string, value any) rules.ValueRule {
 	return rules.ValueRule{Key: key, Op: op, Value: value}
 }
 
-// Reads no file, for rules files whose rules state no claim.
 func none(path string) (string, error) {
 	return "", errors.New("no such file")
 }
 
-// Reads each file from the given contents, failing for a path it does not hold.
 func holding(contents map[string]string) func(string) (string, error) {
 	return func(path string) (string, error) {
 		text, ok := contents[path]
@@ -238,7 +236,6 @@ func TestRun(t *testing.T) {
 			t.Fatalf("problems = %v, want %v", problems, want)
 		}
 	})
-
 }
 
 func TestRules(t *testing.T) {
@@ -491,7 +488,7 @@ func TestFixtures(t *testing.T) {
 				passTree[f] = ""
 			}
 			passDir := testtree.With(t, passTree)
-			file, loadProblems, _, err := rules.Load(passDir)
+			file, loadProblems, err := rules.Load(passDir)
 			if err != nil || len(loadProblems) != 0 {
 				t.Fatalf("pass load err %v, problems %v", err, loadProblems)
 			}

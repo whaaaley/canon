@@ -39,13 +39,11 @@ func (at place) run(t *testing.T, args ...string) (int, string) {
 	return code, out.String()
 }
 
-// Runs decide in a new folder holding the given files, returning its exit code and output.
 func run(t *testing.T, files map[string]string, args ...string) (int, string) {
 	t.Helper()
 	return project(t, files).run(t, args...)
 }
 
-// Builds a rules file from the header and the given rule tables, beside the files they govern.
 func rulesWith(tables ...string) map[string]string {
 	return map[string]string{
 		"decisions.toml": header + strings.Join(tables, "\n"),
@@ -55,7 +53,6 @@ func rulesWith(tables ...string) map[string]string {
 	}
 }
 
-// Writes one rule table with the given extra lines after its required fields.
 func rule(title, paths string, extra ...string) string {
 	lines := []string{
 		"[[rule]]",
@@ -66,7 +63,6 @@ func rule(title, paths string, extra ...string) string {
 	return strings.Join(lines, "\n") + "\n"
 }
 
-// Checks the exit code, that each text appears, and that every run ends with a hint: line then a next: line and prints no don't: line.
 func expect(t *testing.T, code int, out string, wantCode int, wantText ...string) {
 	t.Helper()
 	if code != wantCode {
@@ -86,7 +82,6 @@ func expect(t *testing.T, code int, out string, wantCode int, wantText ...string
 	}
 }
 
-// Fails unless one line of the output holds every part.
 func expectLine(t *testing.T, out string, parts ...string) {
 	t.Helper()
 	for _, line := range strings.Split(out, "\n") {
@@ -183,7 +178,6 @@ func TestRefusals(t *testing.T) {
 
 		expect(t, code, out, 2, "decide: uses is reserved and must be empty")
 	})
-
 }
 
 func TestCheckPasses(t *testing.T) {
@@ -388,7 +382,6 @@ func TestCheckLists(t *testing.T) {
 
 		expect(t, code, out, 1, `"Rule one": states no check`)
 	})
-
 }
 
 func TestCheckGlobs(t *testing.T) {
@@ -476,7 +469,6 @@ func TestCheckConflicts(t *testing.T) {
 
 		expect(t, code, out, 0)
 	})
-
 }
 
 func TestCheckFailureGuidance(t *testing.T) {

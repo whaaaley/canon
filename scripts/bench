@@ -1,9 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Usage: scripts/bench <alint> <archgate> <rules.d.ts> <project>...
-# Builds decide and bench/compare from the working tree, then has bench/compare time decide, alint and Archgate
-# BENCH_RUNS times on the same checks in a copy of every project and on an empty folder, writing results.json and results.svg.
 if [ "$#" -lt 4 ]; then
   echo "usage: scripts/bench <alint> <archgate> <rules.d.ts> <project>..." >&2
   exit 2

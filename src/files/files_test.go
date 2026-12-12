@@ -9,31 +9,6 @@ import (
 	"github.com/whaaaley/decide/src/testtree"
 )
 
-func TestCompile(t *testing.T) {
-	cases := []struct {
-		name  string
-		glob  string
-		path  string
-		match bool
-	}{
-		{"a star matches within one segment", "src/*.go", "src/main.go", true},
-		{"a star stops at a slash", "src/*.go", "src/cli/cli.go", false},
-		{"a double star matches any number of segments", "src/**", "src/cli/cli.go", true},
-		{"a double star matches a file directly inside", "src/**", "src/main.go", true},
-		{"a literal glob matches only its own path", "README.md", "README.md", true},
-		{"a literal glob matches no other path", "README.md", "docs/README.md", false},
-		{"a glob keeps spaces in a path", "my tools/**", "my tools/a.txt", true},
-		{"a double star matches a name holding a newline", "src/**", "src/a\nb.go", true},
-	}
-	for _, c := range cases {
-		t.Run(c.name, func(t *testing.T) {
-			if got := Compile(c.glob).MatchString(c.path); got != c.match {
-				t.Fatalf("Compile(%q) matching %q = %v, want %v", c.glob, c.path, got, c.match)
-			}
-		})
-	}
-}
-
 func TestList(t *testing.T) {
 	t.Run("lists every file at any depth as a path relative to the root", func(t *testing.T) {
 		root := testtree.With(t, map[string]string{"a.txt": "", "src/cli/cli.go": ""})

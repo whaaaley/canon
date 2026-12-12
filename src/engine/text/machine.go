@@ -7,7 +7,6 @@ import (
 	"unicode"
 )
 
-// The most product states one search visits before it reports the pair as undecided.
 const stateLimit = 200000
 
 // workLimit caps the steps a search takes, summed as the machine states each step advances, since a few states holding many threads each can cost more than stateLimit allows.
@@ -35,10 +34,8 @@ type machine struct {
 	pending, followOut, queue, kept, next []uint32
 }
 
-// classes counts the previous-rune classes a step reads: the text's start, a newline, a word rune and any other.
 const classes = 4
 
-// Numbers the class of the previous rune as an index into a set's tables.
 func classIndex(prev rune) int {
 	switch prev {
 	case -1:
@@ -82,7 +79,6 @@ func buildMachine(parsed *syntax.Regexp) (*machine, error) {
 	}, nil
 }
 
-// Follows every instruction that consumes nothing and asserts nothing, keeping rune, match and empty-width instructions.
 func (m *machine) follow(pcs []uint32) []uint32 {
 	m.followGen++
 	out := m.followOut[:0]
@@ -139,7 +135,6 @@ func (m *machine) resolve(pcs []uint32, prev, next rune) []uint32 {
 	return kept
 }
 
-// Drops every state set, step and acceptance worked out so far and sizes the step tables for a search over that many alphabet runes, so a machine holds only what its current search reached.
 func (m *machine) forget(runes int) {
 	m.sets = nil
 	clear(m.ids)
@@ -150,7 +145,6 @@ func (m *machine) forget(runes int) {
 	m.runes = runes
 }
 
-// Numbers a sorted state set, giving the same set the same number every time.
 func (m *machine) intern(pcs []uint32) int {
 	hash := uint64(14695981039346656037)
 	for _, pc := range pcs {
@@ -180,7 +174,6 @@ func (m *machine) start() int {
 	return m.intern(m.follow([]uint32{uint32(m.prog.Start)}))
 }
 
-// Steps set on rune r, the i-th rune of the search's alphabet, read after a rune of class prev.
 func (m *machine) step(set int, prev rune, i int, r rune) int {
 	at := &m.rows[set][classIndex(prev)]
 	if *at == 0 {
@@ -247,7 +240,6 @@ func (m *machine) cuts(into map[rune]bool) {
 	}
 }
 
-// Picks one rune standing for every rune in [low, high), preferring a printable one so an example reads as text.
 func representative(low, high rune) rune {
 	for r := low; r < high && r < low+128; r++ {
 		if unicode.IsPrint(r) {
@@ -257,7 +249,6 @@ func representative(low, high rune) rune {
 	return low
 }
 
-// Reduces a rune to the one class its assertions read: a newline, a word rune or any other.
 func class(r rune) rune {
 	switch {
 	case r == '\n':
@@ -268,7 +259,6 @@ func class(r rune) rune {
 	return ' '
 }
 
-// Lists one representative rune per interval that a and b, when given, read alike, the newline and word edges included.
 func alphabet(a, b *machine) []rune {
 	edges := map[rune]bool{0: true, '\n': true, '\n' + 1: true, '0': true, '9' + 1: true, 'A': true, 'Z' + 1: true, '_': true, '_' + 1: true, 'a': true, 'z' + 1: true}
 	a.cuts(edges)
@@ -290,7 +280,6 @@ func alphabet(a, b *machine) []rune {
 	return out
 }
 
-// state is one product state: a's set, b's set and the previous rune's class.
 // state and node hold 32-bit fields, since a search keeps one of each per state it visits and stateLimit keeps every number in range.
 type state struct {
 	a, b int32
@@ -303,7 +292,6 @@ type node struct {
 	r      rune
 }
 
-// Searches breadth-first for the shortest text a accepts and b, when given, does not, reporting whether one was found and whether the search finished within stateLimit and workLimit.
 func search(a, b *machine) (string, bool, bool) {
 	runes := alphabet(a, b)
 	a.forget(len(runes))

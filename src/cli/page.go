@@ -1,6 +1,5 @@
 package cli
 
-// The man page decide help prints, held byte for byte as the fenced block under the README's Usage heading.
 const page = `NAME
     decide - check a project's rules
 

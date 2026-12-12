@@ -14,7 +14,6 @@ import (
 	"github.com/whaaaley/decide/src/rules"
 )
 
-// Run lists every consistency problem in the rules over the given project files, read through read, and any pair of claims left undecided.
 func Run(file rules.File, paths []string, read func(string) (string, error)) ([]string, []string) {
 	var problems []string
 	count := map[string]int{}
@@ -241,7 +240,6 @@ func matchScope(positive, negative []*path.Template, p string) map[string]string
 	return captures
 }
 
-// fileProblems tests each rule's claims against the files it governs, reading each file once.
 func fileProblems(active []rules.Rule, compiled [][]*text.Claim, governed [][]string, read func(string) (string, error)) []string {
 	// Each file is read once, in the order the claims first reach it, its text tested against every claim governing it and then dropped, so no run holds every file's text at once.
 	var order []string
@@ -314,7 +312,6 @@ func ruleName(r rules.Rule) string {
 	return ""
 }
 
-// ruleProblems reports value rules naming a key the file does not list, or a value outside the key's values.
 func ruleProblems(r rules.Rule, keys map[string]value.Key) []string {
 	var problems []string
 	name := ruleName(r)

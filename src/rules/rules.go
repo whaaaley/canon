@@ -3,23 +3,23 @@ package rules
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"math"
 	"os"
 	"path/filepath"
 	"regexp"
 	"slices"
-	"sort"
 	"strconv"
 	"strings"
 
 	"github.com/BurntSushi/toml"
 
 	"github.com/whaaaley/decide/src/engine/path"
+	"github.com/whaaaley/decide/src/engine/value"
 )
 
 const FileName = "decisions.toml"
 
-// The rules file format version this decide reads.
 const Version = 3
 
 type File struct {
@@ -28,26 +28,22 @@ type File struct {
 	Rules  []Rule
 }
 
-// A setting value rules may use: its scope, file or project, and the values it allows, if it lists any.
 type Key struct {
 	Scope  string
 	Values []any
 }
 
-// A value rule states what value a setting may take.
 type ValueRule struct {
 	Key   string
 	Op    string
 	Value any
 }
 
-// A claim states what the governed files hold.
 type Claim struct {
 	Op    string
 	Value string
 }
 
-// An option a rule turned down, and why.
 type Rejected struct {
 	Option string
 	Why    string
@@ -68,11 +64,8 @@ type Rule struct {
 	Rejected  []Rejected
 }
 
-// A refusal stops decide before it reads the rules, so the run exits 2.
 type Refusal struct {
 	Message string
-	// The step the refusal's next: line names, or empty for the default.
-	Next string
 }
 
 func (r Refusal) Error() string {
@@ -87,7 +80,6 @@ var fields = map[string]bool{
 	"rules": true, "claims": true, "rejected": true, "body": true,
 }
 
-// The operators a value rule may use, each with the value it takes.
 var ruleOps = map[string]string{
 	"=": "single", "!=": "single", "<": "number", "<=": "number", ">": "number", ">=": "number", "in": "list", "not in": "list",
 }
@@ -100,20 +92,19 @@ var kinds = map[string]bool{"file": true, "dir": true}
 
 var required = []string{"title", "paths"}
 
-// Reads the rules file in dir once, returning it with every schema problem found and the bytes it read, or a Refusal.
-func Load(dir string) (File, []string, []byte, error) {
-	text, raw, problems, err := read(dir)
+func Load(dir string) (File, []string, error) {
+	raw, problems, err := read(dir)
 	if err != nil || len(problems) > 0 {
-		return File{}, problems, text, err
+		return File{}, problems, err
 	}
 	version, isInt := raw["version"].(int64)
 	if !isInt || version != Version {
-		return File{}, nil, text, Refusal{Message: fmt.Sprintf("decide: %s has version %s, and this decide reads version %d", FileName, shownVersion(raw), Version)}
+		return File{}, nil, Refusal{Message: fmt.Sprintf("decide: %s has version %s, and this decide reads version %d", FileName, shownVersion(raw), Version)}
 	}
 	if uses, ok := raw["uses"].([]any); ok && len(uses) > 0 {
-		return File{}, nil, text, Refusal{Message: "decide: uses is reserved and must be empty"}
+		return File{}, nil, Refusal{Message: "decide: uses is reserved and must be empty"}
 	}
-	for _, key := range sortedKeys(raw) {
+	for _, key := range slices.Sorted(maps.Keys(raw)) {
 		if !topLevel[key] {
 			problems = append(problems, "unknown top-level key "+key)
 		}
@@ -141,27 +132,26 @@ func Load(dir string) (File, []string, []byte, error) {
 			problems = append(problems, fmt.Sprintf("%s: used by %d rules", r.Name, count[r.Name]))
 		}
 	}
-	return file, problems, text, nil
+	return file, problems, nil
 }
 
-// Reads and parses the rules file, returning a parse error as the one problem.
-func read(dir string) ([]byte, map[string]any, []string, error) {
+func read(dir string) (map[string]any, []string, error) {
 	text, err := os.ReadFile(filepath.Join(dir, FileName))
 	if errors.Is(err, os.ErrNotExist) {
-		return text, nil, nil, Refusal{Message: "decide: " + FileName + " not found"}
+		return nil, nil, Refusal{Message: "decide: " + FileName + " not found"}
 	}
 	if err != nil {
-		return text, nil, nil, err
+		return nil, nil, err
 	}
 	raw := map[string]any{}
 	if _, err := toml.Decode(string(text), &raw); err != nil {
 		var parseError toml.ParseError
 		if errors.As(err, &parseError) {
-			return text, nil, []string{fmt.Sprintf("%s: line %d: %s", FileName, parseError.Position.Line, parseError.Message)}, nil
+			return nil, []string{fmt.Sprintf("%s: line %d: %s", FileName, parseError.Position.Line, parseError.Message)}, nil
 		}
-		return text, nil, []string{FileName + ": " + err.Error()}, nil
+		return nil, []string{FileName + ": " + err.Error()}, nil
 	}
-	return text, raw, nil, nil
+	return raw, nil, nil
 }
 
 func shownVersion(raw map[string]any) string {
@@ -194,7 +184,7 @@ func readRule(index int, table map[string]any, problems *[]string) Rule {
 	report := func(message string) {
 		*problems = append(*problems, name+": "+message)
 	}
-	for _, key := range sortedKeys(table) {
+	for _, key := range slices.Sorted(maps.Keys(table)) {
 		if !fields[key] {
 			report("unknown key " + key)
 		}
@@ -314,20 +304,19 @@ func validatePathsAndTargets(rule Rule, report func(string)) {
 	}
 }
 
-// Reads the [keys] table, reporting a missing table, an unknown scope, or values that are not a non-empty list.
 func readKeys(raw map[string]any, problems *[]string) map[string]Key {
-	value, present := raw["keys"]
+	rawKeys, present := raw["keys"]
 	if !present {
 		*problems = append(*problems, "missing top-level keys")
 		return nil
 	}
-	table, ok := value.(map[string]any)
+	table, ok := rawKeys.(map[string]any)
 	if !ok {
 		*problems = append(*problems, "top-level keys must be a [keys] table")
 		return nil
 	}
 	keys := map[string]Key{}
-	for _, name := range sortedKeys(table) {
+	for _, name := range slices.Sorted(maps.Keys(table)) {
 		report := func(message string) {
 			*problems = append(*problems, "keys "+name+": "+message)
 		}
@@ -336,7 +325,7 @@ func readKeys(raw map[string]any, problems *[]string) map[string]Key {
 			report("must be a table of scope and values")
 			continue
 		}
-		for _, field := range sortedKeys(entry) {
+		for _, field := range slices.Sorted(maps.Keys(entry)) {
 			if field != "scope" && field != "values" {
 				report("unknown field " + field)
 			}
@@ -353,7 +342,7 @@ func readKeys(raw map[string]any, problems *[]string) map[string]Key {
 				list = nil
 			}
 			for _, item := range list {
-				if KindOf(item) == "" || KindOf(item) != KindOf(list[0]) || !finite(item) {
+				if value.KindOf(item) == "" || value.KindOf(item) != value.KindOf(list[0]) || !finite(item) {
 					report("values must be finite text, numbers or bools of one type")
 					list = nil
 					break
@@ -366,7 +355,6 @@ func readKeys(raw map[string]any, problems *[]string) map[string]Key {
 	return keys
 }
 
-// Returns the array of tables under key, reporting any other value.
 func tables(table map[string]any, key string, report func(string)) []map[string]any {
 	value, present := table[key]
 	if !present {
@@ -417,25 +405,24 @@ func readValues(entries []map[string]any, report func(string)) []ValueRule {
 	return values
 }
 
-// Names what is wrong with a value rule's value for its operator, or returns empty.
-func valueProblem(op, kind string, value any) string {
+func valueProblem(op, kind string, val any) string {
 	switch kind {
 	case "number":
-		if KindOf(value) != "number" {
+		if value.KindOf(val) != "number" {
 			return "op " + op + " needs a number"
 		}
 	case "single":
-		if KindOf(value) == "" {
+		if value.KindOf(val) == "" {
 			return "op " + op + " needs text, a number or a bool"
 		}
 	case "list":
-		items, ok := value.([]any)
+		items, ok := val.([]any)
 		if !ok || len(items) == 0 {
 			return "op " + op + " needs a non-empty list of one type"
 		}
-		first := KindOf(items[0])
+		first := value.KindOf(items[0])
 		for _, item := range items {
-			if kind := KindOf(item); kind == "" || kind != first {
+			if kind := value.KindOf(item); kind == "" || kind != first {
 				return "op " + op + " needs a non-empty list of one type"
 			}
 			if !finite(item) {
@@ -444,27 +431,14 @@ func valueProblem(op, kind string, value any) string {
 		}
 		return ""
 	}
-	if !finite(value) {
+	if !finite(val) {
 		return "value must be finite"
 	}
 	return ""
 }
 
-// Names a value's kind, text, number or bool, or returns empty for anything else.
-func KindOf(value any) string {
-	switch value.(type) {
-	case string:
-		return "text"
-	case int64, float64:
-		return "number"
-	case bool:
-		return "bool"
-	}
-	return ""
-}
-
-func finite(value any) bool {
-	number, isFloat := value.(float64)
+func finite(val any) bool {
+	number, isFloat := val.(float64)
 	return !isFloat || (!math.IsInf(number, 0) && !math.IsNaN(number))
 }
 
@@ -526,13 +500,4 @@ func stringList(value any) ([]string, bool) {
 		out = append(out, s)
 	}
 	return out, true
-}
-
-func sortedKeys[V any](m map[string]V) []string {
-	keys := make([]string, 0, len(m))
-	for key := range m {
-		keys = append(keys, key)
-	}
-	sort.Strings(keys)
-	return keys
 }

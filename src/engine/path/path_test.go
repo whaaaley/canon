@@ -49,6 +49,8 @@ func TestCompile(t *testing.T) {
 		{"refuses a slash for *", "src/*.go", "src/a/b.go", false},
 		{"matches literal brackets as themselves", "a[b].go", "a[b].go", true},
 		{"refuses brackets as a character class", "a[b].go", "ab.go", false},
+		{"keeps spaces in a path", "my tools/**", "my tools/a.txt", true},
+		{"matches a name holding a newline with **", "src/**", "src/a\nb.go", true},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -171,7 +173,6 @@ func TestTemplateExactAndErrors(t *testing.T) {
 	})
 }
 
-// Compiles a language a function returns so a test can ask which paths it holds.
 func language(t *testing.T, lang string) *regexp.Regexp {
 	t.Helper()
 	re, err := regexp.Compile("^(?:" + lang + ")$")

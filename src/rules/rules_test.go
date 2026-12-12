@@ -16,7 +16,7 @@ const rule = "[[rule]]\ntitle = \"t\"\npaths = [\"a\"]\nclaims = [{ op = \"conta
 func load(t *testing.T, text string) ([]string, error) {
 	t.Helper()
 	root := testtree.With(t, map[string]string{FileName: text})
-	_, problems, _, err := Load(root)
+	_, problems, err := Load(root)
 	return problems, err
 }
 
@@ -38,24 +38,24 @@ func TestLoad(t *testing.T) {
 	t.Run("refuses a folder with no rules file", func(t *testing.T) {
 		root := testtree.With(t, map[string]string{"a.txt": ""})
 
-		_, _, _, err := Load(root)
+		_, _, err := Load(root)
 
 		if got, want := refusal(t, err), "decide: decisions.toml not found"; got != want {
 			t.Fatalf("refusal %q, want %q", got, want)
 		}
 	})
 
-	t.Run("reads a rule's fields and returns the bytes it read", func(t *testing.T) {
+	t.Run("reads a rule's fields", func(t *testing.T) {
 		text := header + "[[rule]]\ntitle = \"t\"\npaths = [\"src/**\", \"!src/gen/**\"]\nkind = \"file\"\nrules = [{ key = \"test.coverage\", op = \">=\", value = 80 }]\nclaims = [{ op = \"not contains\", value = \"y\" }]\nbody = \"\"\"\nb\n\"\"\"\n\n[[rule.rejected]]\noption = \"one file\"\nwhy = \"\"\"\ntoo long\n\"\"\"\n"
 		root := testtree.With(t, map[string]string{FileName: text})
 
-		file, problems, read, err := Load(root)
+		file, problems, err := Load(root)
 
 		if err != nil || len(problems) != 0 {
 			t.Fatalf("err %v, problems %v", err, problems)
 		}
-		if string(read) != text || len(file.Rules) != 1 {
-			t.Fatalf("file %+v read %q", file, read)
+		if len(file.Rules) != 1 {
+			t.Fatalf("file %+v", file)
 		}
 		got := file.Rules[0]
 		if got.Name != "\"t\"" || got.Title != "t" || !slices.Equal(got.Paths, []string{"src/**", "!src/gen/**"}) || got.Kind != "file" {
@@ -240,7 +240,7 @@ func TestLoad(t *testing.T) {
 		text := header + "[[rule]]\ntitle = \"t\"\npaths = [\"src/{name}\"]\nkind = \"dir\"\nforbidden = true\nexists = [\"src/${name}/index.ts\"]\nabsent = [\"src/${name}/legacy\"]\nif = [\"src/${name}/schema.ts\"]\nunless = [\"src/${name}/skip\"]\n"
 		root := testtree.With(t, map[string]string{FileName: text})
 
-		file, problems, _, err := Load(root)
+		file, problems, err := Load(root)
 
 		if err != nil || len(problems) != 0 {
 			t.Fatalf("err %v, problems %v", err, problems)

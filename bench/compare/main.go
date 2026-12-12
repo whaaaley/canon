@@ -15,14 +15,12 @@ import (
 	"time"
 )
 
-// check is one rule every tool states the same way.
 type check struct {
 	kind string
 	glob string
 	text string
 }
 
-// The rules each tool states for every project, as text a file must not hold, text some file must hold, and a path that must exist.
 var checks = []check{
 	{"forbid", "**/*.go", "panic("},
 	{"forbid", "**/*.go", "fmt.Print("},
@@ -57,18 +55,14 @@ type results struct {
 	Rows     []row  `json:"rows"`
 }
 
-// tool names a command and how to write the shared rules for it into a folder.
 type tool struct {
 	name  string
 	run   []string
 	write func(dir string, rules []check)
 }
 
-// ruleTypes is the rules.d.ts archgate init scaffolds, which every rules file references.
 var ruleTypes []byte
 
-// Copies each project named after the run count into a scratch folder, writes the shared rules for decide, alint and Archgate into each copy, times every tool there and on an empty folder holding one rule as startup, and writes results.json and results.svg.
-// Usage: compare <runs> <decide> <alint> <archgate> <rules.d.ts> <project>...
 func main() {
 	if len(os.Args) < 7 {
 		fail("usage: compare <runs> <decide> <alint> <archgate> <rules.d.ts> <project>...")
@@ -143,7 +137,6 @@ func main() {
 	fmt.Printf("wrote results.json and results.svg for %d projects\n", len(targets)-1)
 }
 
-// Runs the command in dir once and returns its wall time in seconds and its peak resident memory in MiB, whatever it exits with.
 func timeRun(dir string, args []string) (float64, float64) {
 	cmd := exec.Command(args[0], args[1:]...)
 	cmd.Dir = dir
@@ -206,7 +199,6 @@ func writeAlint(dir string, rules []check) {
 	must(os.WriteFile(filepath.Join(dir, ".alint.yml"), []byte(strings.Join(lines, "\n")+"\n"), 0o644))
 }
 
-// Writes one ADR whose rules file holds each check as the plain test a user would write against Archgate's rule context.
 func writeArchgate(dir string, rules []check) {
 	adrs := filepath.Join(dir, ".archgate", "adrs")
 	must(os.MkdirAll(adrs, 0o755))
@@ -237,7 +229,6 @@ func spreadOf(values []float64) spread {
 	return spread{sorted[0], sorted[len(sorted)/2], sorted[len(sorted)-1]}
 }
 
-// Draws one bar per tool and project, each labelled with its median time and peak memory.
 func draw(out results) string {
 	const width, barMax, rowHeight = 760, 420.0, 26
 	longest := 0.0
