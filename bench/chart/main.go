@@ -64,10 +64,10 @@ func main() {
 		}
 		seconds, timeErr := strconv.ParseFloat(fields[1], 64)
 		mib, memoryErr := strconv.ParseFloat(fields[2], 64)
-		decided, decidedErr := strconv.Atoi(fields[3])
+		ruled, ruledErr := strconv.Atoi(fields[3])
 		claimed, claimedErr := strconv.Atoi(fields[4])
 		listed, listedErr := strconv.Atoi(fields[5])
-		if timeErr != nil || memoryErr != nil || decidedErr != nil || claimedErr != nil || listedErr != nil {
+		if timeErr != nil || memoryErr != nil || ruledErr != nil || claimedErr != nil || listedErr != nil {
 			fail("chart: every field after the project is a number in " + strconv.Quote(lines.Text()))
 		}
 		name := fields[0]
@@ -76,7 +76,7 @@ func main() {
 		}
 		times[name] = append(times[name], seconds*1000)
 		memories[name] = append(memories[name], mib)
-		sizes[name] = [3]int{decided, claimed, listed}
+		sizes[name] = [3]int{ruled, claimed, listed}
 	}
 	if len(order) == 0 {
 		fail("chart: the input holds no runs")
