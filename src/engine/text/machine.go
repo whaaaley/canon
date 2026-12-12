@@ -11,8 +11,7 @@ const stateLimit = 200000
 // workLimit caps the steps a search takes, summed as the machine states each step advances, since a few states holding many threads each can cost more than stateLimit allows.
 const workLimit = 20000000
 
-// machine runs a claim's pattern wrapped in .* on both sides, so it accepts exactly the texts the pattern matches inside.
-// It numbers each state set it reaches and keeps every step and acceptance it has worked out, since a search reaches the same set again and again.
+// Searches revisit the same state sets repeatedly, so machine interns each set and caches its transitions and acceptance.
 type machine struct {
 	prog *syntax.Prog
 	sets [][]uint32
@@ -47,6 +46,7 @@ func classIndex(prev rune) int {
 	return 3
 }
 
+// Claim checks test substring matches, so compileMachine wraps the pattern in .* on both sides.
 func compileMachine(source string) (*machine, error) {
 	inner, err := syntax.Parse(source, syntax.Perl)
 	if err != nil {
@@ -305,7 +305,7 @@ func search(a, b *machine) (string, bool, bool) {
 		if a.accepts(int(n.a), n.prev) && (b == nil || !b.accepts(int(n.b), n.prev)) {
 			return path(nodes, i), true, true
 		}
-		// work counts the states each step advances, cached or not, so a pair runs out of work at the same step it always did.
+		// Cache hits depend on traversal order, so work counts the states each step advances whether cached or not.
 		cost := len(a.sets[n.a])
 		if b != nil {
 			cost += len(b.sets[n.b])

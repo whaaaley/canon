@@ -230,8 +230,8 @@ func matchScope(positive, negative []*path.Template, p string) map[string]string
 	return captures
 }
 
+// Each file is read once, in the order the claims first reach it, its text tested against every claim governing it and then dropped, so no run holds every file's text at once.
 func fileProblems(active []rules.Rule, compiled [][]*text.Claim, governed [][]string, read func(string) (string, error)) []string {
-	// Each file is read once, in the order the claims first reach it, its text tested against every claim governing it and then dropped, so no run holds every file's text at once.
 	var order []string
 	readers := map[string][]*text.Claim{}
 	for i := range active {

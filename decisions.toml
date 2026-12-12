@@ -799,6 +799,60 @@ src/engine/ holds one folder per category, path, text and value, beside engine.g
 """
 
 [[rule]]
+title = "src holds only Go files and testdata"
+paths = ["src/**", "!src/**/*.go", "!src/**/testdata/**"]
+kind = "file"
+forbidden = true
+body = """
+Files under src/ are Go source and test files or package testdata, keeping stray scripts, notes and build artifacts out of the source tree.
+"""
+
+[[rule]]
+title = "chapters holds only TOML files"
+paths = ["chapters/**", "!chapters/*.toml"]
+kind = "file"
+forbidden = true
+body = """
+chapters/ holds only top-level .toml chapter files, keeping stray notes and nested folders out of the chapter list.
+"""
+
+[[rule]]
+title = "sagas holds only TOML files"
+paths = ["sagas/**", "!sagas/*.toml"]
+kind = "file"
+forbidden = true
+body = """
+sagas/ holds only top-level .toml saga files, keeping stray notes and nested folders out of the saga list.
+"""
+
+[[rule]]
+title = "testdata holds only glob and fixtures"
+paths = ["testdata/**", "!testdata/glob/**", "!testdata/fixtures/**"]
+kind = "file"
+forbidden = true
+body = """
+testdata/ holds only the glob vector corpus under testdata/glob/ and the Path check fixtures under testdata/fixtures/.
+"""
+
+[[rule]]
+title = "Each package under src holds its own Go file"
+paths = ["src/{pkg}"]
+kind = "dir"
+exists = ["src/${pkg}/${pkg}.go"]
+body = """
+Each package folder under src/ holds a Go file matching its folder name, so the package's entry file is always predictable.
+"""
+
+[[rule]]
+title = "Each category under src/engine holds its own Go file"
+paths = ["src/engine/{pkg}"]
+kind = "dir"
+exists = ["src/engine/${pkg}/${pkg}.go"]
+body = """
+Each category folder under src/engine/ holds a Go file matching its folder name, matching the layout of top-level packages under src/.
+"""
+
+[[rule]]
 title = "Each Path fixture holds its rules, trees and wanted output"
 paths = ["testdata/fixtures/{case}"]
 kind = "dir"

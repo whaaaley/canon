@@ -52,9 +52,8 @@ func Compile(op, value string) (*Claim, error) {
 	return claim, nil
 }
 
-// Finds the longest literal every match of re holds, reporting whether it is compared ignoring case.
-// A case-folded literal counts only when it is ASCII without k or s, the only ASCII letters whose fold takes in a rune outside ASCII.
-// A literal holding U+FFFD never counts, since the pattern reads an invalid byte of a text as U+FFFD.
+// Non-ASCII case folds reach k and s, so folded literals count only when ASCII without those letters.
+// Go regexp decodes invalid bytes as U+FFFD, so literals holding U+FFFD are skipped.
 func needed(re *syntax.Regexp) (string, bool) {
 	switch re.Op {
 	case syntax.OpLiteral:
