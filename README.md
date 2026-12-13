@@ -285,7 +285,7 @@ Each value rule is a TOML table of `key`, `op` and `value` that allows a set of 
 
 When the key lists `values`, each rule is first narrowed to those values.
 For example, on a `db.engine` key that allows only `sqlite` and `postgres`, the rules `!= "sqlite"` and `!= "postgres"` clash.
-Numbers are integers or finite floats, compared exactly over all real numbers.
+Numbers are integers or finite floats, compared as exact reals.
 So `1` and `1.0` are one number, and no number is both `< 80` and `>= 80`.
 
 A key's `scope` says which value rules are compared:
@@ -556,7 +556,7 @@ The code is formatted by `gofmt` and checked by `go vet`, which `scripts/check l
 These features were proposed and decided against:
 
 - **Language-specific AST or import checks.** Canon checks paths, plain text, and value rules across any file type.
-  Syntax-aware and import or export checks belong in tools that parse that language, such as [konsistent](https://github.com/vercel-labs/konsistent), [ast-grep](https://ast-grep.github.io/), or [Semgrep](https://semgrep.dev/).
+  Syntax-aware and import checks belong in tools that parse source, such as [konsistent](https://github.com/vercel-labs/konsistent), [ast-grep](https://ast-grep.github.io/), or [Semgrep](https://semgrep.dev/).
 
 ## Common issues
 
