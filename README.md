@@ -54,7 +54,7 @@ next: fix each problem printed above, then run canon check again
 
 `canon check` reports three kinds of problem:
 
-- two rules that clash, such as one requiring coverage of at least 80 and another, on the same files, allowing at most 50;
+- two rules that clash, such as one requiring at least 80 coverage and another allowing at most 50;
 - a rule the files break, such as a rule saying no file holds `panic(` while `src/run.go` does;
 - a stale rule, whose paths match nothing because the files were moved or deleted.
 
@@ -352,7 +352,7 @@ Each AI provider needs a sidebar navigation entry to stay reachable in the UI.
 
 For `src/providers/openai`, the target is `src/nav/OpenaiNav.tsx`, and a folder such as `src/providers/stripe` is not matched, since its name does not end in `ai`.
 
-Canon lists files rather than empty folders, so a folder counts as existing only when at least one file sits under it.
+Canon lists files rather than empty folders, so a folder counts as existing only when a file sits under it.
 An `exists` target naming a folder passes once any file sits under it.
 Each failure names the rule, the match and the target:
 
