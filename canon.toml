@@ -506,7 +506,7 @@ The user asked for this in the manpage saga, merged into Next release on 2026-12
 title = "Exit codes, hint and next"
 paths = ["README.md", "src/cli/cli.go"]
 claims = [
-  { op = "matches", value = "^- `2`: canon refused to run" },
+  { op = "matches", value = "^    2   canon refused to run" },
   { op = "matches", value = "^- `next:` " },
   { op = "matches", value = "^- `hint:` " },
   { op = "contains", value = "Every run ends with a `hint:` line and a `next:` line" },

@@ -54,15 +54,14 @@ next: fix each problem printed above, then run canon check again
 
 `canon check` reports three kinds of problem:
 
-- two rules that clash, such as one requiring coverage of at least 80 and another, on the same files, allowing at most 50, found from the rules alone;
+- two rules that clash, such as one requiring coverage of at least 80 and another, on the same files, allowing at most 50;
 - a rule the files break, such as a rule saying no file holds `panic(` while `src/run.go` does;
 - a stale rule, whose paths match nothing because the files were moved or deleted.
 
 Canon runs with no LLM.
 `canon check` evaluates rules deterministically, so the same rules and files always produce the same output.
-Canon never parses a rule's `why` text; it only prints it when a rule fails, clashes, or matches `canon show`.
 
-Canon is meant to be run by an AI agent in a loop, such as from [saga](https://github.com/whaaaley/saga): run `canon check`, fix each problem it reports, and run `canon check` again until it passes.
+Canon is meant to be run by an AI agent in a loop, such as from [saga](https://github.com/whaaaley/saga).
 Canon checks `canon.toml` as written, so review edits to `canon.toml` to make sure an agent did not loosen a rule to pass.
 
 ## Background
@@ -70,8 +69,6 @@ Canon checks `canon.toml` as written, so review edits to `canon.toml` to make su
 Projects usually write coding rules as prose in markdown files or agent instructions.
 As those files grow, two things break silently.
 A new rule contradicts an older one without anyone noticing, and old rules keep pointing at files that were moved or deleted.
-Canon replaces prose rules with checkable rules in `canon.toml` so `canon check` catches clashes, broken rules, and stale paths automatically.
-When a rule changes, edit it in place, update its `why`, and record turned-down options in its `rejected` list.
 
 ## Install
 
@@ -108,17 +105,13 @@ SYNOPSIS
     canon help
 
 DESCRIPTION
-    Canon reads canon.toml in the current folder and reports each
-    pair of rules that clash, each rule the files break, and each rule
-    whose paths match nothing, followed by each rule's why. No language
-    model is involved: the same rules and files always give the same
-    problems. Every run ends with a hint: line and a next: line for an
-    agent.
+    Canon reads canon.toml in the current folder and reports problems
+    with the rules and the files. Every run ends with a hint: line and
+    a next: line for an agent.
 
 COMMANDS
     check
-        Read the rules and print each problem, followed by its rule's
-        why.
+        Read the rules and print each problem.
 
     show <path>...
         Print each rule whose paths match any of the given paths, as
@@ -142,17 +135,16 @@ FILES
 
 ## What it does
 
-### Exit codes and refusals
+### Refusals
 
-- `0`: for `canon check`, no problems; for `canon show`, the output was printed; for `canon help`, the page was printed.
-- `1`: `canon check` found problems, each printed on its own line.
-- `2`: canon refused to run, printing why:
-  - an unknown command or extra argument: `usage: canon check | canon show <path>... | canon help`;
-  - `canon.toml` is missing: `canon: canon.toml not found`;
-  - `version` is not 3: `canon: canon.toml has version <v>, and this canon reads version 3`;
-  - `uses` is not empty: `canon: uses is reserved and must be empty`;
-  - `canon show` on a `canon.toml` with schema problems: `canon: <first problem>`;
-  - `canon.toml` or the project folder cannot be read: `canon: <reason>`.
+Each refusal prints a message and exits 2:
+
+- an unknown command or extra argument: `usage: canon check | canon show <path>... | canon help`;
+- `canon.toml` is missing: `canon: canon.toml not found`;
+- `version` is not 3: `canon: canon.toml has version <v>, and this canon reads version 3`;
+- `uses` is not empty: `canon: uses is reserved and must be empty`;
+- `canon show` on a `canon.toml` with schema problems: `canon: <first problem>`;
+- `canon.toml` or the project folder cannot be read: `canon: <reason>`.
 
 ### Guidance for agents
 
@@ -160,8 +152,6 @@ Every run ends with a `hint:` line and a `next:` line for an agent reading the o
 
 - `hint:` what the result means;
 - `next:` the command or action to take next.
-
-The `hint:` and `next:` lines say only what to do.
 
 Passing `canon check` (exit 0):
 
