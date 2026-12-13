@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-if [ "$#" -lt 4 ] || [ "$#" -gt 5 ]; then
-  echo "usage: scripts/bench <alint> <archgate> <rules.d.ts> <konsistent> [project]" >&2
+if [ "$#" -lt 3 ] || [ "$#" -gt 4 ]; then
+  echo "usage: scripts/bench <alint> <archgate> <rules.d.ts> [project]" >&2
   exit 2
 fi
 runs=${BENCH_RUNS:-15}
@@ -14,6 +14,5 @@ go build -o "$work/compare" ./bench/compare
 alint=$(realpath "$1")
 archgate=$(realpath "$2")
 types=$(realpath "$3")
-konsistent=$(realpath "$4")
-project=${5:-.}
-"$work/compare" "$runs" "$work/canon" "$alint" "$archgate" "$types" "$konsistent" "$project"
+project=${4:-.}
+"$work/compare" "$runs" "$work/canon" "$alint" "$archgate" "$types" "$project"

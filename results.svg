@@ -1,57 +1,29 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 522" role="img" aria-label="canon compared with alint, Archgate and konsistent. Median of 15 runs, go1.27.4 on linux amd64">
-<style>.label, .value, .title, .heading, .sub { font: 13px ui-sans-serif, system-ui, sans-serif; fill: #6e7781 } .title { font-size: 14px; font-weight: 600 } .value { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px } .heading { font-weight: 600; fill: #8c959f } .sub { font-size: 12px; font-weight: 600 } .theirs { fill: #8c959f; fill-opacity: 0.6 } .ours { fill: #2f81f7 }</style>
-<text x="0" y="16" class="title">canon compared with alint, Archgate and konsistent</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 276" role="img" aria-label="Canon compared with alint and Archgate. Median of 15 runs, go1.27.4 on linux amd64">
+<style>.label, .value, .title, .heading { font: 13px ui-sans-serif, system-ui, sans-serif; fill: #6e7781 } .title { font-size: 14px; font-weight: 600 } .value { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px } .heading { font-weight: 600; fill: #8c959f } .theirs { fill: #8c959f; fill-opacity: 0.6 } .ours { fill: #2f81f7 }</style>
+<text x="0" y="16" class="title">Canon compared with alint and Archgate</text>
 <text x="720" y="16" text-anchor="end" class="label">Median of 15 runs, go1.27.4 on linux amd64</text>
 <rect x="0" y="29" width="12" height="12" rx="2" class="ours"/>
 <text x="18" y="40" class="label">canon</text>
 <rect x="100" y="29" width="12" height="12" rx="2" class="theirs"/>
-<text x="118" y="40" class="label">alint, Archgate, konsistent</text>
+<text x="118" y="40" class="label">alint, Archgate</text>
 <text x="0" y="74" class="heading">Time per check, in ms (shorter is faster)</text>
-<text x="0" y="98" class="sub">Text and path (9 checks)</text>
-<text x="0" y="119" class="label">canon</text>
-<rect x="110" y="108" width="59.3" height="14" rx="3" class="ours"/>
-<text x="720" y="119" text-anchor="end" class="value">8.0 ms</text>
-<text x="0" y="139" class="label">alint</text>
-<rect x="110" y="128" width="59.6" height="14" rx="3" class="theirs"/>
-<text x="720" y="139" text-anchor="end" class="value">8.0 ms</text>
-<text x="0" y="159" class="label">Archgate</text>
-<rect x="110" y="148" width="520.0" height="14" rx="3" class="theirs"/>
-<text x="720" y="159" text-anchor="end" class="value">69.7 ms</text>
-<text x="0" y="186" class="sub">Path (5 checks)</text>
-<text x="0" y="207" class="label">canon</text>
-<rect x="110" y="196" width="5.8" height="14" rx="3" class="ours"/>
-<text x="720" y="207" text-anchor="end" class="value">3.9 ms</text>
-<text x="0" y="227" class="label">alint</text>
-<rect x="110" y="216" width="8.9" height="14" rx="3" class="theirs"/>
-<text x="720" y="227" text-anchor="end" class="value">6.1 ms</text>
-<text x="0" y="247" class="label">Archgate</text>
-<rect x="110" y="236" width="89.9" height="14" rx="3" class="theirs"/>
-<text x="720" y="247" text-anchor="end" class="value">61.1 ms</text>
-<text x="0" y="267" class="label">konsistent</text>
-<rect x="110" y="256" width="520.0" height="14" rx="3" class="theirs"/>
-<text x="720" y="267" text-anchor="end" class="value">353.7 ms</text>
-<text x="0" y="308" class="heading">Peak memory per check, in MiB (shorter is less)</text>
-<text x="0" y="332" class="sub">Text and path (9 checks)</text>
-<text x="0" y="353" class="label">canon</text>
-<rect x="110" y="342" width="57.6" height="14" rx="3" class="ours"/>
-<text x="720" y="353" text-anchor="end" class="value">7.6 MiB</text>
-<text x="0" y="373" class="label">alint</text>
-<rect x="110" y="362" width="106.4" height="14" rx="3" class="theirs"/>
-<text x="720" y="373" text-anchor="end" class="value">14.0 MiB</text>
-<text x="0" y="393" class="label">Archgate</text>
-<rect x="110" y="382" width="520.0" height="14" rx="3" class="theirs"/>
-<text x="720" y="393" text-anchor="end" class="value">68.3 MiB</text>
-<text x="0" y="420" class="sub">Path (5 checks)</text>
-<text x="0" y="441" class="label">canon</text>
-<rect x="110" y="430" width="30.1" height="14" rx="3" class="ours"/>
-<text x="720" y="441" text-anchor="end" class="value">7.3 MiB</text>
-<text x="0" y="461" class="label">alint</text>
-<rect x="110" y="450" width="53.3" height="14" rx="3" class="theirs"/>
-<text x="720" y="461" text-anchor="end" class="value">13.0 MiB</text>
-<text x="0" y="481" class="label">Archgate</text>
-<rect x="110" y="470" width="270.8" height="14" rx="3" class="theirs"/>
-<text x="720" y="481" text-anchor="end" class="value">65.8 MiB</text>
-<text x="0" y="501" class="label">konsistent</text>
-<rect x="110" y="490" width="520.0" height="14" rx="3" class="theirs"/>
-<text x="720" y="501" text-anchor="end" class="value">126.3 MiB</text>
+<text x="0" y="99" class="label">canon</text>
+<rect x="110" y="88" width="85.2" height="14" rx="3" class="ours"/>
+<text x="720" y="99" text-anchor="end" class="value">13.0 ms</text>
+<text x="0" y="121" class="label">alint</text>
+<rect x="110" y="110" width="77.6" height="14" rx="3" class="theirs"/>
+<text x="720" y="121" text-anchor="end" class="value">11.8 ms</text>
+<text x="0" y="143" class="label">Archgate</text>
+<rect x="110" y="132" width="520.0" height="14" rx="3" class="theirs"/>
+<text x="720" y="143" text-anchor="end" class="value">79.1 ms</text>
+<text x="0" y="186" class="heading">Peak memory per check, in MiB (shorter is less)</text>
+<text x="0" y="211" class="label">canon</text>
+<rect x="110" y="200" width="56.8" height="14" rx="3" class="ours"/>
+<text x="720" y="211" text-anchor="end" class="value">7.4 MiB</text>
+<text x="0" y="233" class="label">alint</text>
+<rect x="110" y="222" width="106.7" height="14" rx="3" class="theirs"/>
+<text x="720" y="233" text-anchor="end" class="value">14.0 MiB</text>
+<text x="0" y="255" class="label">Archgate</text>
+<rect x="110" y="244" width="520.0" height="14" rx="3" class="theirs"/>
+<text x="720" y="255" text-anchor="end" class="value">68.2 MiB</text>
 </svg>

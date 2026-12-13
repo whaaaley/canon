@@ -556,23 +556,23 @@ It let the heap double past what is live.
 """
 
 [[rule]]
-title = "The README charts canon against alint, Archgate and konsistent on shared checks"
+title = "The README charts canon against alint and Archgate on shared checks"
 paths = ["README.md", "scripts/bench", "bench/**", "results.svg"]
 claims = [
   { op = "contains", value = "<img src=\"results.svg\"" },
-  { op = "contains", value = "each holding only checks every tool in that suite can state" },
+  { op = "contains", value = "nine shared text and path checks" },
   { op = "contains", value = "go build -o \"$work/compare\" ./bench/compare" },
 ]
 body = """
-The benchmark times canon against alint, Archgate and konsistent on two suites of shared checks, each written in the tool's own format, on a copy of this repository, plotting median time and peak memory.
+The benchmark times canon against alint and Archgate on nine shared text and path checks, each written in the tool's own format, on a copy of this repository, plotting median time and peak memory.
 scripts/bench builds canon and bench/compare from the working tree, and every run is its own process, after one untimed run that warms the file cache.
 Value checks and clashes between rules have no counterpart in the other tools, so the chart leaves them out.
 """
 
 [[rule.rejected]]
-option = "Chart canon against alint and Archgate alone"
+option = "Include konsistent in the benchmark chart"
 why = """
-Adding konsistent on the shared path suite covers the structural checker canon replaced alongside the two text-and-path checkers.
+konsistent does not check plain file text and does not target low latency, so it cannot run the shared text-and-path suite and skews the chart; README.md mentions it in prose instead.
 """
 
 [[rule.rejected]]
@@ -982,7 +982,7 @@ paths = ["bench/*", "!bench/compare"]
 kind = "dir"
 forbidden = true
 body = """
-bench/ holds only bench/compare, which scripts/bench builds to time canon against alint, Archgate and konsistent.
+bench/ holds only bench/compare, which scripts/bench builds to time canon against alint and Archgate.
 Unused benchmark programs beside it add code nobody runs or tests.
 """
 

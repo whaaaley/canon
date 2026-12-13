@@ -9,7 +9,7 @@
 Canon is a typed rule checker for coding agents.
 Canon checks a project's rules against each other through a type system, not just against files directly.
 
-<img src="results.svg" width="100%" alt="Time and peak memory of canon, alint, Archgate and konsistent on shared checks">
+<img src="results.svg" width="100%" alt="Time and peak memory of canon, alint and Archgate on shared checks">
 
 A project's rules are the choices it holds itself to, such as "use SQLite", "return errors instead of panicking" or "every component has a test beside it".
 Canon reads them from one file, `canon.toml`, where each rule is data that `canon check` tests.
@@ -408,22 +408,18 @@ While any schema problem remains (invalid TOML, unknown keys, bad types, invalid
 
 ## Performance
 
-The chart at the top times canon against [alint](https://github.com/asamarts/alint), [Archgate](https://cli.archgate.dev) and [konsistent](https://github.com/vercel-labs/konsistent), three other tools that check a repository's files and layout against its rules, and records each run's peak memory.
-The benchmark runs two suites, each holding only checks every tool in that suite can state:
-
-- **Text and path checks (9 checks):** Canon, alint and Archgate run the same five forbidden-text checks, two required-text checks and two file-existence checks; konsistent is omitted because it does not check plain file text.
-- **Path checks (5 checks):** Canon, alint, Archgate and konsistent run the same four file-existence checks and one forbidden-path check.
-
-Each tool gets those checks in its own format: `canon.toml` for canon, `.alint.yml` for alint, a JSON conventions file for konsistent, and for Archgate one ADR whose rules file states each check as the plain test a user would write.
-Both suites run on a copy of this repository, reporting median wall time and peak memory per check.
+The chart at the top times Canon against [alint](https://github.com/asamarts/alint) and [Archgate](https://cli.archgate.dev), two other tools that check a repository's files and layout against its rules, and records each run's peak memory.
+All three run the same nine shared text and path checks (five forbidden-text checks, two required-text checks, and two file-existence checks) on a copy of this repository.
+Each tool gets those checks in its own format: `canon.toml` for canon, `.alint.yml` for alint, and for Archgate one ADR whose rules file states each check as the plain test a user would write.
 `results.json` holds every median with the fastest and slowest run.
 
-Canon's Value checks and its clashes between rules have no counterpart in alint, Archgate or konsistent, so the chart does not time them.
+[konsistent](https://github.com/vercel-labs/konsistent) is omitted from the chart because it checks repository layout rather than plain file text and does not target low latency; see [Prior art](#prior-art) for how Canon's Path checks relate to konsistent.
+Canon's Value checks and its clashes between rules have no counterpart in alint or Archgate, so the chart does not time them.
 
-To run it, install alint, Archgate and konsistent, run `archgate init` in any folder to get the `rules.d.ts` its rules files reference, then from this repository's root:
+To run it, install alint and Archgate, run `archgate init` in any folder to get the `rules.d.ts` its rules files reference, then from this repository's root:
 
 ```sh
-scripts/bench "$(command -v alint)" "$(command -v archgate)" <folder>/.archgate/rules.d.ts "$(command -v konsistent)"
+scripts/bench "$(command -v alint)" "$(command -v archgate)" <folder>/.archgate/rules.d.ts
 ```
 
 `scripts/bench` builds canon and `bench/compare` from the working tree.

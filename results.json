@@ -4,114 +4,46 @@
   "arch": "amd64",
   "project": "canon",
   "files": 105,
+  "checks": 9,
   "runs": 15,
-  "suites": [
-    {
-      "name": "text-and-path",
-      "checks": 9
-    },
-    {
-      "name": "path",
-      "checks": 5
-    }
-  ],
   "rows": [
     {
-      "suite": "text-and-path",
       "tool": "canon",
       "time": {
-        "min": 7.50779,
-        "median": 7.954403,
-        "max": 10.652992
+        "min": 8.793224,
+        "median": 12.952009,
+        "max": 15.423904
       },
       "memory": {
-        "min": 5.5546875,
-        "median": 7.56640625,
-        "max": 9.59765625
+        "min": 5.1484375,
+        "median": 7.44921875,
+        "max": 9.64453125
       }
     },
     {
-      "suite": "text-and-path",
       "tool": "alint",
       "time": {
-        "min": 6.936027,
-        "median": 7.985524000000001,
-        "max": 12.184367
+        "min": 8.949529,
+        "median": 11.797012,
+        "max": 21.929968000000002
       },
       "memory": {
-        "min": 11.86328125,
-        "median": 13.9609375,
-        "max": 14.17578125
+        "min": 11.8671875,
+        "median": 13.98828125,
+        "max": 14.41796875
       }
     },
     {
-      "suite": "text-and-path",
       "tool": "Archgate",
       "time": {
-        "min": 64.451089,
-        "median": 69.696072,
-        "max": 83.089755
+        "min": 70.490393,
+        "median": 79.07951800000001,
+        "max": 108.372468
       },
       "memory": {
-        "min": 67.79296875,
-        "median": 68.2578125,
-        "max": 68.84765625
-      }
-    },
-    {
-      "suite": "path",
-      "tool": "canon",
-      "time": {
-        "min": 3.267583,
-        "median": 3.9251190000000005,
-        "max": 7.494156
-      },
-      "memory": {
-        "min": 5.15625,
-        "median": 7.3203125,
-        "max": 7.48828125
-      }
-    },
-    {
-      "suite": "path",
-      "tool": "alint",
-      "time": {
-        "min": 5.803573999999999,
-        "median": 6.08782,
-        "max": 7.601042
-      },
-      "memory": {
-        "min": 10.9921875,
-        "median": 12.953125,
-        "max": 13.1328125
-      }
-    },
-    {
-      "suite": "path",
-      "tool": "Archgate",
-      "time": {
-        "min": 55.989222999999996,
-        "median": 61.132855,
-        "max": 71.695921
-      },
-      "memory": {
-        "min": 65.1875,
-        "median": 65.7890625,
-        "max": 66.3359375
-      }
-    },
-    {
-      "suite": "path",
-      "tool": "konsistent",
-      "time": {
-        "min": 331.208006,
-        "median": 353.745977,
-        "max": 424.207878
-      },
-      "memory": {
-        "min": 124.63671875,
-        "median": 126.34375,
-        "max": 126.98828125
+        "min": 67.5703125,
+        "median": 68.17578125,
+        "max": 68.609375
       }
     }
   ]
