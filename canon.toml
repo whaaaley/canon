@@ -1,5 +1,5 @@
 version = 3
-ignore = [".git/**", ".saga/**", "poc/**", "PLAN.md", "TODO.md"]
+ignore = [".git/**", ".saga/**", ".agents/**", ".claude/**", "scripts/agent-hooks/**", "poc/**", "PLAN.md", "TODO.md"]
 uses = []
 
 [keys]
@@ -1008,60 +1008,83 @@ scripts/bench stopped calling measure and chart once bench/compare replaced the 
 """
 
 [[rule]]
-title = "No unused acpx config"
-paths = [".acpxrc.json"]
+title = "Root holds only canon's allowed folders"
+paths = ["*", "!.github", "!bench", "!chapters", "!logos", "!sagas", "!scripts", "!src", "!testdata"]
+kind = "dir"
 forbidden = true
 why = """
-scripts/review and scripts/build invoke agy directly rather than through acpx, so no .acpxrc.json lives in the repository.
-"""
-
-[[rule.rejected]]
-option = "Keep .acpxrc.json for acpx runs"
-why = """
-Neither script reads .acpxrc.json after switching to direct agy invocation.
+The repository root holds only the eight tracked folders (.github, bench, chapters, logos, sagas, scripts, src and testdata) beside ignored local tool state.
+Stray top-level folders such as build/, dist/, node_modules/ or a per-repository .notes/ folder are caught immediately.
 """
 
 [[rule]]
-title = "No removed JS or konsistent manifests"
-paths = ["package.json", "pnpm-lock.yaml", "konsistent.json", "node_modules/**"]
+title = "Root holds only canon's allowed files"
+paths = ["*", "!.gitignore", "!LICENSE", "!README.md", "!SKILL.md", "!canon.toml", "!go.mod", "!go.sum", "!main.go", "!results.json", "!results.svg", "!tools.config.json"]
+kind = "file"
 forbidden = true
 why = """
-canon is a single Go module that checks its own layout in canon.toml, so no JS manifest, lockfile, konsistent config or node_modules folder lives in the repository.
+The repository root holds only canon's eleven tracked files beside the AGENTS.md and CLAUDE.md symlinks and ignored PLAN.md and TODO.md.
+Stray root files such as compiled binaries, notes or removed JS, konsistent, parity or acpx manifests are caught immediately.
+"""
+
+[[rule.rejected]]
+option = "Keep separate blocklists for .acpxrc.json, JS manifests, stray markdown and .notes"
+why = """
+Individual blocklists catch only named leftovers, whereas root file and folder allowlists reject any unlisted file or folder.
+"""
+
+[[rule]]
+title = "bench holds only compare Go files"
+paths = ["bench/**", "!bench/compare/*.go"]
+kind = "file"
+forbidden = true
+why = """
+Files under bench/ are limited to Go source files in bench/compare/, keeping stray notes, binaries and unused benchmark tools out of bench/.
+"""
+
+[[rule]]
+title = "logos holds only SVG files"
+paths = ["logos/**", "!logos/*.svg"]
+kind = "file"
+forbidden = true
+why = """
+logos/ holds only top-level SVG assets, keeping raster exports and stray files out of logos/.
 """
 
 [[rule]]
 title = "scripts holds only the project's active scripts"
-paths = ["scripts/*", "!scripts/bench", "!scripts/build", "!scripts/check", "!scripts/issues", "!scripts/review"]
+paths = ["scripts/**", "!scripts/bench", "!scripts/build", "!scripts/check", "!scripts/issues", "!scripts/review", "!scripts/ci/create-release.sh"]
 kind = "file"
 forbidden = true
 why = """
-Top-level files under scripts/ are restricted to the five active scripts (bench, build, check, issues and review), so dead or ad-hoc scripts are caught immediately.
+Files under scripts/ are restricted to the five active scripts (bench, build, check, issues and review) and scripts/ci/create-release.sh, so dead or ad-hoc scripts are caught immediately.
 """
 
 [[rule]]
-title = "Root holds only README and SKILL markdown files"
-paths = ["*.md", "!README.md", "!SKILL.md"]
+title = ".github holds only YAML workflows"
+paths = [".github/**", "!.github/workflows/*.yaml"]
 kind = "file"
 forbidden = true
 why = """
-The repository root holds only README.md and SKILL.md as tracked markdown files, beside the AGENTS.md and CLAUDE.md symlinks and ignored PLAN.md and TODO.md.
-Stray root markdown files such as handoffs or one-off notes belong in the workspace's shared .notes/ folder instead.
+Files under .github/ are limited to .yaml workflows under .github/workflows/, preventing .yml duplicates and stray config files.
 """
 
 [[rule]]
-title = "No per-repository notes folder"
-paths = [".notes/**"]
+title = "testdata/glob holds only vectors.tsv"
+paths = ["testdata/glob/**", "!testdata/glob/vectors.tsv"]
+kind = "file"
 forbidden = true
 why = """
-Private notes live in the workspace's flat shared .notes/ folder rather than inside a per-repository .notes/ folder.
+testdata/glob/ holds only the glob vector corpus vectors.tsv, keeping scratch files out of the corpus.
 """
 
 [[rule]]
-title = "GitHub workflows use .yaml, never .yml"
-paths = [".github/workflows/*.yml"]
+title = "testdata/fixtures holds only the four fixture files per case"
+paths = ["testdata/fixtures/**", "!testdata/fixtures/*/rules.toml", "!testdata/fixtures/*/pass.txt", "!testdata/fixtures/*/broken.txt", "!testdata/fixtures/*/want.txt"]
+kind = "file"
 forbidden = true
 why = """
-Every workflow file under .github/workflows/ uses the .yaml extension so references never split across .yml and .yaml spellings.
+Each case under testdata/fixtures/ holds only rules.toml, pass.txt, broken.txt and want.txt, preventing stray files or extra nesting inside fixtures.
 """
 
 [[rule]]
