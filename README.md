@@ -8,13 +8,13 @@ canon is a command-line tool, built for coding agents, that checks a project's r
 
 <img src="results.svg" width="100%" alt="Time and peak memory of canon, alint, Archgate and konsistent on shared checks, on an empty folder and on canon and parity">
 
-A project's rules are the choices it holds itself to, such as "split the code by area", "test coverage stays at 80% or more" or "every component has a test beside it".
+A project's rules are the choices it holds itself to, such as "use SQLite", "return errors instead of panicking" or "every component has a test beside it".
 canon reads them from one file, `canon.toml`, where each rule is data that `canon check` tests.
 
 Each rule names the paths it is about as patterns, such as `src/**` for everything under `src/`, and states what it requires in one of three categories:
 
 - Text: what the files say, such as `{ op = "not contains", value = "panic(" }`;
-- Value: what a named setting may be, such as `{ key = "test.coverage", op = ">=", value = 80 }`;
+- Value: a named setting checked for consistency across rules (without reading files), such as `{ key = "test.coverage", op = ">=", value = 80 }`;
 - Path: which files exist, such as `exists = ["src/${name}.test.ts"]` beside each `src/{name}.ts`.
 
 For example, this rule keeps `panic(` out of the code under `src/`:
@@ -136,7 +136,9 @@ This section lists exit codes, the lines canon prints for agents, the file's for
   - an unknown command or extra argument: `usage: canon check | canon show <path>... | canon help`;
   - `canon.toml` is missing: `canon: canon.toml not found`;
   - `version` is not 3: `canon: canon.toml has version <v>, and this canon reads version 3`;
-  - `uses` is not empty: `canon: uses is reserved and must be empty`.
+  - `uses` is not empty: `canon: uses is reserved and must be empty`;
+  - `canon show` on a `canon.toml` with schema problems: `canon: <first problem>`;
+  - `canon.toml` or the project folder cannot be read: `canon: <reason>`.
 
 ### Guidance for agents
 
@@ -145,7 +147,7 @@ Every run except a successful `canon show` and `canon help` ends with lines for 
 - `hint:` what the result means;
 - `next:` the command or action to take next.
 
-`canon show` prints only its output, since a script reads it.
+A successful `canon show` prints only its output, since a script reads it.
 The `hint:` and `next:` lines say only what to do.
 For example, a failed check's `next:` line says to fix each problem printed above it.
 
@@ -159,25 +161,25 @@ ignore = [".git/**", "build/**"]
 uses = []
 
 [keys]
-"code.layout" = { scope = "project", values = ["split-by-area", "one-file"] }
-"code.file_lines" = { scope = "file" }
+"db.engine" = { scope = "project", values = ["sqlite", "postgres"] }
+"test.coverage" = { scope = "file" }
 
 [[rule]]
-title = "Split the code by area"
+title = "Use SQLite for storage"
 paths = ["src/**", "!src/generated/**"]
 rules = [
-  { key = "code.layout", op = "=", value = "split-by-area" },
-  { key = "code.file_lines", op = "<=", value = 400 },
+  { key = "db.engine", op = "=", value = "sqlite" },
+  { key = "test.coverage", op = ">=", value = 80 },
 ]
 claims = [{ op = "not contains", value = "panic(" }]
 body = """
-Any amount of free text: the rule, why, and what it rests on.
+Store application data in SQLite and keep coverage at 80% or more.
 """
 
 [[rule.rejected]]
-option = "one file per layer"
+option = "Postgres"
 why = """
-A change to one feature touched every layer's file.
+The app runs as a single binary with no external database to operate.
 """
 ```
 
@@ -218,7 +220,7 @@ A claim is a TOML table of `op` and `value`, stating what the governed files hol
 | `not matches` | regular expression | no governed file matches it |
 
 A rule's claims are tested against the regular files its `paths` match.
-A `contains` or `matches` claim fails when no governed file holds it, and a `not contains` or `not matches` claim fails naming every governed file that holds it:
+Folders are ignored, regular expressions use Go's RE2 syntax, a `contains` or `matches` claim passes once any governed file holds it, and a `not contains` or `not matches` claim fails naming every governed file that holds it:
 
 ```
 "Run canon check": contains "canon check" is held by no governed file
@@ -257,8 +259,9 @@ A key reads no file: its value rules are compared with each other, which is a ch
 ### Path
 
 The Path fields state which paths exist beside each path `paths` matches.
-`paths` may hold captures: `{name}` matches one segment of `[a-zA-Z0-9_-]+` characters and binds it, the same name twice must bind the same segment, and `{name:matches(re)}` also requires the segment to match `re`.
-A target in `exists`, `absent`, `if` or `unless` names a path with `${name}` for a bound segment, or `${name:pascal}` for it in PascalCase, so `user-card` becomes `UserCard`.
+`paths` may hold captures: `{name}` matches one segment of `[a-zA-Z0-9_-]+` characters and binds it, the same name twice must bind the same segment, and `{name:matches(re)}` also requires the segment to match the unanchored RE2 pattern `re`.
+A target in `exists`, `absent`, `if` or `unless` names a path with `${name}` for a bound segment, or `${name:pascal}` for it in PascalCase (splitting on `-` and `_`, so `user-card` and `user_card` become `UserCard`).
+When a rule lists multiple positive `paths` patterns, every positive pattern must bind each capture its targets reference.
 
 | field | value | holds when |
 | --- | --- | --- |
@@ -321,7 +324,7 @@ Every other character, `[` and `]` included, matches only itself.
 
 A path matching any pattern in the top-level `ignore` list never counts, so a project lists `.git/**` there to leave out its git folder.
 canon never follows a symlink, so a symlink is governed by no rule, whatever its target.
-`canon check` reads each file a claim tests, and reports a file larger than `fileLimit` in `src/cli/cli.go` as `<path>: cannot read: larger than the file limit` instead of reading it.
+`canon check` reads each file a claim tests, and reports a file larger than `fileLimit` in `src/cli/cli.go` (8 MiB) as `<path>: cannot read: larger than the file limit` instead of reading it.
 When a path holds invalid UTF-8 or a non-printable character, canon prints it written in Go's quoted form, as `"a\nb.go"`, so each problem stays on one line.
 canon needs no version control.
 
@@ -372,7 +375,7 @@ Where an exact comparison is not built yet, canon compares less and may miss a c
 - a Text pair where either rule's paths hold a `!` pattern is not compared;
 - two required claims on one literal path, where one file must hold both, are not compared;
 - an `exists` target in one rule against an `absent` list in another is not compared, since the two rules' captures bind apart;
-- a pair whose search hits the fixed limits in `src/engine/text/machine.go` (`stateLimit` on states visited or `workLimit` on the steps it takes) is skipped without failing; canon prints `warning: "Codex review" and "No agent flags" were not decided within the search limit` instead.
+- a pair whose search hits the fixed limits in `src/engine/text/machine.go` (`stateLimit` of 200,000 states or `workLimit` on the steps it takes, 20,000,000) is skipped without failing; canon prints `warning: "Codex review" and "No agent flags" were not decided within the search limit` instead.
 
 Two `contains`-style claims, `contains` against `not contains`, need no search: they clash exactly when the forbidden text is part of the required text.
 Any other Text pair first searches for the shortest text the required claim accepts, and is settled by that text when the forbidden claim does not hold it.
@@ -395,6 +398,8 @@ Only a pair that test leaves open is searched in full.
 - a `matches` claim whose pattern no text can match;
 - a claim the governed files break;
 - a Path check the tree breaks.
+
+While any schema problem remains (invalid TOML, unknown keys, bad types, invalid regexes, or unbound captures), `canon check` stops after reporting those and skips clash, stale, and file checks.
 
 ## Performance
 
@@ -499,7 +504,7 @@ The code is formatted by `gofmt` and checked by `go vet`, which `scripts/check l
 Rewrite it as version 3 by hand, as [The rules file](#the-rules-file) describes.
 
 **`go install github.com/whaaaley/canon@latest` installs a version behind the latest.** The Go module proxy can take a while to learn about a new release.
-Install the version by name, such as `go install github.com/whaaaley/canon@v0.1.14`, or try again later.
+Install the version by name, such as `go install github.com/whaaaley/canon@v0.2.0`, or try again later.
 
 ## License
 
