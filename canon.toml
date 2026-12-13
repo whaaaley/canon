@@ -7,15 +7,21 @@ uses = []
 "code.language" = { scope = "project" }
 
 [[rule]]
-title = "Opus 5.5 Low reviews and Hydrogen builds, each in its own session"
+title = "Opus 5.5 Low reviews and Neon High builds, each in its own session"
 paths = ["tools.config.json"]
 claims = [
   { op = "matches", value = "\"agent_review\":.*sh scripts/review.*--model claude-opus-5-5-low" },
-  { op = "matches", value = "\"agent_build\":.*sh scripts/build.*--model gemini-4-hydrogen" },
+  { op = "matches", value = "\"agent_build\":.*sh scripts/build.*--model gemini-4-neon-high" },
 ]
 why = """
-Claude Opus 5.5 Low reviews through scripts/review and Gemini 4 Hydrogen builds through scripts/build, both run directly through agy, the user's choice on 2026-12-13.
+Claude Opus 5.5 Low reviews through scripts/review and Gemini 4 Neon High builds through scripts/build, both run directly through agy.
 The builder and the reviewer each keep their own separate session, so the reviewer never reads the builder's reasoning.
+"""
+
+[[rule.rejected]]
+option = "Gemini 4 Hydrogen as the builder"
+why = """
+Switched build to Gemini 4 Neon High for stronger implementation output.
 """
 
 [[rule.rejected]]
@@ -97,7 +103,7 @@ Replacing chapters/commit.toml with saga's library copy avoids failing on unrela
 
 [[rule]]
 title = "The rules file is TOML, with unique rule titles"
-paths = ["README.md", "src/check/check.go"]
+paths = ["README.md", "src/rules/rules.go", "src/check/check.go"]
 claims = [
   { op = "contains", value = "canon.toml" },
   { op = "contains", value = "[[rule]]" },
@@ -214,8 +220,7 @@ claims = [
   { op = "not contains", value = "scripts/check structure" },
 ]
 why = """
-canon checks its own folder layout in canon.toml using Path checks, replacing konsistent.json and scripts/check structure.
-The user signed off on replacing konsistent with Path checks at the design review.
+canon checks its own folder layout in canon.toml using Path checks, replacing konsistent.json and scripts/check structure without a second tool or config file.
 """
 
 [[rule.rejected]]
@@ -468,7 +473,6 @@ why = """
 canon check counts only regular files and never follows a symlink, so a link in the project cannot make it read a file outside the folder holding canon.toml.
 It reports a governed file larger than fileLimit instead of reading it, so one huge file cannot stall or exhaust a check.
 Every path it prints that holds a control character is Go-quoted, so a crafted file name cannot forge extra problem lines.
-This closes the security review's finding on src/cli/cli.go reading through symlinks and reading files of any size.
 """
 
 [[rule]]
@@ -484,8 +488,7 @@ claims = [
 ]
 why = """
 canon's usage is one man page in man(7) section order, NAME, SYNOPSIS, DESCRIPTION, COMMANDS, EXIT STATUS and FILES, held as the single fenced block under the README's Usage heading.
-A first run, exit codes and refusals, and guidance for agents move under What it does, since they explain rather than list.
-The user asked for a man-page Usage section in the manpage saga, merged into Next release on 2026-12-10.
+A first run sits before Usage, and Refusals and Guidance for agents live under What it does, since they explain rather than list.
 """
 
 [[rule]]
@@ -499,7 +502,6 @@ claims = [
 why = """
 canon help and canon --help print the README's Usage page to stdout and exit 0, so a reader at a terminal and a reader of the README see the same page.
 The page is one Go string constant in src/cli, and a test there compares it byte for byte with the README's Usage block, since a claim tests one file and cannot compare two.
-The user asked for this in the manpage saga, merged into Next release on 2026-12-10.
 """
 
 [[rule]]
@@ -549,8 +551,7 @@ claims = [
   { op = "contains", value = "debug.SetGCPercent(gcPercent)" },
 ]
 why = """
-canon check runs once and exits, so main.go sets Go's garbage collection percent to 25, which cut the peak memory on saga's rules from about 18 to 15 MiB on an Apple M2 with no measurable change in time.
-The user chose the last memory stage to count memory above the 4.8 MiB an empty rules file already costs, since that floor is the Go runtime rather than canon's work.
+canon check runs once and exits, so main.go sets Go's garbage collection percent to 25, keeping the heap from doubling past what is live without needing a per-machine memory limit.
 """
 
 [[rule.rejected]]
@@ -612,10 +613,9 @@ claims = [
   { op = "contains", value = "c.pattern = regexp.MustCompile(c.source)" },
 ]
 why = """
-canon checks a rules file on one goroutine, so each processor past two adds only a garbage collection thread's memory, and two cut about 0.6 MiB on parity's and saga's rules on an Apple M2 at the same speed.
+canon checks a rules file on one goroutine, so each processor past two adds only a garbage collection thread's memory.
 Compile parses each pattern, which refuses every pattern regexp.Compile refuses, and builds the regexp and the search machine only once a file or a search needs them, since the shortest-text prefilter leaves many regexps unrun.
 The case-folded prefilter searches with a KMP table built once per claim, so it neither copies a file's text nor retries the literal at every byte.
-The memory stages past 20% were dropped with the user's sign-off, since on parity's rules the heap never passes 1 MB and the rest of the peak is the Go runtime and its code pages.
 """
 
 [[rule.rejected]]
@@ -720,8 +720,6 @@ claims = [
 why = """
 canon reads each governed file by opening every folder and then the file with openat and O_NOFOLLOW, so no symlink anywhere in the path is followed, and Go's syscall package does not define Openat on macOS or Windows, so canon supports Linux alone.
 The README's Install section states the limit, so go install failing on macOS or Windows reads as documented rather than as a bug.
-A portable read keeping the same refusal of symlinks is left open in PLAN.md.
-Editing this rule in place is how it lands.
 """
 
 [[rule.rejected]]
@@ -737,7 +735,7 @@ claims = [{ op = "not matches", value = "(?i)typescript" }]
 why = """
 canon checks any project's files as paths and text, so no rule, claim or plugin knows a particular programming language.
 konsistent's code predicates (its declare, export, import and call checks, 36 in all, plus barrel files and declaration order) stay with konsistent, which parses TypeScript to check them.
-The redesign's path checks take only konsistent's language-neutral features: path templates with captures, presence and absence, and gates on a file's presence.
+canon's Path checks take only konsistent's language-neutral features: path templates with captures, presence and absence, and gates on a file's presence.
 A project that replaces konsistent with canon loses its import and export checks, and that loss is accepted.
 The split across projects: a TypeScript project keeps konsistent for its TypeScript code checks only, and canon checks everything else, paths and presence included.
 A Rust or Go project uses canon alone.
@@ -788,6 +786,19 @@ Two prose fields split the rule's rationale across an unread body and a nested r
 """
 
 [[rule]]
+title = "Every rule requires why, printed in check and show output"
+paths = ["src/rules/rules.go", "src/cli/cli.go", "README.md"]
+claims = [
+  { op = "contains", value = "var required = []string{\"title\", \"paths\", \"why\"}" },
+  { op = "not contains", value = "\"body\": true" },
+  { op = "contains", value = "printWhy(stdout, \"why\", rule.Why)" },
+  { op = "contains", value = "printWhy(stdout, \"rejected \"+strconv.Quote(rejected.Option), rejected.Why)" },
+]
+why = """
+Each rule requires a non-empty why instead of an unread body, so canon check prints the rationale under every problem and clash and canon show prints both why and rejected options before an agent edits governed files.
+"""
+
+[[rule]]
 title = "Tests name each corpus by its literal path"
 paths = ["src/**/*_test.go"]
 claims = [
@@ -831,12 +842,12 @@ src/engine/ holds one folder per category, path, text and value, beside engine.g
 """
 
 [[rule]]
-title = "src holds only Go files and testdata"
-paths = ["src/**", "!src/**/*.go", "!src/**/testdata/**"]
+title = "src holds only Go files"
+paths = ["src/**", "!src/**/*.go"]
 kind = "file"
 forbidden = true
 why = """
-Files under src/ are Go source and test files or package testdata, keeping stray scripts, notes and build artifacts out of the source tree.
+Files under src/ are Go source and test files only, keeping stray scripts, notes, package testdata and build artifacts out of the source tree.
 """
 
 [[rule]]
@@ -1089,7 +1100,7 @@ Each case under testdata/fixtures/ holds only rules.toml, pass.txt, broken.txt a
 
 [[rule]]
 title = "The tool is named canon and reads canon.toml"
-paths = ["go.mod", "README.md", "SKILL.md", "src/rules/rules.go", "src/cli/cli.go"]
+paths = ["go.mod", "README.md", "SKILL.md", "src/**", "scripts/**", "sagas/**", "chapters/decisions.toml"]
 claims = [
   { op = "contains", value = "github.com/whaaaley/canon" },
   { op = "contains", value = "canon.toml" },
@@ -1097,7 +1108,7 @@ claims = [
   { op = "not contains", value = "whaaaley/decide" },
 ]
 why = """
-Once the prose decision log moved to saga and the tool became a rule checker, the tool, module, command, skill and rules file renamed from decide and decisions.toml to canon and canon.toml on 2026-12-12.
+Once the prose decision log moved to saga and the tool became a rule checker, the tool, module, command, skill and rules file renamed from decide and decisions.toml to canon and canon.toml.
 """
 
 [[rule.rejected]]
