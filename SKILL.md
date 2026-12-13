@@ -1,6 +1,6 @@
 ---
 name: canon
-description: "Keeps a project's rules in canon.toml checkable through the canon CLI: writes each rule with the paths it governs and typed checks in Text, Value or Path domains, and runs canon check until no rules clash, the files follow them, and none is stale. Use when adding, changing or rewriting a rule, running or reading canon check, or setting up canon.toml."
+description: "Keeps a project's rules in canon.toml checkable through the canon CLI: writes each rule with the paths it applies to and typed checks in Text, Value or Path domains, and runs canon check until no rules clash, the files follow them, and none is stale. Use when adding, changing or rewriting a rule, running or reading canon check, or setting up canon.toml."
 ---
 
 Run every canon command from the folder holding `canon.toml`, as `canon check`

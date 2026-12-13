@@ -14,7 +14,7 @@ Canon checks a project's rules against each other through a type system, not jus
 A project's rules are the choices it holds itself to, such as "use SQLite", "return errors instead of panicking" or "every component has a test beside it".
 Canon reads them from one file, `canon.toml`, where each rule is data that `canon check` tests.
 
-Each rule names the paths it governs as patterns, such as `src/**` for everything under `src/`, and states typed checks in three domains: Text, Value, and Path.
+Each rule lists the paths it applies to as patterns, such as `src/**` for everything under `src/`, and states typed checks in three domains: Text, Value, and Path.
 Because each check is typed data rather than free prose, Canon's type system can prove whether two rules contradict each other from the rules alone, before checking any file:
 
 - Text: what the files say, such as `{ op = "not contains", value = "panic(" }`;
