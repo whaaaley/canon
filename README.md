@@ -7,13 +7,13 @@
 </p>
 
 Canon is a rule checker for coding agents.
-Canon checks a project's rules against each other from the rules alone, not just against files directly.
+Canon checks a project's rules against each other from the rules alone, and against the files.
 
 <img src="results.svg" width="100%" alt="Time and peak memory of canon, alint and Archgate on shared checks">
 
 Rules live in one file, `canon.toml`.
 Each rule targets a set of paths (such as `src/**`) and states checks across three domains: Text, Value, and Path.
-Because each check defines a set of allowed texts, values, or paths, Canon proves whether two rules contradict each other from `canon.toml` alone, without reading any file:
+Because each check defines a set of allowed texts, values, or paths, canon proves most clashes from `canon.toml` alone, without reading any file (gated rules and non-nested file-scoped Value rules are checked against the tree):
 
 - Text: what the files say, such as `{ op = "not contains", value = "panic(" }`;
 - Value: a declared setting checked only against other rules (never read from files), such as `{ key = "test.coverage", op = ">=", value = 80 }`;
@@ -251,7 +251,7 @@ A rule with none states nothing canon can check, and `canon check` reports it.
 A TOML syntax error names the line number, and a schema problem names the key and, when known, the rule's quoted title.
 
 `[keys]` names every setting a value rule may use, each with a `scope` of `file` or `project` and, optionally, the `values` it allows.
-`ignore` lists path patterns Canon skips.
+`ignore` lists path patterns canon skips.
 `uses` is reserved for shared rule sets and must be empty.
 `version` is the file format's version, an integer, which is 3 today.
 Canon refuses a file with any other version, or none, and exits 2.
@@ -283,7 +283,7 @@ A required claim whose pattern no text can match, such as `matches "^a^"`, is re
 
 ### Value
 
-A value rule reads no file: it declares a constraint on a named setting in `[keys]`, and Canon checks only that the rules governing the same project or path can all agree on a value.
+A value rule reads no file: it declares a constraint on a named setting in `[keys]`, and canon checks only that the rules governing the same project or path can all agree on a value.
 Each value rule is a TOML table of `key`, `op` and `value` that allows a set of values for its key:
 
 | op | value | allows |
@@ -463,12 +463,12 @@ While any schema problem remains (invalid TOML, unknown keys, bad types, invalid
 
 ## Performance
 
-The chart at the top times Canon against [alint](https://github.com/asamarts/alint) and [Archgate](https://cli.archgate.dev), two other tools that check a repository's files and layout against its rules, and records each run's peak memory.
+The chart at the top times canon against [alint](https://github.com/asamarts/alint) and [Archgate](https://cli.archgate.dev), two other tools that check a repository's files and layout against its rules, and records each run's peak memory.
 All three run the same nine shared text and path checks (five forbidden-text checks, two required-text checks, and two file-existence checks) on a copy of this repository.
 Each tool gets those checks in its own format: `canon.toml` for canon, `.alint.yml` for alint, and for Archgate one ADR whose rules file states each check as the plain test a user would write.
 `results.json` holds every median with the fastest and slowest run.
 
-[konsistent](https://github.com/vercel-labs/konsistent) is omitted from the chart because it checks repository layout rather than plain file text and does not target low latency; see [Prior art](#prior-art) for how Canon's Path checks relate to konsistent.
+[konsistent](https://github.com/vercel-labs/konsistent) is omitted from the chart because it checks repository layout rather than plain file text and does not target low latency; see [Prior art](#prior-art) for how canon's Path checks relate to konsistent.
 Canon's Value checks and its clashes between rules have no counterpart in alint or Archgate, so the chart does not time them.
 
 To run it, install alint and Archgate, run `archgate init` in any folder to get the `rules.d.ts` its rules files reference, then from this repository's root:
@@ -495,7 +495,7 @@ What keeps it fast:
 
 ## Prior art
 
-Tools and ideas that shaped Canon's design:
+Tools and ideas that shaped canon's design:
 
 ### Structure checkers
 

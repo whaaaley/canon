@@ -39,7 +39,7 @@ Canon refuses any other version or a non-empty `uses` list with exit 2
 Run `canon check` until it exits 0, fixing each problem it prints
 Exit 1 lists schema errors first and skips clash, stale, and file checks until they pass; exit 2 is a refusal whose `next:` line names the fix
 
-Follow the `next:` line Canon prints after every run, reading its `hint:` first
+Follow the `next:` line canon prints after every run, reading its `hint:` first
 `hint:` summarizes the result and `next:` names the single step to take
 
 Fix a broken check by changing the files to follow it, or by editing its rule with the user's acceptance, never by loosening the check
@@ -52,4 +52,4 @@ Fix a stale rule (`matches no file` or `matches no folder`) by updating its `pat
 A `forbidden` or `absent` rule is never stale, and empty folders do not count for `kind = "dir"`
 
 When `canon check` prints `warning: ... were not decided within the search limit`, rewrite those patterns into simpler regexes matching the same texts; when it prints `warning: ... was/were not compared, since ... has ! patterns`, check that pair by hand
-Either warning marks a pair Canon could not prove clash-free, so leaving it unchecked can hide a real clash
+Either warning marks a pair canon could not prove clash-free, so leaving it unchecked can hide a real clash
