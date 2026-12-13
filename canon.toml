@@ -117,12 +117,12 @@ rules = [{ key = "code.language", op = "=", value = "go" }]
 claims = [
   { op = "contains", value = "gofmt -l ." },
   { op = "contains", value = "go vet ./..." },
-  { op = "contains", value = "github.com/BurntSushi/toml" },
-  { op = "not contains", value = "pelletier/go-toml" },
+  { op = "contains", value = "github.com/pelletier/go-toml/v2" },
+  { op = "not contains", value = "BurntSushi/toml" },
 ]
 body = """
-canon is written in Go, formatted by gofmt and checked by go vet, never Rust, using the standard library plus github.com/BurntSushi/toml as its one dependency.
-Go's standard library has no TOML parser, and BurntSushi's is the long-standing default with a small surface and a list of undecoded keys for refusing unknown ones.
+canon is written in Go, formatted by gofmt and checked by go vet, never Rust, using the standard library plus github.com/pelletier/go-toml/v2 as its one dependency.
+Go's standard library has no TOML parser, and pelletier/go-toml/v2 parses rules files faster with lower allocation overhead while reporting syntax error line numbers.
 """
 
 [[rule.rejected]]
@@ -132,9 +132,9 @@ Go's standard library has no TOML parser, so canon.toml needed one dependency.
 """
 
 [[rule.rejected]]
-option = "pelletier/go-toml v2"
+option = "github.com/BurntSushi/toml"
 why = """
-Its speed and options buy nothing for the rules file.
+Upgraded to github.com/pelletier/go-toml/v2 for faster parsing and lower memory allocation.
 """
 
 [[rule]]

@@ -12,7 +12,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/BurntSushi/toml"
+	"github.com/pelletier/go-toml/v2"
 
 	"github.com/whaaaley/canon/src/engine/path"
 	"github.com/whaaaley/canon/src/engine/value"
@@ -112,11 +112,13 @@ func Load(dir string) (File, []string, error) {
 	file := File{Keys: readKeys(raw, &problems)}
 	file.Ignore = topList(raw, "ignore", &problems)
 	topList(raw, "uses", &problems)
-	tables, isTables := raw["rule"].([]map[string]any)
-	if _, present := raw["rule"]; present && !isTables {
-		problems = append(problems, "rule must be an array of [[rule]] tables")
+	var ruleTables []map[string]any
+	if _, present := raw["rule"]; present {
+		ruleTables = tables(raw, "rule", func(string) {
+			problems = append(problems, "rule must be an array of [[rule]] tables")
+		})
 	}
-	for index, table := range tables {
+	for index, table := range ruleTables {
 		file.Rules = append(file.Rules, readRule(index, table, &problems))
 	}
 	count := map[string]int{}
@@ -143,10 +145,11 @@ func read(dir string) (map[string]any, []string, error) {
 		return nil, nil, err
 	}
 	raw := map[string]any{}
-	if _, err := toml.Decode(string(text), &raw); err != nil {
-		var parseError toml.ParseError
-		if errors.As(err, &parseError) {
-			return nil, []string{fmt.Sprintf("%s: line %d: %s", FileName, parseError.Position.Line, parseError.Message)}, nil
+	if err := toml.Unmarshal(text, &raw); err != nil {
+		var decodeError *toml.DecodeError
+		if errors.As(err, &decodeError) {
+			row, _ := decodeError.Position()
+			return nil, []string{fmt.Sprintf("%s: line %d: %s", FileName, row, decodeError.Error())}, nil
 		}
 		return nil, []string{FileName + ": " + err.Error()}, nil
 	}

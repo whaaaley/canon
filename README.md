@@ -507,7 +507,7 @@ Run each check from the repository's root:
 
 ## Code style
 
-Canon is written in Go with one dependency, `github.com/BurntSushi/toml`, which reads the rules file.
+Canon is written in Go with one dependency, `github.com/pelletier/go-toml/v2`, which reads the rules file.
 The code is formatted by `gofmt` and checked by `go vet`, which `scripts/check lint` runs.
 
 ## Unsupported
