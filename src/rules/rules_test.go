@@ -287,6 +287,7 @@ func TestLoad(t *testing.T) {
 		{"reports an absent capture not bound by paths", header + "[[rule]]\ntitle = \"t\"\npaths = [\"src/{name}.ts\"]\nabsent = [\"src/${other}.bak\"]\n", "other"},
 		{"reports an unless capture not bound by paths", header + "[[rule]]\ntitle = \"t\"\npaths = [\"src/{name}.ts\"]\nunless = [\"src/${other}.skip\"]\nforbidden = true\n", "other"},
 		{"reports a target pascal capture not bound by paths", header + "[[rule]]\ntitle = \"t\"\npaths = [\"src/{name}.ts\"]\nif = [\"src/${missing:pascal}.ts\"]\nforbidden = true\n", "missing"},
+		{"reports a capture not bound when paths holds only negations", header + "[[rule]]\ntitle = \"t\"\npaths = [\"!src/{name}.ts\"]\nexists = [\"src/${name}.test.ts\"]\n", "name"},
 	}
 	for _, c := range pathErrors {
 		t.Run(c.name, func(t *testing.T) {

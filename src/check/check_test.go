@@ -667,4 +667,16 @@ func TestPathChecks(t *testing.T) {
 			t.Fatalf("problems = %v, want %v", problems, want)
 		}
 	})
+
+	t.Run("deduplicates entries in all when a path appears as both file and directory", func(t *testing.T) {
+		file := rules.File{Rules: []rules.Rule{
+			{Name: "r1", Paths: []string{"src"}, Forbidden: true},
+		}}
+
+		problems, _ := Run(file, []string{"src", "src/a.go"}, none)
+
+		if want := []string{"r1: src is forbidden"}; !slices.Equal(problems, want) {
+			t.Fatalf("problems = %v, want %v", problems, want)
+		}
+	})
 }
