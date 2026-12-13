@@ -21,6 +21,8 @@ const usage = "usage: canon check | canon show <path>... | canon help"
 func Run(args []string, dir string, stdout io.Writer) int {
 	if len(args) == 1 && (args[0] == "help" || args[0] == "--help") {
 		fmt.Fprint(stdout, page)
+		fmt.Fprintln(stdout, "hint: canon takes check, show with paths, or help")
+		fmt.Fprintln(stdout, "next: run canon check")
 		return 0
 	}
 	if len(args) > 1 && args[0] == "show" {
@@ -84,10 +86,23 @@ func runShow(dir string, paths []string, stdout io.Writer) int {
 	if len(problems) > 0 {
 		return refusal(stdout, "canon: "+problems[0], "show needs a rules file with no schema problems", "fix what the line above names, then run canon show again")
 	}
+	count := 0
 	for _, rule := range file.Rules {
 		if path.Governs(rule.Paths, paths) {
 			fmt.Fprintln(stdout, rule.Name)
+			count++
 		}
+	}
+	switch count {
+	case 0:
+		fmt.Fprintln(stdout, "hint: no matching rules")
+		fmt.Fprintln(stdout, "next: run canon check after editing")
+	case 1:
+		fmt.Fprintln(stdout, "hint: 1 matching rule")
+		fmt.Fprintln(stdout, "next: follow the rule printed above, then run canon check")
+	default:
+		fmt.Fprintf(stdout, "hint: %d matching rules\n", count)
+		fmt.Fprintln(stdout, "next: follow each rule printed above, then run canon check")
 	}
 	return 0
 }

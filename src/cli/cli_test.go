@@ -111,8 +111,9 @@ func TestHelp(t *testing.T) {
 
 			code, out := project(t, map[string]string{}).run(t, arg)
 
-			if code != 0 || out != block {
-				t.Fatalf("exit %d, output differs from the README's Usage block:\n%s", code, out)
+			want := block + "hint: canon takes check, show with paths, or help\nnext: run canon check\n"
+			if code != 0 || out != want {
+				t.Fatalf("exit %d, output differs from the README's Usage block with guidance:\n%s", code, out)
 			}
 		})
 	}
@@ -506,8 +507,9 @@ func TestShow(t *testing.T) {
 
 		code, out := project(t, files).run(t, "show", "src/a.go")
 
-		if code != 0 || out != "\"Rule one\"\n" {
-			t.Fatalf("exit %d, output %q", code, out)
+		want := "\"Rule one\"\nhint: 1 matching rule\nnext: follow the rule printed above, then run canon check\n"
+		if code != 0 || out != want {
+			t.Fatalf("exit %d, output %q, want %q", code, out, want)
 		}
 	})
 
@@ -516,8 +518,9 @@ func TestShow(t *testing.T) {
 
 		code, out := project(t, files).run(t, "show", "src/a.go")
 
-		if code != 0 || out != "" {
-			t.Fatalf("exit %d, output %q", code, out)
+		want := "hint: no matching rules\nnext: run canon check after editing\n"
+		if code != 0 || out != want {
+			t.Fatalf("exit %d, output %q, want %q", code, out, want)
 		}
 	})
 
@@ -526,8 +529,9 @@ func TestShow(t *testing.T) {
 
 		code, out := project(t, files).run(t, "show", "src/a.go", "src/b.go", "README.md")
 
-		if code != 0 || out != "\"Rule one\"\n\"Rule two\"\n" {
-			t.Fatalf("exit %d, output %q", code, out)
+		want := "\"Rule one\"\n\"Rule two\"\nhint: 2 matching rules\nnext: follow each rule printed above, then run canon check\n"
+		if code != 0 || out != want {
+			t.Fatalf("exit %d, output %q, want %q", code, out, want)
 		}
 	})
 
@@ -545,8 +549,9 @@ func TestShow(t *testing.T) {
 
 		code, out := project(t, files).run(t, "show", "src", "src/a.go")
 
-		if code != 0 || out != "\"Rule one\"\n\"Rule two\"\n" {
-			t.Fatalf("exit %d, output %q", code, out)
+		want := "\"Rule one\"\n\"Rule two\"\nhint: 2 matching rules\nnext: follow each rule printed above, then run canon check\n"
+		if code != 0 || out != want {
+			t.Fatalf("exit %d, output %q, want %q", code, out, want)
 		}
 	})
 }

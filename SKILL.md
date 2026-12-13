@@ -39,7 +39,7 @@ An agent widening any of them weakens what check requires without the user's sig
 Write a new file as `version = 3`, with `ignore`, `uses = []` and a `[keys]` table before the first `[[rule]]`, as the README's example shows
 Canon refuses any other version and reads no other format
 
-Follow the `next:` line canon prints after every run except a successful `canon show` and `canon help`, reading its `hint:` first
+Follow the `next:` line canon prints after every run, reading its `hint:` first
 The `hint:` line says what the result means, and the `next:` line names the one step to take
 
 Run `canon check` until it exits 0, fixing each problem it prints

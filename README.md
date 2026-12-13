@@ -40,6 +40,8 @@ rules = [{ key = "test.coverage", op = "<=", value = 50 }]
 
 ```
 Conflict: "High coverage" and "Low coverage" cannot both hold for test.coverage on src/reports/*.go: "High coverage" allows >= 80, "Low coverage" allows <= 50
+hint: 1 problem
+next: fix each problem printed above, then run canon check again
 ```
 
 `canon check` reports three kinds of problem:
@@ -102,8 +104,7 @@ DESCRIPTION
     pair of rules that clash, each rule the files break, and each rule
     whose paths match nothing, one problem per line. No language model
     is involved: the same rules and files always give the same problems.
-    Every run except canon help and a successful canon show ends
-    with a hint: line and a next: line for an agent.
+    Every run ends with a hint: line and a next: line for an agent.
 
 COMMANDS
     check
@@ -145,14 +146,44 @@ FILES
 
 ### Guidance for agents
 
-Every run except a successful `canon show` and `canon help` ends with lines for an agent reading the output:
+Every run ends with a `hint:` line and a `next:` line for an agent reading the output:
 
 - `hint:` what the result means;
 - `next:` the command or action to take next.
 
-A successful `canon show` prints only its output, since a script reads it.
 The `hint:` and `next:` lines say only what to do.
-For example, a failed check's `next:` line says to fix each problem printed above it.
+
+Passing `canon check` (exit 0):
+
+```
+hint: no problems
+next: add each new rule to canon.toml, then run canon check again
+```
+
+Failing `canon check` (exit 1):
+
+```
+"Return errors instead of panicking": not contains "panic(" is held by src/run.go
+"Test every component": src/ui/card.tsx needs src/ui/card.test.ts
+hint: 2 problems
+next: fix each problem printed above, then run canon check again
+```
+
+`canon show src/run.go` (exit 0):
+
+```
+"Return errors instead of panicking"
+hint: 1 matching rule
+next: follow the rule printed above, then run canon check
+```
+
+Refusal (exit 2):
+
+```
+canon: canon.toml not found
+hint: canon could not read the rules
+next: fix what the line above names, then run canon check again
+```
 
 ### The rules file
 

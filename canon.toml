@@ -504,12 +504,18 @@ claims = [
   { op = "matches", value = "^- `2`: canon refused to run" },
   { op = "matches", value = "^- `next:` " },
   { op = "matches", value = "^- `hint:` " },
-  { op = "contains", value = "Every run except a successful `canon show` and `canon help` ends with lines" },
+  { op = "contains", value = "Every run ends with a `hint:` line and a `next:` line" },
   { op = "not contains", value = "don't:" },
 ]
 body = """
-canon exits 0 when done, 1 when the rules have problems, and 2 when it refuses to run, ending every run with a hint: line and a next: line, except canon show and canon help, which print only their output.
+canon exits 0 when done, 1 when the rules have problems, and 2 when it refuses to run, ending every run (check, show, help, and refusals) with a hint: line and a next: line.
 It prints no don't: line, since naming a forbidden shortcut can prime an agent toward it.
+"""
+
+[[rule.rejected]]
+option = "Omit hint and next from canon show and canon help"
+why = """
+Every CLI call prints hint: and next: so agents always get uniform guidance regardless of subcommand.
 """
 
 [[rule.rejected]]
