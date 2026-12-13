@@ -6,7 +6,7 @@
 
 decide is a command-line tool, built for coding agents, that checks a project's rules against its files and against each other.
 
-<img src="results.svg" width="100%" alt="Time and peak memory of decide, alint and Archgate on the same checks, on an empty folder and on decide and parity">
+<img src="results.svg" width="100%" alt="Time and peak memory of decide, alint, Archgate and konsistent on shared checks, on an empty folder and on canon and parity">
 
 A project's rules are the choices it holds itself to, such as "split the code by area", "test coverage stays at 80% or more" or "every component has a test beside it".
 decide reads them from one file, `decisions.toml`, where each rule is data that `decide check` tests.
@@ -396,22 +396,25 @@ Only a pair that test leaves open is searched in full.
 
 ## Performance
 
-The chart at the top times decide against [alint](https://github.com/asamarts/alint) and [Archgate](https://cli.archgate.dev), two other tools that check a repository's files against its rules, and records each run's peak memory.
-All three run the same checks, the ones each tool can state: text no file may hold, text some file must hold, and paths that must exist.
-Each tool gets those checks in its own format: `decisions.toml` for decide, `.alint.yml` for alint, and for Archgate one ADR whose rules file states each check as the plain test a user would write.
-The rows time each tool on a copy of decide and of parity, and on an empty folder holding one rule, which measures startup apart from the per-file work.
+The chart at the top times decide against [alint](https://github.com/asamarts/alint), [Archgate](https://cli.archgate.dev) and [konsistent](https://github.com/vercel-labs/konsistent), three other tools that check a repository's files and layout against its rules, and records each run's peak memory.
+The benchmark runs two suites, each holding only checks every tool in that suite can state:
+
+- **Text and path checks (9 checks):** decide, alint and Archgate run the same five forbidden-text checks, two required-text checks and two file-existence checks; konsistent is omitted because it does not check plain file text.
+- **Path checks (5 checks):** decide, alint, Archgate and konsistent run the same four file-existence checks and one forbidden-path check.
+
+Each tool gets those checks in its own format: `decisions.toml` for decide, `.alint.yml` for alint, a JSON conventions file for konsistent, and for Archgate one ADR whose rules file states each check as the plain test a user would write.
+The rows time each tool on a copy of this repository and of parity, and on an empty folder holding one rule, which measures startup apart from the per-file work.
 `results.json` holds every median with the fastest and slowest run.
 
-The checks are text and path checks only, since those are the ones the three tools share.
-decide's Value checks and its clashes between rules have no counterpart in alint or Archgate, so the chart does not time them.
+decide's Value checks and its clashes between rules have no counterpart in alint, Archgate or konsistent, so the chart does not time them.
 
-To run it, install alint and Archgate, run `archgate init` in any folder to get the `rules.d.ts` its rules files reference, clone parity beside decide, then from decide's root:
+To run it, install alint, Archgate and konsistent, run `archgate init` in any folder to get the `rules.d.ts` its rules files reference, clone parity beside this repository, then from its root:
 
 ```sh
-scripts/bench "$(command -v alint)" "$(command -v archgate)" <folder>/.archgate/rules.d.ts ../decide ../parity
+scripts/bench "$(command -v alint)" "$(command -v archgate)" <folder>/.archgate/rules.d.ts "$(command -v konsistent)" . ../parity
 ```
 
-`scripts/bench` builds decide and `bench/compare` from the working tree, and `bench/compare` copies each project without its `.git` folder, writes each tool's rules into the copy, and runs every tool `BENCH_RUNS` times, 15 by default, after one untimed run that warms the file cache.
+`scripts/bench` builds decide and `bench/compare` from the working tree, and `bench/compare` copies each project's tracked files, writes each tool's rules into the copy, and runs every tool `BENCH_RUNS` times, 15 by default, after one untimed run that warms the file cache.
 Each run is its own process, so memory is the process's whole peak, the runtime each tool needs included.
 
 What keeps it fast:

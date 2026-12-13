@@ -11,7 +11,6 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"syscall"
 	"time"
 )
 
@@ -21,7 +20,7 @@ type check struct {
 	text string
 }
 
-var checks = []check{
+var textAndPathChecks = []check{
 	{"forbid", "**/*.go", "panic("},
 	{"forbid", "**/*.go", "fmt.Print("},
 	{"forbid", "**/*.go", "TODO"},
@@ -33,13 +32,27 @@ var checks = []check{
 	{"exists", "go.mod", ""},
 }
 
+var pathChecks = []check{
+	{"exists", "README.md", ""},
+	{"exists", "go.mod", ""},
+	{"exists", "main.go", ""},
+	{"exists", "LICENSE", ""},
+	{"forbid_path", ".acpxrc.json", ""},
+}
+
 type spread struct {
 	Min    float64 `json:"min"`
 	Median float64 `json:"median"`
 	Max    float64 `json:"max"`
 }
 
+type suiteMeta struct {
+	Name   string `json:"name"`
+	Checks int    `json:"checks"`
+}
+
 type row struct {
+	Suite   string `json:"suite"`
 	Project string `json:"project"`
 	Tool    string `json:"tool"`
 	Files   int    `json:"files"`
@@ -48,11 +61,11 @@ type row struct {
 }
 
 type results struct {
-	Platform string `json:"platform"`
-	Arch     string `json:"arch"`
-	Runs     int    `json:"runs"`
-	Checks   int    `json:"checks"`
-	Rows     []row  `json:"rows"`
+	Platform string      `json:"platform"`
+	Arch     string      `json:"arch"`
+	Runs     int         `json:"runs"`
+	Suites   []suiteMeta `json:"suites"`
+	Rows     []row       `json:"rows"`
 }
 
 type tool struct {
@@ -61,11 +74,18 @@ type tool struct {
 	write func(dir string, rules []check)
 }
 
+type suite struct {
+	name  string
+	title string
+	rules []check
+	tools []tool
+}
+
 var ruleTypes []byte
 
 func main() {
-	if len(os.Args) < 7 {
-		fail("usage: compare <runs> <decide> <alint> <archgate> <rules.d.ts> <project>...")
+	if len(os.Args) < 8 {
+		fail("usage: compare <runs> <decide> <alint> <archgate> <rules.d.ts> <konsistent> <project>...")
 	}
 	runs, err := strconv.Atoi(os.Args[1])
 	if err != nil || runs < 1 {
@@ -75,79 +95,124 @@ func main() {
 	if err != nil {
 		fail("compare: reading Archgate's rules.d.ts: " + err.Error())
 	}
-	tools := []tool{
-		{"decide", []string{os.Args[2], "check"}, writeDecide},
-		{"alint", []string{os.Args[3], "check", "--format", "json"}, writeAlint},
-		{"archgate", []string{os.Args[4], "check"}, writeArchgate},
+	decideTool := tool{"decide", []string{os.Args[2], "check"}, writeDecide}
+	alintTool := tool{"alint", []string{os.Args[3], "check", "--format", "json"}, writeAlint}
+	archgateTool := tool{"archgate", []string{os.Args[4], "check"}, writeArchgate}
+	konsistentTool := tool{"konsistent", []string{os.Args[6], "check"}, writeKonsistent}
+	suites := []suite{
+		{
+			name:  "text-and-path",
+			title: "Text and path checks",
+			rules: textAndPathChecks,
+			tools: []tool{decideTool, alintTool, archgateTool},
+		},
+		{
+			name:  "path",
+			title: "Path checks",
+			rules: pathChecks,
+			tools: []tool{decideTool, alintTool, archgateTool, konsistentTool},
+		},
 	}
+
 	scratch, err := os.MkdirTemp("", "compare")
 	if err != nil {
 		fail(err.Error())
 	}
 	defer os.RemoveAll(scratch)
 
-	out := results{Platform: runtime.GOOS, Arch: runtime.GOARCH, Runs: runs, Checks: len(checks)}
+	out := results{Platform: runtime.GOOS, Arch: runtime.GOARCH, Runs: runs}
+	for _, s := range suites {
+		out.Suites = append(out.Suites, suiteMeta{Name: s.name, Checks: len(s.rules)})
+	}
 	startup := filepath.Join(scratch, "startup")
 	must(os.MkdirAll(startup, 0o755))
 	must(os.WriteFile(filepath.Join(startup, "README.md"), []byte("# startup\n"), 0o644))
 	targets := [][2]string{{"startup", startup}}
-	for _, project := range os.Args[6:] {
-		name := filepath.Base(filepath.Clean(project))
+	for _, project := range os.Args[7:] {
+		abs, err := filepath.Abs(project)
+		must(err)
+		name := filepath.Base(abs)
 		copied := filepath.Join(scratch, name)
-		cmd := exec.Command("rsync", "-a", "--exclude=.git", "--exclude=node_modules", "--exclude=target", "--exclude=.saga", "--exclude=.archgate", "--exclude=.alint.yml", "--exclude=decisions.toml", project+"/", copied+"/")
+		must(os.MkdirAll(copied, 0o755))
+		// Copying only tracked files excludes gitignored folders such as poc/ and PLAN.md that alint skips via .gitignore, so every tool scans the same file set.
+		listed, err := exec.Command("git", "-C", abs, "ls-files", "-z").Output()
+		must(err)
+		cmd := exec.Command("rsync", "-a", "--from0", "--files-from=-", "--exclude=.archgate", "--exclude=.alint.yml", "--exclude=decisions.toml", "--exclude=konsistent.json", abs+"/", copied+"/")
+		cmd.Stdin = strings.NewReader(string(listed))
 		if outText, err := cmd.CombinedOutput(); err != nil {
 			fail("compare: copying " + project + ": " + string(outText))
 		}
 		targets = append(targets, [2]string{name, copied})
 	}
-
 	for _, target := range targets {
-		name, dir := target[0], target[1]
-		rules := checks
-		if name == "startup" {
-			rules = []check{{"exists", "README.md", ""}}
-		}
-		must(exec.Command("git", "-C", dir, "init", "-q").Run())
-		count := countFiles(dir)
-		for _, t := range tools {
-			t.write(dir, rules)
-			var seconds, mib []float64
-			probe := exec.Command(t.run[0], t.run[1:]...)
-			probe.Dir = dir
-			text, _ := probe.CombinedOutput()
-			// A tool that did not finish its check exits with neither 0 nor 1, so its time would measure the refusal.
-			if code := probe.ProcessState.ExitCode(); code != 0 && code != 1 {
-				fail(fmt.Sprintf("compare: %s exited %d in %s:\n%s", t.name, code, name, text))
+		must(exec.Command("git", "-C", target[1], "init", "-q").Run())
+	}
+
+	for _, s := range suites {
+		for _, target := range targets {
+			name, dir := target[0], target[1]
+			rules := s.rules
+			if name == "startup" {
+				rules = []check{{"exists", "README.md", ""}}
 			}
-			for range runs + 1 {
-				s, m := timeRun(dir, t.run)
-				seconds = append(seconds, s*1000)
-				mib = append(mib, m)
+			cleanConfigs(dir)
+			count := countFiles(dir)
+			for _, t := range s.tools {
+				cleanConfigs(dir)
+				t.write(dir, rules)
+				var seconds, mib []float64
+				probe := exec.Command(t.run[0], t.run[1:]...)
+				probe.Dir = dir
+				text, _ := probe.CombinedOutput()
+				// A tool that did not finish its check exits with neither 0 nor 1, so its time would measure the refusal.
+				if code := probe.ProcessState.ExitCode(); code != 0 && code != 1 {
+					fail(fmt.Sprintf("compare: %s exited %d in %s (%s):\n%s", t.name, code, name, s.name, text))
+				}
+				for range runs + 1 {
+					seconds = append(seconds, timeWall(dir, t.run)*1000)
+					mib = append(mib, measureRSS(dir, scratch, t.run))
+				}
+				// The first run warms the file cache for the others, so it is dropped.
+				out.Rows = append(out.Rows, row{s.name, name, t.name, count, spreadOf(seconds[1:]), spreadOf(mib[1:])})
+				fmt.Fprintf(os.Stderr, "%s %s %s %.1f ms\n", s.name, name, t.name, out.Rows[len(out.Rows)-1].Time.Median)
 			}
-			// The first run warms the file cache for the others, so it is dropped.
-			out.Rows = append(out.Rows, row{name, t.name, count, spreadOf(seconds[1:]), spreadOf(mib[1:])})
-			fmt.Fprintf(os.Stderr, "%s %s %.1f ms\n", name, t.name, out.Rows[len(out.Rows)-1].Time.Median)
 		}
 	}
 
 	text, err := json.MarshalIndent(out, "", "  ")
 	must(err)
 	must(os.WriteFile("results.json", append(text, '\n'), 0o644))
-	must(os.WriteFile("results.svg", []byte(draw(out)), 0o644))
+	must(os.WriteFile("results.svg", []byte(draw(out, suites)), 0o644))
 	fmt.Printf("wrote results.json and results.svg for %d projects\n", len(targets)-1)
 }
 
-func timeRun(dir string, args []string) (float64, float64) {
+func cleanConfigs(dir string) {
+	_ = os.Remove(filepath.Join(dir, "decisions.toml"))
+	_ = os.Remove(filepath.Join(dir, ".alint.yml"))
+	_ = os.Remove(filepath.Join(dir, "konsistent.json"))
+	_ = os.RemoveAll(filepath.Join(dir, ".archgate"))
+}
+
+func timeWall(dir string, args []string) float64 {
 	cmd := exec.Command(args[0], args[1:]...)
 	cmd.Dir = dir
 	start := time.Now()
 	_ = cmd.Run()
-	elapsed := time.Since(start).Seconds()
-	usage, ok := cmd.ProcessState.SysUsage().(*syscall.Rusage)
-	if !ok {
-		fail("compare: no resource usage for " + args[0])
-	}
-	return elapsed, float64(usage.Maxrss) / 1024
+	return time.Since(start).Seconds()
+}
+
+// Linux fork inherits the parent process's high-water RSS, so measuring memory through /usr/bin/time avoids inflating smaller children with compare's own Go heap.
+func measureRSS(dir, scratch string, args []string) float64 {
+	rssFile := filepath.Join(scratch, "rss.txt")
+	timeArgs := append([]string{"-q", "-o", rssFile, "-f", "%M", "--"}, args...)
+	cmd := exec.Command("/usr/bin/time", timeArgs...)
+	cmd.Dir = dir
+	_ = cmd.Run()
+	raw, err := os.ReadFile(rssFile)
+	must(err)
+	kb, err := strconv.ParseFloat(strings.TrimSpace(string(raw)), 64)
+	must(err)
+	return kb / 1024
 }
 
 func countFiles(dir string) int {
@@ -168,7 +233,7 @@ func countFiles(dir string) int {
 }
 
 func writeDecide(dir string, rules []check) {
-	lines := []string{"version = 3", `ignore = [".git/**", ".archgate/**", ".alint.yml", "decisions.toml"]`, "uses = []", "", "[keys]"}
+	lines := []string{"version = 3", `ignore = [".git/**", ".archgate/**", ".alint.yml", "decisions.toml", "konsistent.json"]`, "uses = []", "", "[keys]"}
 	for i, c := range rules {
 		lines = append(lines, "", "[[rule]]", fmt.Sprintf("title = %q", "check "+strconv.Itoa(i+1)), fmt.Sprintf("paths = [%q]", c.glob))
 		switch c.kind {
@@ -177,7 +242,9 @@ func writeDecide(dir string, rules []check) {
 		case "require":
 			lines = append(lines, fmt.Sprintf(`claims = [{ op = "contains", value = %q }]`, c.text))
 		case "exists":
-			lines = append(lines, "kind = \"file\"", fmt.Sprintf("exists = [%q]", c.glob))
+			lines = append(lines, `kind = "file"`, fmt.Sprintf("exists = [%q]", c.glob))
+		case "forbid_path":
+			lines = append(lines, "forbidden = true")
 		}
 	}
 	must(os.WriteFile(filepath.Join(dir, "decisions.toml"), []byte(strings.Join(lines, "\n")+"\n"), 0o644))
@@ -194,6 +261,8 @@ func writeAlint(dir string, rules []check) {
 			lines = append(lines, "    kind: file_content_matches", fmt.Sprintf("    paths: %q", c.glob), fmt.Sprintf("    pattern: %q", regexp.QuoteMeta(c.text)))
 		case "exists":
 			lines = append(lines, "    kind: file_exists", fmt.Sprintf("    paths: %q", c.glob))
+		case "forbid_path":
+			lines = append(lines, "    kind: file_absent", fmt.Sprintf("    paths: %q", c.glob))
 		}
 	}
 	must(os.WriteFile(filepath.Join(dir, ".alint.yml"), []byte(strings.Join(lines, "\n")+"\n"), 0o644))
@@ -205,7 +274,7 @@ func writeArchgate(dir string, rules []check) {
 	must(os.WriteFile(filepath.Join(dir, ".archgate", "rules.d.ts"), ruleTypes, 0o644))
 	adr := []string{"---", "id: ARCH-001", "title: Shared checks", "domain: architecture", "rules: true", `files: ["**"]`, "---", "", "# Shared checks", ""}
 	must(os.WriteFile(filepath.Join(adrs, "ARCH-001-shared-checks.md"), []byte(strings.Join(adr, "\n")), 0o644))
-	ts := []string{"/// <reference path=\"../rules.d.ts\" />", "", "export default {", "  rules: {"}
+	ts := []string{`/// <reference path="../rules.d.ts" />`, "", "export default {", "  rules: {"}
 	for i, c := range rules {
 		pattern := "/" + strings.ReplaceAll(regexp.QuoteMeta(c.text), "/", `\/`) + "/"
 		ts = append(ts, fmt.Sprintf("    %q: {", "check-"+strconv.Itoa(i+1)), `      description: "shared check",`, "      async check(ctx) {")
@@ -216,11 +285,44 @@ func writeArchgate(dir string, rules []check) {
 			ts = append(ts, fmt.Sprintf("        if ((await ctx.grepFiles(%s, %q)).length === 0) ctx.report.violation({ message: %q })", pattern, c.glob, "missing "+c.text))
 		case "exists":
 			ts = append(ts, fmt.Sprintf("        if ((await ctx.glob(%q)).length === 0) ctx.report.violation({ message: %q })", c.glob, "missing "+c.glob))
+		case "forbid_path":
+			ts = append(ts, fmt.Sprintf("        if ((await ctx.glob(%q)).length > 0) ctx.report.violation({ message: %q })", c.glob, "forbidden "+c.glob))
 		}
 		ts = append(ts, "      },", "    },")
 	}
 	ts = append(ts, "  },", "} satisfies RuleSet;", "")
 	must(os.WriteFile(filepath.Join(adrs, "ARCH-001-shared-checks.rules.ts"), []byte(strings.Join(ts, "\n")), 0o644))
+}
+
+func writeKonsistent(dir string, rules []check) {
+	var files, forbidden []string
+	for _, c := range rules {
+		switch c.kind {
+		case "exists":
+			files = append(files, c.glob)
+		case "forbid_path":
+			forbidden = append(forbidden, c.glob)
+		}
+	}
+	mustPred := map[string]any{"haveType": "file"}
+	if len(files) > 0 {
+		mustPred["haveFiles"] = files
+	}
+	conv := map[string]any{
+		"name":  "shared-path-checks",
+		"paths": "konsistent.json",
+		"must":  mustPred,
+	}
+	if len(forbidden) > 0 {
+		conv["mustNot"] = map[string]any{"haveFiles": forbidden}
+	}
+	cfg := map[string]any{
+		"version":     "v1",
+		"conventions": []any{conv},
+	}
+	data, err := json.MarshalIndent(cfg, "", "  ")
+	must(err)
+	must(os.WriteFile(filepath.Join(dir, "konsistent.json"), append(data, '\n'), 0o644))
 }
 
 func spreadOf(values []float64) spread {
@@ -229,37 +331,48 @@ func spreadOf(values []float64) spread {
 	return spread{sorted[0], sorted[len(sorted)/2], sorted[len(sorted)-1]}
 }
 
-func draw(out results) string {
+func draw(out results, suites []suite) string {
 	const width, barMax, rowHeight = 760, 420.0, 26
-	longest := 0.0
-	for _, r := range out.Rows {
-		longest = max(longest, r.Time.Median)
-	}
-	colors := map[string]string{"decide": "#2f6fd6", "alint": "#d68a2f", "archgate": "#6b8e23"}
+	colors := map[string]string{"decide": "#2f6fd6", "alint": "#d68a2f", "archgate": "#6b8e23", "konsistent": "#8b5cf6"}
 	lines := []string{}
-	y := 40
-	project := ""
-	for _, r := range out.Rows {
-		if r.Project != project {
-			project = r.Project
-			label := project + " (" + strconv.Itoa(r.Files) + " files)"
-			if project == "startup" {
-				label = "startup (an empty folder, one rule)"
-			}
-			lines = append(lines, fmt.Sprintf(`<text x="10" y="%d" font-family="sans-serif" font-size="14" font-weight="bold" fill="#888">%s</text>`, y+14, label))
-			y += 24
+	y := 20
+	for si, s := range suites {
+		if si > 0 {
+			y += 14
 		}
-		w := r.Time.Median / longest * barMax
-		lines = append(lines,
-			fmt.Sprintf(`<text x="10" y="%d" font-family="sans-serif" font-size="13" fill="#888">%s</text>`, y+15, r.Tool),
-			fmt.Sprintf(`<rect x="90" y="%d" width="%.1f" height="18" fill="%s"/>`, y+2, max(w, 1), colors[r.Tool]),
-			fmt.Sprintf(`<text x="%.1f" y="%d" font-family="sans-serif" font-size="12" fill="#888">%.1f ms, %.1f MiB</text>`, 96+max(w, 1), y+15, r.Time.Median, r.Memory.Median))
-		y += rowHeight
+		var suiteRows []row
+		longest := 0.0
+		for _, r := range out.Rows {
+			if r.Suite == s.name {
+				suiteRows = append(suiteRows, r)
+				longest = max(longest, r.Time.Median)
+			}
+		}
+		header := fmt.Sprintf("%s (%d checks): median of %d runs", s.title, len(s.rules), out.Runs)
+		lines = append(lines, fmt.Sprintf(`<text x="10" y="%d" font-family="sans-serif" font-size="15" font-weight="bold" fill="#888">%s</text>`, y+14, header))
+		y += 28
+		project := ""
+		for _, r := range suiteRows {
+			if r.Project != project {
+				project = r.Project
+				label := project + " (" + strconv.Itoa(r.Files) + " files)"
+				if project == "startup" {
+					label = "startup (an empty folder, one rule)"
+				}
+				lines = append(lines, fmt.Sprintf(`<text x="10" y="%d" font-family="sans-serif" font-size="14" font-weight="bold" fill="#888">%s</text>`, y+14, label))
+				y += 24
+			}
+			w := r.Time.Median / longest * barMax
+			lines = append(lines,
+				fmt.Sprintf(`<text x="10" y="%d" font-family="sans-serif" font-size="13" fill="#888">%s</text>`, y+15, r.Tool),
+				fmt.Sprintf(`<rect x="90" y="%d" width="%.1f" height="18" fill="%s"/>`, y+2, max(w, 1), colors[r.Tool]),
+				fmt.Sprintf(`<text x="%.1f" y="%d" font-family="sans-serif" font-size="12" fill="#888">%.1f ms, %.1f MiB</text>`, 96+max(w, 1), y+15, r.Time.Median, r.Memory.Median))
+			y += rowHeight
+		}
 	}
-	title := fmt.Sprintf("decide, alint and Archgate on the same %d checks: median of %d runs", out.Checks, out.Runs)
+	title := fmt.Sprintf("decide, alint, Archgate and konsistent on shared checks: median of %d runs", out.Runs)
 	head := []string{
 		fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" role="img" aria-label="%s">`, width, y+10, title),
-		fmt.Sprintf(`<text x="10" y="22" font-family="sans-serif" font-size="15" fill="#888">%s</text>`, title),
 	}
 	return strings.Join(append(append(head, lines...), "</svg>", ""), "\n")
 }

@@ -2,141 +2,351 @@
   "platform": "linux",
   "arch": "amd64",
   "runs": 15,
-  "checks": 9,
+  "suites": [
+    {
+      "name": "text-and-path",
+      "checks": 9
+    },
+    {
+      "name": "path",
+      "checks": 5
+    }
+  ],
   "rows": [
     {
+      "suite": "text-and-path",
       "project": "startup",
       "tool": "decide",
       "files": 1,
       "time": {
-        "min": 2.014564,
-        "median": 2.5968240000000002,
-        "max": 9.466766999999999
+        "min": 1.383432,
+        "median": 1.535177,
+        "max": 1.798365
       },
       "memory": {
-        "min": 3.78125,
-        "median": 3.90625,
-        "max": 3.90625
+        "min": 4.80859375,
+        "median": 6.81640625,
+        "max": 7.0078125
       }
     },
     {
+      "suite": "text-and-path",
       "project": "startup",
       "tool": "alint",
       "files": 1,
       "time": {
-        "min": 4.050718,
-        "median": 4.576880999999999,
-        "max": 5.797944
+        "min": 4.24013,
+        "median": 4.603391,
+        "max": 5.129407
       },
       "memory": {
-        "min": 13.10546875,
-        "median": 13.26953125,
-        "max": 13.6953125
+        "min": 11.10546875,
+        "median": 13.19140625,
+        "max": 13.3203125
       }
     },
     {
+      "suite": "text-and-path",
       "project": "startup",
       "tool": "archgate",
       "files": 1,
       "time": {
-        "min": 71.281063,
-        "median": 92.908159,
-        "max": 127.385104
+        "min": 50.165038,
+        "median": 52.468145,
+        "max": 55.228939
       },
       "memory": {
-        "min": 62.8046875,
-        "median": 63.34765625,
-        "max": 64.1953125
+        "min": 63.7578125,
+        "median": 64.08984375,
+        "max": 64.3671875
       }
     },
     {
-      "project": "decide",
+      "suite": "text-and-path",
+      "project": "canon",
       "tool": "decide",
-      "files": 187,
+      "files": 105,
       "time": {
-        "min": 15.988173000000002,
-        "median": 20.070111,
-        "max": 30.702151
+        "min": 7.014805,
+        "median": 7.232985,
+        "max": 9.590184
       },
       "memory": {
-        "min": 5.5859375,
-        "median": 5.8359375,
-        "max": 5.9609375
+        "min": 7.4375,
+        "median": 7.5703125,
+        "max": 7.87109375
       }
     },
     {
-      "project": "decide",
+      "suite": "text-and-path",
+      "project": "canon",
       "tool": "alint",
-      "files": 187,
+      "files": 105,
       "time": {
-        "min": 6.001485,
-        "median": 7.023601,
-        "max": 10.001028
+        "min": 6.50968,
+        "median": 6.949565000000001,
+        "max": 8.504005
       },
       "memory": {
-        "min": 14.54296875,
-        "median": 14.86328125,
-        "max": 15.09375
+        "min": 13.7421875,
+        "median": 13.99609375,
+        "max": 14.109375
       }
     },
     {
-      "project": "decide",
+      "suite": "text-and-path",
+      "project": "canon",
       "tool": "archgate",
-      "files": 187,
+      "files": 105,
       "time": {
-        "min": 90.533141,
-        "median": 125.45622200000001,
-        "max": 202.226551
+        "min": 60.581731,
+        "median": 63.776833,
+        "max": 68.97115600000001
       },
       "memory": {
-        "min": 67.6953125,
-        "median": 68.05078125,
-        "max": 69.0859375
+        "min": 67.43359375,
+        "median": 67.94140625,
+        "max": 69.34375
       }
     },
     {
+      "suite": "text-and-path",
       "project": "parity",
       "tool": "decide",
-      "files": 82,
+      "files": 79,
       "time": {
-        "min": 8.432373,
-        "median": 12.846990000000002,
-        "max": 20.300093
+        "min": 7.015716,
+        "median": 7.480701,
+        "max": 10.486645
       },
       "memory": {
-        "min": 5.90625,
-        "median": 6.03125,
-        "max": 6.28125
+        "min": 7.4453125,
+        "median": 7.69921875,
+        "max": 9.88671875
       }
     },
     {
+      "suite": "text-and-path",
       "project": "parity",
       "tool": "alint",
-      "files": 82,
+      "files": 79,
       "time": {
-        "min": 5.0560730000000005,
-        "median": 5.972232,
-        "max": 8.196322
+        "min": 6.446216000000001,
+        "median": 7.181723,
+        "max": 8.425747000000001
       },
       "memory": {
-        "min": 14.42578125,
-        "median": 14.72265625,
-        "max": 15.0546875
+        "min": 12.10546875,
+        "median": 13.99609375,
+        "max": 14.17578125
       }
     },
     {
+      "suite": "text-and-path",
       "project": "parity",
       "tool": "archgate",
-      "files": 82,
+      "files": 79,
       "time": {
-        "min": 97.075293,
-        "median": 113.95453599999999,
-        "max": 152.234258
+        "min": 62.115821000000004,
+        "median": 64.428493,
+        "max": 74.391717
       },
       "memory": {
-        "min": 68.03125,
-        "median": 68.671875,
-        "max": 69.015625
+        "min": 68.1796875,
+        "median": 68.78125,
+        "max": 69.5078125
+      }
+    },
+    {
+      "suite": "path",
+      "project": "startup",
+      "tool": "decide",
+      "files": 1,
+      "time": {
+        "min": 1.419058,
+        "median": 1.6876090000000001,
+        "max": 1.946772
+      },
+      "memory": {
+        "min": 4.8046875,
+        "median": 6.765625,
+        "max": 6.9921875
+      }
+    },
+    {
+      "suite": "path",
+      "project": "startup",
+      "tool": "alint",
+      "files": 1,
+      "time": {
+        "min": 4.018421,
+        "median": 4.402067,
+        "max": 5.088577000000001
+      },
+      "memory": {
+        "min": 11.109375,
+        "median": 13.19140625,
+        "max": 13.3203125
+      }
+    },
+    {
+      "suite": "path",
+      "project": "startup",
+      "tool": "archgate",
+      "files": 1,
+      "time": {
+        "min": 50.503105,
+        "median": 51.0708,
+        "max": 69.228053
+      },
+      "memory": {
+        "min": 63.5390625,
+        "median": 64.03125,
+        "max": 64.3359375
+      }
+    },
+    {
+      "suite": "path",
+      "project": "startup",
+      "tool": "konsistent",
+      "files": 1,
+      "time": {
+        "min": 288.044285,
+        "median": 305.685739,
+        "max": 335.379213
+      },
+      "memory": {
+        "min": 124.62890625,
+        "median": 126.29296875,
+        "max": 126.76953125
+      }
+    },
+    {
+      "suite": "path",
+      "project": "canon",
+      "tool": "decide",
+      "files": 105,
+      "time": {
+        "min": 3.1787080000000003,
+        "median": 3.554209,
+        "max": 4.6477640000000005
+      },
+      "memory": {
+        "min": 5.3046875,
+        "median": 7.3203125,
+        "max": 7.51171875
+      }
+    },
+    {
+      "suite": "path",
+      "project": "canon",
+      "tool": "alint",
+      "files": 105,
+      "time": {
+        "min": 5.264202,
+        "median": 5.745999,
+        "max": 7.067681
+      },
+      "memory": {
+        "min": 11.23046875,
+        "median": 13.19140625,
+        "max": 13.3203125
+      }
+    },
+    {
+      "suite": "path",
+      "project": "canon",
+      "tool": "archgate",
+      "files": 105,
+      "time": {
+        "min": 52.337899,
+        "median": 56.676621000000004,
+        "max": 68.118651
+      },
+      "memory": {
+        "min": 65.3671875,
+        "median": 65.87109375,
+        "max": 66.3515625
+      }
+    },
+    {
+      "suite": "path",
+      "project": "canon",
+      "tool": "konsistent",
+      "files": 105,
+      "time": {
+        "min": 295.075798,
+        "median": 304.601876,
+        "max": 393.93024199999996
+      },
+      "memory": {
+        "min": 124.9921875,
+        "median": 126.48046875,
+        "max": 126.74609375
+      }
+    },
+    {
+      "suite": "path",
+      "project": "parity",
+      "tool": "decide",
+      "files": 79,
+      "time": {
+        "min": 3.09049,
+        "median": 3.498082,
+        "max": 3.990263
+      },
+      "memory": {
+        "min": 5.3125,
+        "median": 7.3125,
+        "max": 7.46875
+      }
+    },
+    {
+      "suite": "path",
+      "project": "parity",
+      "tool": "alint",
+      "files": 79,
+      "time": {
+        "min": 5.128253,
+        "median": 5.359567,
+        "max": 5.720427
+      },
+      "memory": {
+        "min": 11.109375,
+        "median": 13.078125,
+        "max": 13.203125
+      }
+    },
+    {
+      "suite": "path",
+      "project": "parity",
+      "tool": "archgate",
+      "files": 79,
+      "time": {
+        "min": 52.88688,
+        "median": 56.23434,
+        "max": 59.679117
+      },
+      "memory": {
+        "min": 65.3125,
+        "median": 66.0546875,
+        "max": 66.2734375
+      }
+    },
+    {
+      "suite": "path",
+      "project": "parity",
+      "tool": "konsistent",
+      "files": 79,
+      "time": {
+        "min": 292.196762,
+        "median": 303.66065,
+        "max": 320.775013
+      },
+      "memory": {
+        "min": 124.75390625,
+        "median": 126.08984375,
+        "max": 126.73828125
       }
     }
   ]

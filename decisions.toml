@@ -556,17 +556,23 @@ It let the heap double past what is live.
 """
 
 [[rule]]
-title = "The README charts decide against alint and Archgate on the checks all three share"
+title = "The README charts decide against alint, Archgate and konsistent on shared checks"
 paths = ["README.md", "scripts/bench", "bench/**", "results.svg"]
 claims = [
   { op = "contains", value = "<img src=\"results.svg\"" },
-  { op = "contains", value = "All three run the same checks, the ones each tool can state" },
+  { op = "contains", value = "each holding only checks every tool in that suite can state" },
   { op = "contains", value = "go build -o \"$work/compare\" ./bench/compare" },
 ]
 body = """
-The redesign saga's benchmark step times decide, alint and Archgate on the same text and path checks, each written in the tool's own format, on copies of decide and parity, and on an empty folder that times startup apart from the per-file work.
+The benchmark times decide against alint, Archgate and konsistent on two suites of shared checks, each written in the tool's own format, on copies of this repository and parity, and on an empty folder that times startup apart from per-file work.
 scripts/bench builds decide and bench/compare from the working tree, and every run is its own process, after one untimed run that warms the file cache.
 Value checks and clashes between rules have no counterpart in the other tools, so the chart leaves them out.
+"""
+
+[[rule.rejected]]
+option = "Chart decide against alint and Archgate alone"
+why = """
+Adding konsistent on the shared path suite covers the structural checker decide replaced alongside the two text-and-path checkers.
 """
 
 [[rule.rejected]]
