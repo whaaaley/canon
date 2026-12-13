@@ -52,17 +52,18 @@ type suiteMeta struct {
 }
 
 type row struct {
-	Suite   string `json:"suite"`
-	Project string `json:"project"`
-	Tool    string `json:"tool"`
-	Files   int    `json:"files"`
-	Time    spread `json:"time"`
-	Memory  spread `json:"memory"`
+	Suite  string `json:"suite"`
+	Tool   string `json:"tool"`
+	Time   spread `json:"time"`
+	Memory spread `json:"memory"`
 }
 
 type results struct {
+	Go       string      `json:"go"`
 	Platform string      `json:"platform"`
 	Arch     string      `json:"arch"`
+	Project  string      `json:"project"`
+	Files    int         `json:"files"`
 	Runs     int         `json:"runs"`
 	Suites   []suiteMeta `json:"suites"`
 	Rows     []row       `json:"rows"`
@@ -84,8 +85,8 @@ type suite struct {
 var ruleTypes []byte
 
 func main() {
-	if len(os.Args) < 8 {
-		fail("usage: compare <runs> <canon> <alint> <archgate> <rules.d.ts> <konsistent> <project>...")
+	if len(os.Args) != 8 {
+		fail("usage: compare <runs> <canon> <alint> <archgate> <rules.d.ts> <konsistent> <project>")
 	}
 	runs, err := strconv.Atoi(os.Args[1])
 	if err != nil || runs < 1 {
@@ -97,18 +98,18 @@ func main() {
 	}
 	canonTool := tool{"canon", []string{os.Args[2], "check"}, writeCanon}
 	alintTool := tool{"alint", []string{os.Args[3], "check", "--format", "json"}, writeAlint}
-	archgateTool := tool{"archgate", []string{os.Args[4], "check"}, writeArchgate}
+	archgateTool := tool{"Archgate", []string{os.Args[4], "check"}, writeArchgate}
 	konsistentTool := tool{"konsistent", []string{os.Args[6], "check"}, writeKonsistent}
 	suites := []suite{
 		{
 			name:  "text-and-path",
-			title: "Text and path checks",
+			title: "Text and path",
 			rules: textAndPathChecks,
 			tools: []tool{canonTool, alintTool, archgateTool},
 		},
 		{
 			name:  "path",
-			title: "Path checks",
+			title: "Path",
 			rules: pathChecks,
 			tools: []tool{canonTool, alintTool, archgateTool, konsistentTool},
 		},
@@ -120,62 +121,53 @@ func main() {
 	}
 	defer os.RemoveAll(scratch)
 
-	out := results{Platform: runtime.GOOS, Arch: runtime.GOARCH, Runs: runs}
+	abs, err := filepath.Abs(os.Args[7])
+	must(err)
+	project := filepath.Base(abs)
+	dir := filepath.Join(scratch, project)
+	must(os.MkdirAll(dir, 0o755))
+	// Copying only tracked files excludes gitignored folders such as poc/ and PLAN.md that alint skips via .gitignore, so every tool scans the same file set.
+	listed, err := exec.Command("git", "-C", abs, "ls-files", "-z").Output()
+	must(err)
+	cmd := exec.Command("rsync", "-a", "--from0", "--files-from=-", "--exclude=.archgate", "--exclude=.alint.yml", "--exclude=canon.toml", "--exclude=decisions.toml", "--exclude=konsistent.json", abs+"/", dir+"/")
+	cmd.Stdin = strings.NewReader(string(listed))
+	if outText, err := cmd.CombinedOutput(); err != nil {
+		fail("compare: copying " + os.Args[7] + ": " + string(outText))
+	}
+	must(exec.Command("git", "-C", dir, "init", "-q").Run())
+
+	cleanConfigs(dir)
+	out := results{
+		Go:       runtime.Version(),
+		Platform: runtime.GOOS,
+		Arch:     runtime.GOARCH,
+		Project:  project,
+		Files:    countFiles(dir),
+		Runs:     runs,
+	}
 	for _, s := range suites {
 		out.Suites = append(out.Suites, suiteMeta{Name: s.name, Checks: len(s.rules)})
 	}
-	startup := filepath.Join(scratch, "startup")
-	must(os.MkdirAll(startup, 0o755))
-	must(os.WriteFile(filepath.Join(startup, "README.md"), []byte("# startup\n"), 0o644))
-	targets := [][2]string{{"startup", startup}}
-	for _, project := range os.Args[7:] {
-		abs, err := filepath.Abs(project)
-		must(err)
-		name := filepath.Base(abs)
-		copied := filepath.Join(scratch, name)
-		must(os.MkdirAll(copied, 0o755))
-		// Copying only tracked files excludes gitignored folders such as poc/ and PLAN.md that alint skips via .gitignore, so every tool scans the same file set.
-		listed, err := exec.Command("git", "-C", abs, "ls-files", "-z").Output()
-		must(err)
-		cmd := exec.Command("rsync", "-a", "--from0", "--files-from=-", "--exclude=.archgate", "--exclude=.alint.yml", "--exclude=canon.toml", "--exclude=decisions.toml", "--exclude=konsistent.json", abs+"/", copied+"/")
-		cmd.Stdin = strings.NewReader(string(listed))
-		if outText, err := cmd.CombinedOutput(); err != nil {
-			fail("compare: copying " + project + ": " + string(outText))
-		}
-		targets = append(targets, [2]string{name, copied})
-	}
-	for _, target := range targets {
-		must(exec.Command("git", "-C", target[1], "init", "-q").Run())
-	}
 
 	for _, s := range suites {
-		for _, target := range targets {
-			name, dir := target[0], target[1]
-			rules := s.rules
-			if name == "startup" {
-				rules = []check{{"exists", "README.md", ""}}
-			}
+		for _, t := range s.tools {
 			cleanConfigs(dir)
-			count := countFiles(dir)
-			for _, t := range s.tools {
-				cleanConfigs(dir)
-				t.write(dir, rules)
-				var seconds, mib []float64
-				probe := exec.Command(t.run[0], t.run[1:]...)
-				probe.Dir = dir
-				text, _ := probe.CombinedOutput()
-				// A tool that did not finish its check exits with neither 0 nor 1, so its time would measure the refusal.
-				if code := probe.ProcessState.ExitCode(); code != 0 && code != 1 {
-					fail(fmt.Sprintf("compare: %s exited %d in %s (%s):\n%s", t.name, code, name, s.name, text))
-				}
-				for range runs + 1 {
-					seconds = append(seconds, timeWall(dir, t.run)*1000)
-					mib = append(mib, measureRSS(dir, scratch, t.run))
-				}
-				// The first run warms the file cache for the others, so it is dropped.
-				out.Rows = append(out.Rows, row{s.name, name, t.name, count, spreadOf(seconds[1:]), spreadOf(mib[1:])})
-				fmt.Fprintf(os.Stderr, "%s %s %s %.1f ms\n", s.name, name, t.name, out.Rows[len(out.Rows)-1].Time.Median)
+			t.write(dir, s.rules)
+			var seconds, mib []float64
+			probe := exec.Command(t.run[0], t.run[1:]...)
+			probe.Dir = dir
+			text, _ := probe.CombinedOutput()
+			// A tool that did not finish its check exits with neither 0 nor 1, so its time would measure the refusal.
+			if code := probe.ProcessState.ExitCode(); code != 0 && code != 1 {
+				fail(fmt.Sprintf("compare: %s exited %d in %s (%s):\n%s", t.name, code, project, s.name, text))
 			}
+			for range runs + 1 {
+				seconds = append(seconds, timeWall(dir, t.run)*1000)
+				mib = append(mib, measureRSS(dir, scratch, t.run))
+			}
+			// The first run warms the file cache for the others, so it is dropped.
+			out.Rows = append(out.Rows, row{s.name, t.name, spreadOf(seconds[1:]), spreadOf(mib[1:])})
+			fmt.Fprintf(os.Stderr, "%s %s %.1f ms %.1f MiB\n", s.name, t.name, out.Rows[len(out.Rows)-1].Time.Median, out.Rows[len(out.Rows)-1].Memory.Median)
 		}
 	}
 
@@ -183,7 +175,7 @@ func main() {
 	must(err)
 	must(os.WriteFile("results.json", append(text, '\n'), 0o644))
 	must(os.WriteFile("results.svg", []byte(draw(out, suites)), 0o644))
-	fmt.Printf("wrote results.json and results.svg for %d projects\n", len(targets)-1)
+	fmt.Printf("wrote results.json and results.svg for %s (%d files)\n", project, out.Files)
 }
 
 func cleanConfigs(dir string) {
@@ -333,47 +325,64 @@ func spreadOf(values []float64) spread {
 }
 
 func draw(out results, suites []suite) string {
-	const width, barMax, rowHeight = 760, 420.0, 26
-	colors := map[string]string{"canon": "#2f6fd6", "alint": "#d68a2f", "archgate": "#6b8e23", "konsistent": "#8b5cf6"}
-	lines := []string{}
-	y := 20
-	for si, s := range suites {
-		if si > 0 {
-			y += 14
+	const width, barX, barMax, barH, rowStep = 720, 110, 520.0, 14, 20
+	title := "canon compared with alint, Archgate and konsistent"
+	subtitle := fmt.Sprintf("Median of %d runs, %s on %s %s", out.Runs, out.Go, out.Platform, out.Arch)
+	lines := []string{
+		fmt.Sprintf(`<style>.label, .value, .title, .heading, .sub { font: 13px ui-sans-serif, system-ui, sans-serif; fill: #6e7781 } .title { font-size: 14px; font-weight: 600 } .value { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px } .heading { font-weight: 600; fill: #8c959f } .sub { font-size: 12px; font-weight: 600 } .theirs { fill: #8c959f; fill-opacity: 0.6 } .ours { fill: #2f81f7 }</style>`),
+		fmt.Sprintf(`<text x="0" y="16" class="title">%s</text>`, title),
+		fmt.Sprintf(`<text x="%d" y="16" text-anchor="end" class="label">%s</text>`, width, subtitle),
+		`<rect x="0" y="29" width="12" height="12" rx="2" class="ours"/>`,
+		`<text x="18" y="40" class="label">canon</text>`,
+		`<rect x="100" y="29" width="12" height="12" rx="2" class="theirs"/>`,
+		`<text x="118" y="40" class="label">alint, Archgate, konsistent</text>`,
+	}
+	metrics := []struct {
+		heading string
+		unit    string
+		value   func(row) float64
+	}{
+		{"Time per check, in ms (shorter is faster)", "ms", func(r row) float64 { return r.Time.Median }},
+		{"Peak memory per check, in MiB (shorter is less)", "MiB", func(r row) float64 { return r.Memory.Median }},
+	}
+	y := 74
+	for mi, m := range metrics {
+		if mi > 0 {
+			y += 32
 		}
-		var suiteRows []row
-		longest := 0.0
-		for _, r := range out.Rows {
-			if r.Suite == s.name {
-				suiteRows = append(suiteRows, r)
-				longest = max(longest, r.Time.Median)
+		lines = append(lines, fmt.Sprintf(`<text x="0" y="%d" class="heading">%s</text>`, y, m.heading))
+		y += 24
+		for si, s := range suites {
+			if si > 0 {
+				y += 18
 			}
-		}
-		header := fmt.Sprintf("%s (%d checks): median of %d runs", s.title, len(s.rules), out.Runs)
-		lines = append(lines, fmt.Sprintf(`<text x="10" y="%d" font-family="sans-serif" font-size="15" font-weight="bold" fill="#888">%s</text>`, y+14, header))
-		y += 28
-		project := ""
-		for _, r := range suiteRows {
-			if r.Project != project {
-				project = r.Project
-				label := project + " (" + strconv.Itoa(r.Files) + " files)"
-				if project == "startup" {
-					label = "startup (an empty folder, one rule)"
+			var suiteRows []row
+			longest := 0.0
+			for _, r := range out.Rows {
+				if r.Suite == s.name {
+					suiteRows = append(suiteRows, r)
+					longest = max(longest, m.value(r))
 				}
-				lines = append(lines, fmt.Sprintf(`<text x="10" y="%d" font-family="sans-serif" font-size="14" font-weight="bold" fill="#888">%s</text>`, y+14, label))
-				y += 24
 			}
-			w := r.Time.Median / longest * barMax
-			lines = append(lines,
-				fmt.Sprintf(`<text x="10" y="%d" font-family="sans-serif" font-size="13" fill="#888">%s</text>`, y+15, r.Tool),
-				fmt.Sprintf(`<rect x="90" y="%d" width="%.1f" height="18" fill="%s"/>`, y+2, max(w, 1), colors[r.Tool]),
-				fmt.Sprintf(`<text x="%.1f" y="%d" font-family="sans-serif" font-size="12" fill="#888">%.1f ms, %.1f MiB</text>`, 96+max(w, 1), y+15, r.Time.Median, r.Memory.Median))
-			y += rowHeight
+			lines = append(lines, fmt.Sprintf(`<text x="0" y="%d" class="sub">%s (%d checks)</text>`, y, s.title, len(s.rules)))
+			y += 10
+			for _, r := range suiteRows {
+				val := m.value(r)
+				w := max(val/longest*barMax, 2.0)
+				cls := "theirs"
+				if r.Tool == "canon" {
+					cls = "ours"
+				}
+				lines = append(lines,
+					fmt.Sprintf(`<text x="0" y="%d" class="label">%s</text>`, y+11, r.Tool),
+					fmt.Sprintf(`<rect x="%d" y="%d" width="%.1f" height="%d" rx="3" class="%s"/>`, barX, y, w, barH, cls),
+					fmt.Sprintf(`<text x="%d" y="%d" text-anchor="end" class="value">%.1f %s</text>`, width, y+11, val, m.unit))
+				y += rowStep
+			}
 		}
 	}
-	title := fmt.Sprintf("canon, alint, Archgate and konsistent on shared checks: median of %d runs", out.Runs)
 	head := []string{
-		fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" role="img" aria-label="%s">`, width, y+10, title),
+		fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" role="img" aria-label="%s. %s">`, width, y+12, title, subtitle),
 	}
 	return strings.Join(append(append(head, lines...), "</svg>", ""), "\n")
 }

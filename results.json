@@ -1,6 +1,9 @@
 {
+  "go": "go1.27.4",
   "platform": "linux",
   "arch": "amd64",
+  "project": "canon",
+  "files": 105,
   "runs": 15,
   "suites": [
     {
@@ -15,338 +18,100 @@
   "rows": [
     {
       "suite": "text-and-path",
-      "project": "startup",
       "tool": "canon",
-      "files": 1,
       "time": {
-        "min": 1.5031269999999999,
-        "median": 1.8639620000000001,
-        "max": 2.192294
+        "min": 7.50779,
+        "median": 7.954403,
+        "max": 10.652992
       },
       "memory": {
-        "min": 4.796875,
-        "median": 6.74609375,
-        "max": 7
+        "min": 5.5546875,
+        "median": 7.56640625,
+        "max": 9.59765625
       }
     },
     {
       "suite": "text-and-path",
-      "project": "startup",
       "tool": "alint",
-      "files": 1,
       "time": {
-        "min": 4.260539,
-        "median": 4.722741,
-        "max": 8.837631
+        "min": 6.936027,
+        "median": 7.985524000000001,
+        "max": 12.184367
       },
       "memory": {
-        "min": 11,
-        "median": 13.078125,
-        "max": 13.20703125
+        "min": 11.86328125,
+        "median": 13.9609375,
+        "max": 14.17578125
       }
     },
     {
       "suite": "text-and-path",
-      "project": "startup",
-      "tool": "archgate",
-      "files": 1,
+      "tool": "Archgate",
       "time": {
-        "min": 55.247497,
-        "median": 58.830406,
-        "max": 98.01344900000001
+        "min": 64.451089,
+        "median": 69.696072,
+        "max": 83.089755
       },
       "memory": {
-        "min": 63.453125,
-        "median": 64.08203125,
-        "max": 64.40625
-      }
-    },
-    {
-      "suite": "text-and-path",
-      "project": "canon",
-      "tool": "canon",
-      "files": 105,
-      "time": {
-        "min": 7.15479,
-        "median": 7.915505999999999,
-        "max": 10.574475999999999
-      },
-      "memory": {
-        "min": 7.328125,
-        "median": 7.57421875,
-        "max": 9.609375
-      }
-    },
-    {
-      "suite": "text-and-path",
-      "project": "canon",
-      "tool": "alint",
-      "files": 105,
-      "time": {
-        "min": 7.016676,
-        "median": 7.506918,
-        "max": 8.867353
-      },
-      "memory": {
-        "min": 11.8671875,
-        "median": 13.82421875,
-        "max": 14.1328125
-      }
-    },
-    {
-      "suite": "text-and-path",
-      "project": "canon",
-      "tool": "archgate",
-      "files": 105,
-      "time": {
-        "min": 66.99434699999999,
-        "median": 70.533815,
-        "max": 75.482819
-      },
-      "memory": {
-        "min": 67.57421875,
-        "median": 68.03125,
-        "max": 69.6015625
-      }
-    },
-    {
-      "suite": "text-and-path",
-      "project": "parity",
-      "tool": "canon",
-      "files": 79,
-      "time": {
-        "min": 7.466033,
-        "median": 8.438638,
-        "max": 9.840429
-      },
-      "memory": {
-        "min": 7.453125,
-        "median": 7.6953125,
-        "max": 9.74609375
-      }
-    },
-    {
-      "suite": "text-and-path",
-      "project": "parity",
-      "tool": "alint",
-      "files": 79,
-      "time": {
-        "min": 7.459773,
-        "median": 7.941942,
-        "max": 8.498429
-      },
-      "memory": {
-        "min": 11.81640625,
-        "median": 13.94921875,
-        "max": 14.12890625
-      }
-    },
-    {
-      "suite": "text-and-path",
-      "project": "parity",
-      "tool": "archgate",
-      "files": 79,
-      "time": {
-        "min": 70.510422,
-        "median": 82.865066,
-        "max": 91.90072500000001
-      },
-      "memory": {
-        "min": 68.42578125,
-        "median": 68.9296875,
-        "max": 69.51953125
+        "min": 67.79296875,
+        "median": 68.2578125,
+        "max": 68.84765625
       }
     },
     {
       "suite": "path",
-      "project": "startup",
       "tool": "canon",
-      "files": 1,
       "time": {
-        "min": 1.5450030000000001,
-        "median": 1.7640200000000001,
-        "max": 2.172315
+        "min": 3.267583,
+        "median": 3.9251190000000005,
+        "max": 7.494156
       },
       "memory": {
-        "min": 4.52734375,
-        "median": 4.9375,
-        "max": 6.94140625
+        "min": 5.15625,
+        "median": 7.3203125,
+        "max": 7.48828125
       }
     },
     {
       "suite": "path",
-      "project": "startup",
       "tool": "alint",
-      "files": 1,
       "time": {
-        "min": 4.328609,
-        "median": 4.833563,
-        "max": 5.340058
+        "min": 5.803573999999999,
+        "median": 6.08782,
+        "max": 7.601042
       },
       "memory": {
-        "min": 10.88671875,
-        "median": 13.15234375,
-        "max": 13.15234375
+        "min": 10.9921875,
+        "median": 12.953125,
+        "max": 13.1328125
       }
     },
     {
       "suite": "path",
-      "project": "startup",
-      "tool": "archgate",
-      "files": 1,
+      "tool": "Archgate",
       "time": {
-        "min": 53.457979,
-        "median": 58.906871,
-        "max": 75.856676
+        "min": 55.989222999999996,
+        "median": 61.132855,
+        "max": 71.695921
       },
       "memory": {
-        "min": 63.453125,
-        "median": 64.140625,
-        "max": 64.37109375
+        "min": 65.1875,
+        "median": 65.7890625,
+        "max": 66.3359375
       }
     },
     {
       "suite": "path",
-      "project": "startup",
       "tool": "konsistent",
-      "files": 1,
       "time": {
-        "min": 329.34493,
-        "median": 370.992648,
-        "max": 491.024473
+        "min": 331.208006,
+        "median": 353.745977,
+        "max": 424.207878
       },
       "memory": {
-        "min": 124.7578125,
-        "median": 125.609375,
-        "max": 126.65234375
-      }
-    },
-    {
-      "suite": "path",
-      "project": "canon",
-      "tool": "canon",
-      "files": 105,
-      "time": {
-        "min": 3.2997389999999998,
-        "median": 3.807809,
-        "max": 5.037922999999999
-      },
-      "memory": {
-        "min": 5.3046875,
-        "median": 7.328125,
-        "max": 7.5078125
-      }
-    },
-    {
-      "suite": "path",
-      "project": "canon",
-      "tool": "alint",
-      "files": 105,
-      "time": {
-        "min": 5.6689430000000005,
-        "median": 6.162552,
-        "max": 7.609773000000001
-      },
-      "memory": {
-        "min": 11.01171875,
-        "median": 12.98046875,
-        "max": 13.28125
-      }
-    },
-    {
-      "suite": "path",
-      "project": "canon",
-      "tool": "archgate",
-      "files": 105,
-      "time": {
-        "min": 56.862401,
-        "median": 59.760639999999995,
-        "max": 68.444761
-      },
-      "memory": {
-        "min": 65.46875,
-        "median": 65.71484375,
-        "max": 66.03125
-      }
-    },
-    {
-      "suite": "path",
-      "project": "canon",
-      "tool": "konsistent",
-      "files": 105,
-      "time": {
-        "min": 317.644182,
-        "median": 341.83905599999997,
-        "max": 366.466281
-      },
-      "memory": {
-        "min": 125.4296875,
-        "median": 126.23828125,
-        "max": 126.71484375
-      }
-    },
-    {
-      "suite": "path",
-      "project": "parity",
-      "tool": "canon",
-      "files": 79,
-      "time": {
-        "min": 3.326796,
-        "median": 4.274469000000001,
-        "max": 4.84511
-      },
-      "memory": {
-        "min": 5.31640625,
-        "median": 7.31640625,
-        "max": 7.5
-      }
-    },
-    {
-      "suite": "path",
-      "project": "parity",
-      "tool": "alint",
-      "files": 79,
-      "time": {
-        "min": 5.1726790000000005,
-        "median": 5.873057,
-        "max": 8.809384
-      },
-      "memory": {
-        "min": 11.13671875,
-        "median": 12.9765625,
-        "max": 13.15625
-      }
-    },
-    {
-      "suite": "path",
-      "project": "parity",
-      "tool": "archgate",
-      "files": 79,
-      "time": {
-        "min": 57.125809,
-        "median": 62.095694,
-        "max": 80.274939
-      },
-      "memory": {
-        "min": 65.1328125,
-        "median": 65.70703125,
-        "max": 66.1484375
-      }
-    },
-    {
-      "suite": "path",
-      "project": "parity",
-      "tool": "konsistent",
-      "files": 79,
-      "time": {
-        "min": 318.240793,
-        "median": 355.432219,
-        "max": 461.28508
-      },
-      "memory": {
-        "min": 125.01953125,
-        "median": 126.23046875,
-        "max": 126.859375
+        "min": 124.63671875,
+        "median": 126.34375,
+        "max": 126.98828125
       }
     }
   ]

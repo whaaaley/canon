@@ -564,7 +564,7 @@ claims = [
   { op = "contains", value = "go build -o \"$work/compare\" ./bench/compare" },
 ]
 body = """
-The benchmark times canon against alint, Archgate and konsistent on two suites of shared checks, each written in the tool's own format, on copies of this repository and parity, and on an empty folder that times startup apart from per-file work.
+The benchmark times canon against alint, Archgate and konsistent on two suites of shared checks, each written in the tool's own format, on a copy of this repository, plotting median time and peak memory.
 scripts/bench builds canon and bench/compare from the working tree, and every run is its own process, after one untimed run that warms the file cache.
 Value checks and clashes between rules have no counterpart in the other tools, so the chart leaves them out.
 """

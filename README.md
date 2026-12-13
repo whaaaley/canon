@@ -1,12 +1,14 @@
 <h1 align="center"><img src="logos/canon-header-even.svg" alt="canon (n.): the body of rules a house writes for itself and is held to."></h1>
 
-[![Release](https://github.com/whaaaley/canon/actions/workflows/release.yaml/badge.svg)](https://github.com/whaaaley/canon/actions/workflows/release.yaml)
-[![Go Reference](https://pkg.go.dev/badge/github.com/whaaaley/canon.svg)](https://pkg.go.dev/github.com/whaaaley/canon)
-[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+<p align="center">
+  <a href="https://github.com/whaaaley/canon/actions/workflows/release.yaml"><img src="https://github.com/whaaaley/canon/actions/workflows/release.yaml/badge.svg" alt="Release"></a>
+  <a href="https://pkg.go.dev/github.com/whaaaley/canon"><img src="https://pkg.go.dev/badge/github.com/whaaaley/canon.svg" alt="Go Reference"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="License: MIT"></a>
+</p>
 
 canon is a command-line tool, built for coding agents, that checks a project's rules against its files and against each other.
 
-<img src="results.svg" width="100%" alt="Time and peak memory of canon, alint, Archgate and konsistent on shared checks, on an empty folder and on canon and parity">
+<img src="results.svg" width="100%" alt="Time and peak memory of canon, alint, Archgate and konsistent on shared checks">
 
 A project's rules are the choices it holds itself to, such as "use SQLite", "return errors instead of panicking" or "every component has a test beside it".
 canon reads them from one file, `canon.toml`, where each rule is data that `canon check` tests.
@@ -410,19 +412,19 @@ The benchmark runs two suites, each holding only checks every tool in that suite
 - **Path checks (5 checks):** canon, alint, Archgate and konsistent run the same four file-existence checks and one forbidden-path check.
 
 Each tool gets those checks in its own format: `canon.toml` for canon, `.alint.yml` for alint, a JSON conventions file for konsistent, and for Archgate one ADR whose rules file states each check as the plain test a user would write.
-The rows time each tool on a copy of this repository and of parity, and on an empty folder holding one rule, which measures startup apart from the per-file work.
+Both suites run on a copy of this repository, reporting median wall time and peak memory per check.
 `results.json` holds every median with the fastest and slowest run.
 
 canon's Value checks and its clashes between rules have no counterpart in alint, Archgate or konsistent, so the chart does not time them.
 
-To run it, install alint, Archgate and konsistent, run `archgate init` in any folder to get the `rules.d.ts` its rules files reference, clone parity beside this repository, then from its root:
+To run it, install alint, Archgate and konsistent, run `archgate init` in any folder to get the `rules.d.ts` its rules files reference, then from this repository's root:
 
 ```sh
-scripts/bench "$(command -v alint)" "$(command -v archgate)" <folder>/.archgate/rules.d.ts "$(command -v konsistent)" . ../parity
+scripts/bench "$(command -v alint)" "$(command -v archgate)" <folder>/.archgate/rules.d.ts "$(command -v konsistent)"
 ```
 
 `scripts/bench` builds canon and `bench/compare` from the working tree.
-`bench/compare` copies each project's tracked files, writes each tool's rules into the copy, warms the file cache with one untimed run, and times `BENCH_RUNS` runs (15 by default).
+`bench/compare` copies the repository's tracked files, writes each tool's rules into the copy, warms the file cache with one untimed run, and times `BENCH_RUNS` runs (15 by default).
 Each run is its own process, so memory is the process's whole peak, the runtime each tool needs included.
 
 What keeps it fast:
