@@ -2,7 +2,7 @@ version = 1
 name = "Decisions"
 
 [[step]]
-goal = "Record every rule this work makes in canon.toml, each with its paths globs and at least one rule or claim, a changed rule edited in place with each option it turned down kept in its rejected list, until the rules check finds the rules file consistent and the files follow it"
+goal = "Record every rule this work makes in canon.toml, each with its paths globs, required why, and at least one rule or claim, editing changed rules in place with each turned-down option kept in its rejected list, until the rules check finds the rules file consistent and the files follow it"
 # Why: a rule left out of the rules file is one the rules check cannot hold the files to.
 check = { gate = "command_succeed", run = "test canon.toml -nt \"$SAGA_STATE\" && scripts/check decisions" }
 

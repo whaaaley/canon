@@ -189,7 +189,7 @@ func countFiles(dir string) int {
 func writeCanon(dir string, rules []check) {
 	lines := []string{"version = 3", `ignore = [".git/**", ".archgate/**", ".alint.yml", "canon.toml"]`, "uses = []", "", "[keys]"}
 	for i, c := range rules {
-		lines = append(lines, "", "[[rule]]", fmt.Sprintf("title = %q", "check "+strconv.Itoa(i+1)), fmt.Sprintf("paths = [%q]", c.glob))
+		lines = append(lines, "", "[[rule]]", fmt.Sprintf("title = %q", "check "+strconv.Itoa(i+1)), fmt.Sprintf("paths = [%q]", c.glob), `why = "shared check"`)
 		switch c.kind {
 		case "forbid":
 			lines = append(lines, fmt.Sprintf(`claims = [{ op = "not contains", value = %q }]`, c.text))

@@ -9,3 +9,6 @@ title = "Each AI provider has a nav"
 paths = ["src/providers/{provider:matches(ai$)}"]
 kind = "dir"
 exists = ["src/nav/${provider:pascal}Nav.tsx"]
+why = """
+Each AI provider needs a matching PascalCase nav component.
+"""

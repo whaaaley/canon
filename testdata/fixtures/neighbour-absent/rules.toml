@@ -10,3 +10,6 @@ paths = ["src/{name}"]
 kind = "dir"
 unless = ["src/${name}/schema.ts"]
 absent = ["src/${name}/migrations"]
+why = """
+A package without a schema should not hold database migrations.
+"""

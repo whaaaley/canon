@@ -8,3 +8,6 @@ uses = []
 title = "Packages with matching entry file need a README"
 paths = ["packages/{pkg}/src/{pkg}.ts"]
 exists = ["packages/${pkg}/README.md"]
+why = """
+Every package with a named entry file documents itself in a README.
+"""

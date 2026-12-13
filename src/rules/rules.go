@@ -52,6 +52,7 @@ type Rejected struct {
 type Rule struct {
 	Name      string
 	Title     string
+	Why       string
 	Paths     []string
 	Kind      string
 	Forbidden bool
@@ -77,7 +78,7 @@ var topLevel = map[string]bool{"version": true, "keys": true, "ignore": true, "u
 var fields = map[string]bool{
 	"title": true, "paths": true, "kind": true,
 	"forbidden": true, "exists": true, "absent": true, "if": true, "unless": true,
-	"rules": true, "claims": true, "rejected": true, "body": true,
+	"rules": true, "claims": true, "why": true, "rejected": true,
 }
 
 var ruleOps = map[string]string{
@@ -90,7 +91,7 @@ var keyScopes = map[string]bool{"file": true, "project": true}
 
 var kinds = map[string]bool{"file": true, "dir": true}
 
-var required = []string{"title", "paths"}
+var required = []string{"title", "paths", "why"}
 
 func Load(dir string) (File, []string, error) {
 	raw, problems, err := read(dir)
@@ -207,11 +208,13 @@ func readRule(index int, table map[string]any, problems *[]string) Rule {
 		}
 		return s
 	}
-	rule := Rule{Name: name, Title: text("title"), Kind: text("kind")}
+	rule := Rule{Name: name, Title: text("title"), Why: text("why"), Kind: text("kind")}
 	if s, ok := table["title"].(string); ok && s == "" {
 		report("title must not be empty")
 	}
-	text("body")
+	if s, ok := table["why"].(string); ok && strings.TrimSpace(s) == "" {
+		report("why must not be empty")
+	}
 	readStrings := func(key string) ([]string, bool) {
 		value, present := table[key]
 		if !present {

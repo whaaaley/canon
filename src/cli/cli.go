@@ -35,6 +35,7 @@ func Run(args []string, dir string, stdout io.Writer) int {
 	if code, refused := loadRefusal(stdout, err); refused {
 		return code
 	}
+	var whyByName map[string]string
 	if len(problems) == 0 {
 		paths, err := files.List(dir, file.Ignore)
 		if err != nil {
@@ -48,9 +49,13 @@ func Run(args []string, dir string, stdout io.Writer) int {
 		for _, warning := range warnings {
 			fmt.Fprintln(stdout, warning)
 		}
+		whyByName = map[string]string{}
+		for _, rule := range file.Rules {
+			whyByName[rule.Name] = rule.Why
+		}
 	}
 	for _, problem := range problems {
-		fmt.Fprintln(stdout, problem)
+		printProblem(stdout, problem, whyByName)
 	}
 	if len(problems) > 0 {
 		word := "problems"
@@ -90,6 +95,7 @@ func runShow(dir string, paths []string, stdout io.Writer) int {
 	for _, rule := range file.Rules {
 		if path.Governs(rule.Paths, paths) {
 			fmt.Fprintln(stdout, rule.Name)
+			printWhy(stdout, "why", rule.Why)
 			count++
 		}
 	}
@@ -170,4 +176,72 @@ func refusal(stdout io.Writer, message, hint, next string) int {
 	fmt.Fprintln(stdout, "hint: "+hint)
 	fmt.Fprintln(stdout, "next: "+next)
 	return 2
+}
+
+func printProblem(stdout io.Writer, problem string, whyByName map[string]string) {
+	fmt.Fprintln(stdout, problem)
+	if len(whyByName) == 0 {
+		return
+	}
+	if rest, isConflict := strings.CutPrefix(problem, "Conflict: "); isConflict {
+		for _, name := range conflictRuleNames(rest) {
+			printWhy(stdout, name, whyByName[name])
+		}
+		return
+	}
+	if name, rest, ok := leadingQuote(problem); ok && strings.HasPrefix(rest, ": ") {
+		printWhy(stdout, "why", whyByName[name])
+	}
+}
+
+func printWhy(stdout io.Writer, label, why string) {
+	trimmed := strings.TrimSpace(why)
+	if trimmed == "" {
+		return
+	}
+	lines := strings.Split(trimmed, "\n")
+	fmt.Fprintf(stdout, "  %s: %s\n", label, lines[0])
+	for _, line := range lines[1:] {
+		if line == "" {
+			fmt.Fprintln(stdout)
+			continue
+		}
+		fmt.Fprintf(stdout, "  %s\n", line)
+	}
+}
+
+func conflictRuleNames(s string) []string {
+	var names []string
+	for {
+		name, rest, ok := leadingQuote(s)
+		if !ok {
+			return names
+		}
+		names = append(names, name)
+		if next, found := strings.CutPrefix(rest, ", "); found {
+			s = next
+			continue
+		}
+		if next, found := strings.CutPrefix(rest, " and "); found {
+			s = next
+			continue
+		}
+		return names
+	}
+}
+
+func leadingQuote(s string) (quoted, rest string, ok bool) {
+	if len(s) == 0 || s[0] != '"' {
+		return "", s, false
+	}
+	for i := 1; i < len(s); i++ {
+		if s[i] == '\\' && i+1 < len(s) {
+			i++
+			continue
+		}
+		if s[i] == '"' {
+			return s[:i+1], s[i+1:], true
+		}
+	}
+	return "", s, false
 }

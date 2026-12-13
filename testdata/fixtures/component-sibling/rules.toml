@@ -8,3 +8,6 @@ uses = []
 title = "Test every component"
 paths = ["src/{area}/{name}.tsx", "!src/{area}/index.tsx"]
 exists = ["src/${area}/${name}.test.ts"]
+why = """
+Each UI component needs a colocated test file beside it.
+"""

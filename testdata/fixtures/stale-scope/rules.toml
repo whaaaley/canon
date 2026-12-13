@@ -8,3 +8,6 @@ uses = []
 title = "Test every component"
 paths = ["src/{name}.tsx"]
 exists = ["src/${name}.test.ts"]
+why = """
+Every component needs a sibling test file.
+"""

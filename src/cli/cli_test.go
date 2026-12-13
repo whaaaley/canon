@@ -59,6 +59,15 @@ func rule(title, paths string, extra ...string) string {
 		`title = "` + title + `"`,
 		"paths = " + paths,
 	}
+	hasWhy := false
+	for _, line := range extra {
+		if strings.HasPrefix(line, "why ") || strings.HasPrefix(line, "why=") {
+			hasWhy = true
+		}
+	}
+	if !hasWhy {
+		lines = append(lines, `why = "reason"`)
+	}
 	lines = append(lines, extra...)
 	return strings.Join(lines, "\n") + "\n"
 }
@@ -502,12 +511,12 @@ func TestCheckFailureGuidance(t *testing.T) {
 }
 
 func TestShow(t *testing.T) {
-	t.Run("prints each rule whose paths match a given path, as its quoted title", func(t *testing.T) {
+	t.Run("prints each rule whose paths match a given path, as its quoted title and why", func(t *testing.T) {
 		files := rulesWith(rule("Rule one", `["src/**"]`, `claims = [{ op = "contains", value = "package" }]`), rule("Rule two", `["README.md"]`, `claims = [{ op = "contains", value = "readme" }]`))
 
 		code, out := project(t, files).run(t, "show", "src/a.go")
 
-		want := "\"Rule one\"\nhint: 1 matching rule\nnext: follow the rule printed above, then run canon check\n"
+		want := "\"Rule one\"\n  why: reason\nhint: 1 matching rule\nnext: follow the rule printed above, then run canon check\n"
 		if code != 0 || out != want {
 			t.Fatalf("exit %d, output %q, want %q", code, out, want)
 		}
@@ -529,7 +538,7 @@ func TestShow(t *testing.T) {
 
 		code, out := project(t, files).run(t, "show", "src/a.go", "src/b.go", "README.md")
 
-		want := "\"Rule one\"\n\"Rule two\"\nhint: 2 matching rules\nnext: follow each rule printed above, then run canon check\n"
+		want := "\"Rule one\"\n  why: reason\n\"Rule two\"\n  why: reason\nhint: 2 matching rules\nnext: follow each rule printed above, then run canon check\n"
 		if code != 0 || out != want {
 			t.Fatalf("exit %d, output %q, want %q", code, out, want)
 		}
@@ -549,7 +558,7 @@ func TestShow(t *testing.T) {
 
 		code, out := project(t, files).run(t, "show", "src", "src/a.go")
 
-		want := "\"Rule one\"\n\"Rule two\"\nhint: 2 matching rules\nnext: follow each rule printed above, then run canon check\n"
+		want := "\"Rule one\"\n  why: reason\n\"Rule two\"\n  why: reason\nhint: 2 matching rules\nnext: follow each rule printed above, then run canon check\n"
 		if code != 0 || out != want {
 			t.Fatalf("exit %d, output %q, want %q", code, out, want)
 		}
@@ -604,5 +613,62 @@ func TestCheckForbiddenAndIf(t *testing.T) {
 		_, out := project(t, files).run(t, "check")
 
 		expectLine(t, out, "warning: ", `"Rule two"`)
+	})
+}
+
+func TestRuleWhyOutput(t *testing.T) {
+	t.Run("prints single-line why beneath a violated rule", func(t *testing.T) {
+		files := rulesWith(rule("No panic", `["src/**"]`, `claims = [{ op = "not contains", value = "package" }]`, `why = "Return errors instead of panicking."`))
+
+		code, out := run(t, files, "check")
+
+		expect(t, code, out, 1,
+			`"No panic": not contains "package" is held by src/a.go, src/b.go`,
+			"\n  why: Return errors instead of panicking.\n",
+		)
+	})
+
+	t.Run("prints multi-line why beneath a violated rule whose title contains a colon", func(t *testing.T) {
+		files := rulesWith(rule("Errors: no panic", `["src/**"]`, `claims = [{ op = "not contains", value = "package" }]`, "why = \"\"\"\nFirst line.\n\nSecond line.\n\"\"\""))
+
+		code, out := run(t, files, "check")
+
+		expect(t, code, out, 1,
+			`"Errors: no panic": not contains "package" is held by src/a.go, src/b.go`,
+			"\n  why: First line.\n\n  Second line.\n",
+		)
+	})
+
+	t.Run("reports missing why as a schema problem", func(t *testing.T) {
+		table := strings.Replace(rule("No why", `["src/**"]`, `claims = [{ op = "contains", value = "package" }]`), "why = \"reason\"\n", "", 1)
+
+		code, out := run(t, rulesWith(table), "check")
+
+		expect(t, code, out, 1, `"No why": missing why`)
+	})
+
+	t.Run("prints each clashing rule's why beneath a conflict", func(t *testing.T) {
+		files := rulesWith(
+			rule("High", `["src/**"]`, `rules = [{ key = "code.lines", op = ">=", value = 80 }]`, `why = "Core stays high."`),
+			rule("Low", `["src/*.go"]`, `rules = [{ key = "code.lines", op = "<=", value = 50 }]`, `why = "Generated stays low."`),
+		)
+
+		code, out := run(t, files, "check")
+
+		expect(t, code, out, 1,
+			`Conflict: "High" and "Low" cannot both hold`,
+			"\n  \"High\": Core stays high.\n  \"Low\": Generated stays low.\n",
+		)
+	})
+
+	t.Run("prints why beneath a matching rule in show", func(t *testing.T) {
+		files := rulesWith(rule("Rule one", `["src/**"]`, `claims = [{ op = "contains", value = "package" }]`, `why = "Keep package lines."`))
+
+		code, out := project(t, files).run(t, "show", "src/a.go")
+
+		want := "\"Rule one\"\n  why: Keep package lines.\nhint: 1 matching rule\nnext: follow the rule printed above, then run canon check\n"
+		if code != 0 || out != want {
+			t.Fatalf("exit %d, output %q, want %q", code, out, want)
+		}
 	})
 }

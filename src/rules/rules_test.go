@@ -11,7 +11,7 @@ import (
 
 const header = "version = 3\nignore = []\nuses = []\n[keys]\n\"test.coverage\" = { scope = \"file\" }\n"
 
-const rule = "[[rule]]\ntitle = \"t\"\npaths = [\"a\"]\nclaims = [{ op = \"contains\", value = \"x\" }]\n"
+const rule = "[[rule]]\ntitle = \"t\"\npaths = [\"a\"]\nwhy = \"reason\"\nclaims = [{ op = \"contains\", value = \"x\" }]\n"
 
 func load(t *testing.T, text string) ([]string, error) {
 	t.Helper()
@@ -46,7 +46,7 @@ func TestLoad(t *testing.T) {
 	})
 
 	t.Run("reads a rule's fields", func(t *testing.T) {
-		text := header + "[[rule]]\ntitle = \"t\"\npaths = [\"src/**\", \"!src/gen/**\"]\nkind = \"file\"\nrules = [{ key = \"test.coverage\", op = \">=\", value = 80 }]\nclaims = [{ op = \"not contains\", value = \"y\" }]\nbody = \"\"\"\nb\n\"\"\"\n\n[[rule.rejected]]\noption = \"one file\"\nwhy = \"\"\"\ntoo long\n\"\"\"\n"
+		text := header + "[[rule]]\ntitle = \"t\"\npaths = [\"src/**\", \"!src/gen/**\"]\nkind = \"file\"\nrules = [{ key = \"test.coverage\", op = \">=\", value = 80 }]\nclaims = [{ op = \"not contains\", value = \"y\" }]\nwhy = \"\"\"\nkeep it clean\n\"\"\"\n[[rule.rejected]]\noption = \"old\"\nwhy = \"slow\"\n"
 		root := testtree.With(t, map[string]string{FileName: text})
 
 		file, problems, err := Load(root)
@@ -58,10 +58,10 @@ func TestLoad(t *testing.T) {
 			t.Fatalf("file %+v", file)
 		}
 		got := file.Rules[0]
-		if got.Name != "\"t\"" || got.Title != "t" || !slices.Equal(got.Paths, []string{"src/**", "!src/gen/**"}) || got.Kind != "file" {
+		if got.Name != "\"t\"" || got.Title != "t" || got.Why != "keep it clean\n" || !slices.Equal(got.Paths, []string{"src/**", "!src/gen/**"}) || got.Kind != "file" {
 			t.Fatalf("rule %+v", got)
 		}
-		if !slices.Equal(got.Values, []ValueRule{{Key: "test.coverage", Op: ">=", Value: int64(80)}}) || !slices.Equal(got.Claims, []Claim{{Op: "not contains", Value: "y"}}) || !slices.Equal(got.Rejected, []Rejected{{Option: "one file", Why: "too long\n"}}) {
+		if !slices.Equal(got.Values, []ValueRule{{Key: "test.coverage", Op: ">=", Value: int64(80)}}) || !slices.Equal(got.Claims, []Claim{{Op: "not contains", Value: "y"}}) || !slices.Equal(got.Rejected, []Rejected{{Option: "old", Why: "slow"}}) {
 			t.Fatalf("rule %+v", got)
 		}
 	})
@@ -93,7 +93,7 @@ func TestLoad(t *testing.T) {
 	})
 
 	t.Run("passes a rule with only value rules and kind dir", func(t *testing.T) {
-		problems, err := load(t, header+"[[rule]]\ntitle = \"t\"\npaths = [\"a\"]\nkind = \"dir\"\nrules = [{ key = \"test.coverage\", op = \">=\", value = 80 }]\n")
+		problems, err := load(t, header+"[[rule]]\ntitle = \"t\"\npaths = [\"a\"]\nkind = \"dir\"\nwhy = \"reason\"\nrules = [{ key = \"test.coverage\", op = \">=\", value = 80 }]\n")
 
 		if err != nil || len(problems) != 0 {
 			t.Fatalf("err %v, problems %v", err, problems)
@@ -134,6 +134,7 @@ func TestLoad(t *testing.T) {
 		{"reports superseded_by as an unknown key", "superseded_by = \"x\"\n"},
 		{"reports files as an unknown key", "files = [\"a\"]\n"},
 		{"reports except as an unknown key", "except = [\"a\"]\n"},
+		{"reports body as an unknown key", "body = \"x\"\n"},
 	}
 	for _, c := range removed {
 		t.Run(c.name, func(t *testing.T) {
@@ -155,7 +156,7 @@ func TestLoad(t *testing.T) {
 	})
 
 	t.Run("reports a rule missing its paths", func(t *testing.T) {
-		problems, err := load(t, header+"[[rule]]\ntitle = \"t\"\nclaims = [{ op = \"contains\", value = \"x\" }]\n")
+		problems, err := load(t, header+"[[rule]]\ntitle = \"t\"\nwhy = \"reason\"\nclaims = [{ op = \"contains\", value = \"x\" }]\n")
 
 		if want := []string{"\"t\": missing paths"}; err != nil || !slices.Equal(problems, want) {
 			t.Fatalf("problems %v err %v, want %v", problems, err, want)
@@ -163,7 +164,7 @@ func TestLoad(t *testing.T) {
 	})
 
 	t.Run("reports a rule with no check", func(t *testing.T) {
-		problems, err := load(t, header+"[[rule]]\ntitle = \"t\"\npaths = [\"a\"]\n")
+		problems, err := load(t, header+"[[rule]]\ntitle = \"t\"\npaths = [\"a\"]\nwhy = \"reason\"\n")
 
 		if want := []string{"\"t\": states no check"}; err != nil || !slices.Equal(problems, want) {
 			t.Fatalf("problems %v err %v, want %v", problems, err, want)
@@ -195,20 +196,22 @@ func TestLoad(t *testing.T) {
 		{"reports an ignore list that is not strings", "version = 3\nignore = [1]\nuses = []\n[keys]\n" + rule, []string{"top-level ignore must be an array of strings"}},
 		{"reports a keys entry with an unknown scope", "version = 3\nignore = []\nuses = []\n[keys]\n\"k\" = { scope = \"folder\" }\n" + rule, []string{"keys k: scope must be file or project"}},
 		{"reports key values that are not finite", "version = 3\nignore = []\nuses = []\n[keys]\n\"k\" = { scope = \"file\", values = [nan] }\n" + rule, []string{"keys k: values must be finite text, numbers or bools of one type"}},
-		{"reports a rule missing its title", header + "[[rule]]\npaths = [\"a\"]\nclaims = [{ op = \"contains\", value = \"x\" }]\n", []string{"rule 1: missing title"}},
-		{"reports a rule with an empty title", header + "[[rule]]\ntitle = \"\"\npaths = [\"a\"]\nclaims = [{ op = \"contains\", value = \"x\" }]\n", []string{"rule 1: title must not be empty"}},
-		{"reports an empty paths list", header + "[[rule]]\ntitle = \"t\"\npaths = []\nclaims = [{ op = \"contains\", value = \"x\" }]\n", []string{"\"t\": paths must list at least one pattern"}},
-		{"reports a title that is not text", header + "[[rule]]\ntitle = 1\npaths = [\"a\"]\nclaims = [{ op = \"contains\", value = \"x\" }]\n", []string{"rule 1: title must be a string"}},
-		{"reports paths that are not strings", header + "[[rule]]\ntitle = \"t\"\npaths = [1]\nclaims = [{ op = \"contains\", value = \"x\" }]\n", []string{"\"t\": paths must be an array of strings"}},
-		{"reports a rejected entry missing its option", header + rule + "rejected = [{ why = \"w\" }]\n", []string{"\"t\": rejected 1 needs option and why"}},
-		{"reports a rejected list that is not tables", header + rule + "rejected = [\"o\"]\n", []string{"\"t\": rejected must be an array of tables"}},
+		{"reports a rule missing its title", header + "[[rule]]\npaths = [\"a\"]\nwhy = \"reason\"\nclaims = [{ op = \"contains\", value = \"x\" }]\n", []string{"rule 1: missing title"}},
+		{"reports a rule with an empty title", header + "[[rule]]\ntitle = \"\"\npaths = [\"a\"]\nwhy = \"reason\"\nclaims = [{ op = \"contains\", value = \"x\" }]\n", []string{"rule 1: title must not be empty"}},
+		{"reports a rule missing its why", header + "[[rule]]\ntitle = \"t\"\npaths = [\"a\"]\nclaims = [{ op = \"contains\", value = \"x\" }]\n", []string{"\"t\": missing why"}},
+		{"reports a rule with an empty why", header + "[[rule]]\ntitle = \"t\"\npaths = [\"a\"]\nwhy = \"  \\n  \"\nclaims = [{ op = \"contains\", value = \"x\" }]\n", []string{"\"t\": why must not be empty"}},
+		{"reports an empty paths list", header + "[[rule]]\ntitle = \"t\"\npaths = []\nwhy = \"reason\"\nclaims = [{ op = \"contains\", value = \"x\" }]\n", []string{"\"t\": paths must list at least one pattern"}},
+		{"reports a title that is not text", header + "[[rule]]\ntitle = 1\npaths = [\"a\"]\nwhy = \"reason\"\nclaims = [{ op = \"contains\", value = \"x\" }]\n", []string{"rule 1: title must be a string"}},
+		{"reports paths that are not strings", header + "[[rule]]\ntitle = \"t\"\npaths = [1]\nwhy = \"reason\"\nclaims = [{ op = \"contains\", value = \"x\" }]\n", []string{"\"t\": paths must be an array of strings"}},
+		{"reports why that is not text", header + "[[rule]]\ntitle = \"t\"\npaths = [\"a\"]\nwhy = 1\nclaims = [{ op = \"contains\", value = \"x\" }]\n", []string{"\"t\": why must be a string"}},
+		{"reports a rejected entry missing its why", header + rule + "[[rule.rejected]]\noption = \"old\"\n", []string{"\"t\": rejected 1 needs option and why"}},
 		{"reports an unknown operator", header + rule + "rules = [{ key = \"test.coverage\", op = \"=>\", value = 80 }]\n", []string{"\"t\": rule 1 op => is not an operator"}},
 		{"reports a text value for a number operator", header + rule + "rules = [{ key = \"test.coverage\", op = \">=\", value = \"80\" }]\n", []string{"\"t\": rule 1 op >= needs a number"}},
 		{"reports an in list of mixed types", header + rule + "rules = [{ key = \"test.coverage\", op = \"in\", value = [1, \"a\"] }]\n", []string{"\"t\": rule 1 op in needs a non-empty list of one type"}},
 		{"reports an infinite number", header + rule + "rules = [{ key = \"test.coverage\", op = \"<=\", value = inf }]\n", []string{"\"t\": rule 1 value must be finite"}},
 		{"reports a value rule missing its key", header + rule + "rules = [{ op = \"=\", value = 1 }]\n", []string{"\"t\": rule 1 needs key, op and value"}},
-		{"reports an unknown claim operator", header + "[[rule]]\ntitle = \"t\"\npaths = [\"a\"]\nclaims = [{ op = \"has\", value = \"x\" }]\n", []string{"\"t\": claim 1 op has is not a claim operator", "\"t\": states no check"}},
-		{"reports a claim whose value is not text", header + "[[rule]]\ntitle = \"t\"\npaths = [\"a\"]\nclaims = [{ op = \"contains\", value = 1 }]\n", []string{"\"t\": claim 1 value must be text", "\"t\": states no check"}},
+		{"reports an unknown claim operator", header + "[[rule]]\ntitle = \"t\"\npaths = [\"a\"]\nwhy = \"reason\"\nclaims = [{ op = \"has\", value = \"x\" }]\n", []string{"\"t\": claim 1 op has is not a claim operator", "\"t\": states no check"}},
+		{"reports a claim whose value is not text", header + "[[rule]]\ntitle = \"t\"\npaths = [\"a\"]\nwhy = \"reason\"\nclaims = [{ op = \"contains\", value = 1 }]\n", []string{"\"t\": claim 1 value must be text", "\"t\": states no check"}},
 	}
 	for _, c := range schema {
 		t.Run(c.name, func(t *testing.T) {
@@ -221,23 +224,15 @@ func TestLoad(t *testing.T) {
 	}
 
 	t.Run("reports a pattern that does not compile", func(t *testing.T) {
-		problems, err := load(t, header+"[[rule]]\ntitle = \"t\"\npaths = [\"a\"]\nclaims = [{ op = \"matches\", value = \"(\" }, { op = \"contains\", value = \"x\" }]\n")
+		problems, err := load(t, header+"[[rule]]\ntitle = \"t\"\npaths = [\"a\"]\nwhy = \"reason\"\nclaims = [{ op = \"matches\", value = \"(\" }, { op = \"contains\", value = \"x\" }]\n")
 
 		if err != nil || len(problems) != 1 || !strings.HasPrefix(problems[0], "\"t\": claim 1 pattern \"(\" does not compile") {
 			t.Fatalf("problems %v err %v", problems, err)
 		}
 	})
 
-	t.Run("reports a rejected entry missing its why", func(t *testing.T) {
-		problems, err := load(t, header+rule+"rejected = [{ option = \"o\" }]\n")
-
-		if want := []string{"\"t\": rejected 1 needs option and why"}; err != nil || !slices.Equal(problems, want) {
-			t.Fatalf("problems %v err %v, want %v", problems, err, want)
-		}
-	})
-
 	t.Run("reads forbidden, exists, absent, if and unless on a rule", func(t *testing.T) {
-		text := header + "[[rule]]\ntitle = \"t\"\npaths = [\"src/{name}\"]\nkind = \"dir\"\nforbidden = true\nexists = [\"src/${name}/index.ts\"]\nabsent = [\"src/${name}/legacy\"]\nif = [\"src/${name}/schema.ts\"]\nunless = [\"src/${name}/skip\"]\n"
+		text := header + "[[rule]]\ntitle = \"t\"\npaths = [\"src/{name}\"]\nkind = \"dir\"\nwhy = \"reason\"\nforbidden = true\nexists = [\"src/${name}/index.ts\"]\nabsent = [\"src/${name}/legacy\"]\nif = [\"src/${name}/schema.ts\"]\nunless = [\"src/${name}/skip\"]\n"
 		root := testtree.With(t, map[string]string{FileName: text})
 
 		file, problems, err := Load(root)
@@ -261,7 +256,7 @@ func TestLoad(t *testing.T) {
 	}
 	for _, c := range pathChecks {
 		t.Run(c.name, func(t *testing.T) {
-			problems, err := load(t, header+"[[rule]]\ntitle = \"t\"\npaths = [\"src/{name}.ts\"]\n"+c.body)
+			problems, err := load(t, header+"[[rule]]\ntitle = \"t\"\npaths = [\"src/{name}.ts\"]\nwhy = \"reason\"\n"+c.body)
 
 			if err != nil || len(problems) != 0 {
 				t.Fatalf("err %v, problems %v", err, problems)
@@ -272,22 +267,22 @@ func TestLoad(t *testing.T) {
 	pathErrors := []struct {
 		name, text, wantSub string
 	}{
-		{"reports states no check when only if is set", header + "[[rule]]\ntitle = \"t\"\npaths = [\"src/{name}\"]\nif = [\"src/${name}/a\"]\n", "states no check"},
-		{"reports states no check when only unless is set", header + "[[rule]]\ntitle = \"t\"\npaths = [\"src/{name}\"]\nunless = [\"src/${name}/a\"]\n", "states no check"},
-		{"reports states no check when forbidden is false alone", header + "[[rule]]\ntitle = \"t\"\npaths = [\"src/{name}\"]\nforbidden = false\n", "states no check"},
-		{"reports forbidden of the wrong type", header + "[[rule]]\ntitle = \"t\"\npaths = [\"a\"]\nforbidden = \"yes\"\n", "forbidden must be a bool"},
-		{"reports exists of the wrong type", header + "[[rule]]\ntitle = \"t\"\npaths = [\"a\"]\nexists = \"b\"\n", "exists must be an array of strings"},
-		{"reports absent of the wrong type", header + "[[rule]]\ntitle = \"t\"\npaths = [\"a\"]\nabsent = [1]\n", "absent must be an array of strings"},
-		{"reports if of the wrong type", header + "[[rule]]\ntitle = \"t\"\npaths = [\"a\"]\nif = \"b\"\nforbidden = true\n", "if must be an array of strings"},
-		{"reports unless of the wrong type", header + "[[rule]]\ntitle = \"t\"\npaths = [\"a\"]\nunless = [1]\nforbidden = true\n", "unless must be an array of strings"},
-		{"reports a capture regex that does not compile", header + "[[rule]]\ntitle = \"t\"\npaths = [\"pkg/{p:matches(()}\"]\nforbidden = true\n", "does not compile"},
-		{"reports a target capture not bound by paths", header + "[[rule]]\ntitle = \"t\"\npaths = [\"src/{name}.ts\"]\nexists = [\"src/${other}.test.ts\"]\n", "other"},
-		{"reports states no check when exists is empty", header + "[[rule]]\ntitle = \"t\"\npaths = [\"src/{name}.ts\"]\nexists = []\n", "states no check"},
-		{"reports states no check when absent is empty", header + "[[rule]]\ntitle = \"t\"\npaths = [\"src/{name}.ts\"]\nabsent = []\n", "states no check"},
-		{"reports an absent capture not bound by paths", header + "[[rule]]\ntitle = \"t\"\npaths = [\"src/{name}.ts\"]\nabsent = [\"src/${other}.bak\"]\n", "other"},
-		{"reports an unless capture not bound by paths", header + "[[rule]]\ntitle = \"t\"\npaths = [\"src/{name}.ts\"]\nunless = [\"src/${other}.skip\"]\nforbidden = true\n", "other"},
-		{"reports a target pascal capture not bound by paths", header + "[[rule]]\ntitle = \"t\"\npaths = [\"src/{name}.ts\"]\nif = [\"src/${missing:pascal}.ts\"]\nforbidden = true\n", "missing"},
-		{"reports a capture not bound when paths holds only negations", header + "[[rule]]\ntitle = \"t\"\npaths = [\"!src/{name}.ts\"]\nexists = [\"src/${name}.test.ts\"]\n", "name"},
+		{"reports states no check when only if is set", header + "[[rule]]\ntitle = \"t\"\npaths = [\"src/{name}\"]\nwhy = \"reason\"\nif = [\"src/${name}/a\"]\n", "states no check"},
+		{"reports states no check when only unless is set", header + "[[rule]]\ntitle = \"t\"\npaths = [\"src/{name}\"]\nwhy = \"reason\"\nunless = [\"src/${name}/a\"]\n", "states no check"},
+		{"reports states no check when forbidden is false alone", header + "[[rule]]\ntitle = \"t\"\npaths = [\"src/{name}\"]\nwhy = \"reason\"\nforbidden = false\n", "states no check"},
+		{"reports forbidden of the wrong type", header + "[[rule]]\ntitle = \"t\"\npaths = [\"a\"]\nwhy = \"reason\"\nforbidden = \"yes\"\n", "forbidden must be a bool"},
+		{"reports exists of the wrong type", header + "[[rule]]\ntitle = \"t\"\npaths = [\"a\"]\nwhy = \"reason\"\nexists = \"b\"\n", "exists must be an array of strings"},
+		{"reports absent of the wrong type", header + "[[rule]]\ntitle = \"t\"\npaths = [\"a\"]\nwhy = \"reason\"\nabsent = [1]\n", "absent must be an array of strings"},
+		{"reports if of the wrong type", header + "[[rule]]\ntitle = \"t\"\npaths = [\"a\"]\nwhy = \"reason\"\nif = \"b\"\nforbidden = true\n", "if must be an array of strings"},
+		{"reports unless of the wrong type", header + "[[rule]]\ntitle = \"t\"\npaths = [\"a\"]\nwhy = \"reason\"\nunless = [1]\nforbidden = true\n", "unless must be an array of strings"},
+		{"reports a capture regex that does not compile", header + "[[rule]]\ntitle = \"t\"\npaths = [\"pkg/{p:matches(()}\"]\nwhy = \"reason\"\nforbidden = true\n", "does not compile"},
+		{"reports a target capture not bound by paths", header + "[[rule]]\ntitle = \"t\"\npaths = [\"src/{name}.ts\"]\nwhy = \"reason\"\nexists = [\"src/${other}.test.ts\"]\n", "other"},
+		{"reports states no check when exists is empty", header + "[[rule]]\ntitle = \"t\"\npaths = [\"src/{name}.ts\"]\nwhy = \"reason\"\nexists = []\n", "states no check"},
+		{"reports states no check when absent is empty", header + "[[rule]]\ntitle = \"t\"\npaths = [\"src/{name}.ts\"]\nwhy = \"reason\"\nabsent = []\n", "states no check"},
+		{"reports an absent capture not bound by paths", header + "[[rule]]\ntitle = \"t\"\npaths = [\"src/{name}.ts\"]\nwhy = \"reason\"\nabsent = [\"src/${other}.bak\"]\n", "other"},
+		{"reports an unless capture not bound by paths", header + "[[rule]]\ntitle = \"t\"\npaths = [\"src/{name}.ts\"]\nwhy = \"reason\"\nunless = [\"src/${other}.skip\"]\nforbidden = true\n", "other"},
+		{"reports a target pascal capture not bound by paths", header + "[[rule]]\ntitle = \"t\"\npaths = [\"src/{name}.ts\"]\nwhy = \"reason\"\nif = [\"src/${missing:pascal}.ts\"]\nforbidden = true\n", "missing"},
+		{"reports a capture not bound when paths holds only negations", header + "[[rule]]\ntitle = \"t\"\npaths = [\"!src/{name}.ts\"]\nwhy = \"reason\"\nexists = [\"src/${name}.test.ts\"]\n", "name"},
 	}
 	for _, c := range pathErrors {
 		t.Run(c.name, func(t *testing.T) {

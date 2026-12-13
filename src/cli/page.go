@@ -11,17 +11,19 @@ SYNOPSIS
 DESCRIPTION
     Canon reads canon.toml in the current folder and reports each
     pair of rules that clash, each rule the files break, and each rule
-    whose paths match nothing, one problem per line. No language model
-    is involved: the same rules and files always give the same problems.
-    Every run ends with a hint: line and a next: line for an agent.
+    whose paths match nothing, followed by each rule's why. No language
+    model is involved: the same rules and files always give the same
+    problems. Every run ends with a hint: line and a next: line for an
+    agent.
 
 COMMANDS
     check
-        Read the rules and print one line per problem.
+        Read the rules and print each problem, followed by its rule's
+        why.
 
     show <path>...
-        Print each rule whose paths match any of the given paths, one
-        line per rule as its quoted title.
+        Print each rule whose paths match any of the given paths, as
+        its quoted title and why.
 
     help, --help
         Print this page.

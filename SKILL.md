@@ -1,6 +1,6 @@
 ---
 name: canon
-description: "Keeps a project's rules in canon.toml checkable through the canon CLI: writes each rule with the paths it applies to and typed checks in Text, Value or Path domains, and runs canon check until no rules clash, the files follow them, and none is stale. Use when adding, changing or rewriting a rule, running or reading canon check, or setting up canon.toml."
+description: "Keeps a project's rules in canon.toml checkable through the canon CLI: writes each rule with the paths it applies to and checks in Text, Value or Path domains, and runs canon check until no rules clash, the files follow them, and none is stale. Use when adding, changing or rewriting a rule, running or reading canon check, or setting up canon.toml."
 ---
 
 Run every canon command from the folder holding `canon.toml`, as `canon check`
@@ -9,7 +9,7 @@ Canon reads `canon.toml` from the working directory, so another directory reads 
 Read [README.md](README.md) for the file's fields and every problem check reports before writing a rule
 The README states the file's schema, and check reports every field or key outside the schema as a problem
 
-Add each rule the work makes as a new `[[rule]]` table, with a unique `title`, its `paths`, a `body` stating the rule and why, and at least one check: a claim, a value rule, `forbidden`, `exists` or `absent`
+Add each rule the work makes as a new `[[rule]]` table, with a unique `title`, its `paths`, a required `why` explaining the rule, and at least one check: a claim, a value rule, `forbidden`, `exists` or `absent`
 Canon reports any rule that has no check
 
 Write each check as the rule itself, holding exactly when the rule is followed
@@ -30,8 +30,8 @@ show lists every rule whose paths match those files, so a rule missed there is o
 Split a choice that differs by path into two rules, using a `!` pattern in `paths` to leave paths out, rather than one rule with mixed checks
 Every check in a rule applies to every path the rule matches, so a mixed rule clashes with itself
 
-Change a rule by editing it in place, adding each option it now turns down to its `rejected` list as a `[[rule.rejected]]` table with `option` and a multi-line `why`
-The file holds only the rules that stand, so `rejected` is the one record of what a rule replaced
+Change a rule by editing it in place, updating its `why`, and adding each option it now turns down to its `rejected` list as a `[[rule.rejected]]` table with `option` and a multi-line `why`
+The file holds only the rules that stand, `canon check` prints each rule's `why` under every problem it causes, and `rejected` records what a rule replaced
 
 Leave `[keys]` and `ignore` for the user to widen, showing the user each key, scope or pattern a rule needs added
 An agent widening any of them weakens what check requires without the user's sign-off

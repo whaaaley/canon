@@ -8,3 +8,6 @@ uses = []
 title = "No JavaScript files under src"
 paths = ["src/**/*.js"]
 forbidden = true
+why = """
+Source files under src use TypeScript instead of plain JavaScript.
+"""

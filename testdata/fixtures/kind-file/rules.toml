@@ -9,9 +9,15 @@ title = "Test every module file"
 paths = ["src/{name}.ts"]
 kind = "file"
 exists = ["src/${name}.test.ts"]
+why = """
+Every TypeScript module under src needs a sibling test file.
+"""
 
 [[rule]]
 title = "No extensionless files under src"
 paths = ["src/{name}"]
 kind = "file"
 forbidden = true
+why = """
+Top-level source files under src must carry an explicit file extension.
+"""

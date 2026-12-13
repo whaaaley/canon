@@ -7,15 +7,21 @@ uses = []
 "code.language" = { scope = "project" }
 
 [[rule]]
-title = "Neon High reviews and Hydrogen builds, each in its own session"
+title = "Opus 5.5 Low reviews and Hydrogen builds, each in its own session"
 paths = ["tools.config.json"]
 claims = [
-  { op = "matches", value = "\"agent_review\":.*sh scripts/review.*--model gemini-4-neon-high" },
+  { op = "matches", value = "\"agent_review\":.*sh scripts/review.*--model claude-opus-5-5-low" },
   { op = "matches", value = "\"agent_build\":.*sh scripts/build.*--model gemini-4-hydrogen" },
 ]
-body = """
-Gemini 4 Neon High reviews through scripts/review and Gemini 4 Hydrogen builds through scripts/build, both run directly through agy, the user's choice on 2026-12-12.
+why = """
+Claude Opus 5.5 Low reviews through scripts/review and Gemini 4 Hydrogen builds through scripts/build, both run directly through agy, the user's choice on 2026-12-13.
 The builder and the reviewer each keep their own separate session, so the reviewer never reads the builder's reasoning.
+"""
+
+[[rule.rejected]]
+option = "Gemini 4 Neon High as the reviewer"
+why = """
+The user switched review to Claude Opus 5.5 Low on 2026-12-13.
 """
 
 [[rule.rejected]]
@@ -43,7 +49,7 @@ claims = [
   { op = "matches", value = "gate = \"command_succeed\", run = \"scripts/check lint && scripts/check test\"" },
   { op = "not contains", value = "agent_build" },
 ]
-body = """
+why = """
 The test-driven chapter matches saga's library tdd.toml and runs its test-writing and implementation steps as command_succeed gates, so the working agent writes each step directly while the reviewer agent still reviews every step.
 """
 
@@ -63,7 +69,7 @@ The user converted every builder gate in canon to a command gate on 2026-12-12 s
 title = "The user widens keys and ignore"
 paths = ["chapters/decisions.toml"]
 claims = [{ op = "matches", value = "ignore list or to the keys table.*\\n.*\\ncheck = \\{ gate = \"user_review\" \\}" }]
-body = """
+why = """
 Every decisions chapter run holds for the user to sign off on each entry added to the ignore list or to the keys table at the top of canon.toml.
 An agent adding its own key or ignore glob weakens what canon check requires, so only the user widens either list.
 """
@@ -78,7 +84,7 @@ Format version 3 dropped the unclaimed list, keeping only keys and ignore for th
 title = "One commit per piece of work"
 paths = ["chapters/commit.toml"]
 claims = [{ op = "contains", value = "together as one commit" }]
-body = """
+why = """
 Each piece of work lands as one commit of its docs, tests and code, using saga's library commit.toml so another saga's unfinished files in the same tree stay theirs to commit.
 A docs, test or code commit alone records a step nobody can use apart from the others.
 """
@@ -99,7 +105,7 @@ claims = [
   { op = "contains", value = "used by %d rules" },
   { op = "not contains", value = "decisions.md" },
 ]
-body = """
+why = """
 The rules file is canon.toml, one [[rule]] table per rule, decoded into fixed types with every unknown key refused.
 Each rule is named by its title, unique within the file, with no id field so shared rule sets pulled in through uses never collide on ids.
 """
@@ -120,7 +126,7 @@ claims = [
   { op = "contains", value = "github.com/pelletier/go-toml/v2" },
   { op = "not contains", value = "BurntSushi/toml" },
 ]
-body = """
+why = """
 canon is written in Go, formatted by gofmt and checked by go vet, never Rust, using the standard library plus github.com/pelletier/go-toml/v2 as its one dependency.
 Go's standard library has no TOML parser, and pelletier/go-toml/v2 parses rules files faster with lower allocation overhead while reporting syntax error line numbers.
 """
@@ -144,7 +150,7 @@ claims = [
   { op = "contains", value = "const FileName = \"canon.toml\"" },
   { op = "not contains", value = "tools.config.json" },
 ]
-body = """
+why = """
 Every setting canon reads lives in canon.toml, beside the rules, never in a separate config file or a section of another tool's config.
 One file is the whole of what canon reads, so nothing about a project's rules hides elsewhere.
 """
@@ -158,7 +164,7 @@ claims = [
   { op = "not contains", value = "git ls-files" },
   { op = "not contains", value = "not a git repository" },
 ]
-body = """
+why = """
 A glob matches the files under the folder holding canon.toml, skipping every file matching a glob in the top-level ignore list, with no folder skipped by name, so canon runs in any folder, git repository or not, and a project lists .git/** in ignore itself.
 Reading git tied canon to one version control system for no gain, since the ignore list states what to skip as plainly as a .gitignore.
 """
@@ -178,7 +184,7 @@ claims = [
   { op = "contains", value = "Add each rule the work makes as a new `[[rule]]` table" },
   { op = "contains", value = "test README.md -nt \\\"$SAGA_STATE\\\" && test SKILL.md -nt \\\"$SAGA_STATE\\\" && test PLAN.md -nt" },
 ]
-body = """
+why = """
 canon ships SKILL.md, the agent skill for writing rules and running canon check, written as rules with their reasons and pointing at README.md for the schema rather than restating it.
 Every feature's docs step updates README.md, SKILL.md and PLAN.md together, so the skill never lags the contract.
 """
@@ -194,7 +200,7 @@ title = "canon is developed with saga"
 paths = ["README.md"]
 exists = ["sagas", "chapters"]
 claims = [{ op = "contains", value = "https://github.com/whaaaley/saga" }]
-body = """
+why = """
 canon is developed with the saga harness, its sagas and chapters committed in sagas/ and chapters/, and README.md links saga where it introduces the agent loop.
 """
 
@@ -207,7 +213,7 @@ claims = [
   { op = "not contains", value = "konsistent.json" },
   { op = "not contains", value = "scripts/check structure" },
 ]
-body = """
+why = """
 canon checks its own folder layout in canon.toml using Path checks, replacing konsistent.json and scripts/check structure.
 The user signed off on replacing konsistent with Path checks at the design review.
 """
@@ -241,7 +247,7 @@ title = "One feature loop"
 paths = ["chapters/feature.toml"]
 rules = [{ key = "chapter.loop", op = "=", value = "docs-decisions-tests-implementation-commit" }]
 claims = [{ op = "matches", value = "^saga = \"docs\"\\n\\n\\[\\[step\\]\\]\\nsaga = \"decisions\"\\n\\n\\[\\[step\\]\\]\\nsaga = \"tdd\"\\n\\n\\[\\[step\\]\\]\\nsaga = \"commit\"$" }]
-body = """
+why = """
 A feature runs docs, decisions, tests and implementation, then the commit, with no separate konsistent layout step now that canon checks its own layout in canon.toml.
 """
 
@@ -266,7 +272,7 @@ claims = [
   { op = "not contains", value = "keys.txt" },
   { op = "not contains", value = "unclaimed.txt" },
 ]
-body = """
+why = """
 The setting keys, ignore patterns and reserved uses list live in canon.toml, not in keys.txt and unclaimed.txt.
 Keys are a [keys] table giving each key a scope of file or project and optional allowed values, ignore holds ignored globs, and uses is reserved and empty in version 3.
 """
@@ -292,7 +298,7 @@ claims = [
   { op = "not contains", value = "No blue" },
   { op = "not matches", value = "\\\\?\"blue\\\\?\"" },
 ]
-body = """
+why = """
 Examples in the docs use settings a real project decides, such as the database engine or test coverage, rather than colors like red and blue.
 A toy example hides why a project would write the rule at all, which is what a reader needs to see.
 """
@@ -312,10 +318,9 @@ claims = [
   { op = "not matches", value = "omitempty" },
   { op = "not matches", value = "store\\.folder, \"requests\"" },
 ]
-body = """
+why = """
 canon reads only the files and state the current version writes, with no code that loads, converts, explains or cleans up what a previous version left behind, since breaking changes are fine and every such path is a branch no current input reaches.
 A change to a stored format or location breaks an old install outright: a rules file in an old format is refused like any unsupported one, an old field is an unknown key, and the user clears old state by hand.
-This matches parity's rule of the same name.
 Beyond its wording, the claims ban the two removed paths themselves: an omitempty field kept so an old record still verifies, and a cleanup of the old requests folder in the old state folder.
 """
 
@@ -340,7 +345,7 @@ claims = [
   { op = "contains", value = "Canon refuses a file with any other version" },
   { op = "not matches", value = "(?i)version 1" },
 ]
-body = """
+why = """
 canon.toml opens with version = 3, and canon refuses a file with a missing or different version.
 """
 
@@ -366,7 +371,7 @@ Version 3 replaced version 2 for rules, paths and rejected lists.
 title = "No UI"
 paths = ["chapters/*.toml", "sagas/*.toml"]
 claims = [{ op = "not matches", value = "(?i)\\b(playwright|tailwind|vue|screenshots?|screens?|pen|frames?)\\b" }]
-body = """
+why = """
 canon is a command-line tool with no user interface, so its chapters and sagas carry no UI, screen or style steps.
 It commits only the sagas and chapters canon itself runs again, since no other project installs them, and no one-shot or temporary saga for a single piece of work, which leaves its record in git history instead.
 """
@@ -385,7 +390,7 @@ claims = [
   { op = "contains", value = "is held by no governed file" },
   { op = "contains", value = "is held by %s" },
 ]
-body = """
+why = """
 canon check tests every rule's claims against the regular files its paths match: a required claim fails when no governed file holds it, and a forbidden claim fails naming each governed file that holds it.
 """
 
@@ -397,7 +402,7 @@ claims = [
   { op = "contains", value = "Every clash line names the rules and an example: a text, a path or the values each rule allows." },
   { op = "contains", value = "text.Clash(required, forbidden)" },
 ]
-body = """
+why = """
 A required and a forbidden claim clash when every text the required claim accepts is one the forbidden claim bans, whatever their wording, decided on automata and only when every path the required rule governs is governed by the forbidden rule.
 A clash line names the rules and an example text.
 A search past its fixed limit is a warning, never a failure, and a required pattern no text can match is its own problem.
@@ -421,7 +426,7 @@ claims = [
   { op = "not contains", value = "`sets`: a table of setting keys" },
   { op = "not contains", value = "requires_text" },
 ]
-body = """
+why = """
 A rule states settings as rules, each a TOML table of key, op and value with the operators =, !=, <, <=, >, >=, in and not in, and file contents as claims, each a table of op and value with contains, not contains, matches and not matches, so TOML parses both and canon needs no parser.
 """
 
@@ -459,7 +464,7 @@ claims = [
   { op = "contains", value = "const fileLimit = 8 << 20" },
   { op = "contains", value = "syscall.O_NOFOLLOW" },
 ]
-body = """
+why = """
 canon check counts only regular files and never follows a symlink, so a link in the project cannot make it read a file outside the folder holding canon.toml.
 It reports a governed file larger than fileLimit instead of reading it, so one huge file cannot stall or exhaust a check.
 Every path it prints that holds a control character is Go-quoted, so a crafted file name cannot forge extra problem lines.
@@ -477,7 +482,7 @@ claims = [
   { op = "matches", value = "^EXIT STATUS$" },
   { op = "matches", value = "^FILES$" },
 ]
-body = """
+why = """
 canon's usage is one man page in man(7) section order, NAME, SYNOPSIS, DESCRIPTION, COMMANDS, EXIT STATUS and FILES, held as the single fenced block under the README's Usage heading.
 A first run, exit codes and refusals, and guidance for agents move under What it does, since they explain rather than list.
 The user asked for a man-page Usage section in the manpage saga, merged into Next release on 2026-12-10.
@@ -491,7 +496,7 @@ claims = [
   { op = "matches", value = "^    help, --help$" },
   { op = "contains", value = "args[0] == \"help\" || args[0] == \"--help\"" },
 ]
-body = """
+why = """
 canon help and canon --help print the README's Usage page to stdout and exit 0, so a reader at a terminal and a reader of the README see the same page.
 The page is one Go string constant in src/cli, and a test there compares it byte for byte with the README's Usage block, since a claim tests one file and cannot compare two.
 The user asked for this in the manpage saga, merged into Next release on 2026-12-10.
@@ -507,7 +512,7 @@ claims = [
   { op = "contains", value = "Every run ends with a `hint:` line and a `next:` line" },
   { op = "not contains", value = "don't:" },
 ]
-body = """
+why = """
 canon exits 0 when done, 1 when the rules have problems, and 2 when it refuses to run, ending every run (check, show, help, and refusals) with a hint: line and a next: line.
 It prints no don't: line, since naming a forbidden shortcut can prime an agent toward it.
 """
@@ -543,7 +548,7 @@ claims = [
   { op = "contains", value = "const gcPercent = 25" },
   { op = "contains", value = "debug.SetGCPercent(gcPercent)" },
 ]
-body = """
+why = """
 canon check runs once and exits, so main.go sets Go's garbage collection percent to 25, which cut the peak memory on saga's rules from about 18 to 15 MiB on an Apple M2 with no measurable change in time.
 The user chose the last memory stage to count memory above the 4.8 MiB an empty rules file already costs, since that floor is the Go runtime rather than canon's work.
 """
@@ -568,7 +573,7 @@ claims = [
   { op = "contains", value = "nine shared text and path checks" },
   { op = "contains", value = "go build -o \"$work/compare\" ./bench/compare" },
 ]
-body = """
+why = """
 The benchmark times canon against alint and Archgate on nine shared text and path checks, each written in the tool's own format, on a copy of this repository, plotting median time and peak memory.
 scripts/bench builds canon and bench/compare from the working tree, and every run is its own process, after one untimed run that warms the file cache.
 Value checks and clashes between rules have no counterpart in the other tools, so the chart leaves them out.
@@ -606,7 +611,7 @@ claims = [
   { op = "contains", value = "runtime.GOMAXPROCS(procs)" },
   { op = "contains", value = "c.pattern = regexp.MustCompile(c.source)" },
 ]
-body = """
+why = """
 canon checks a rules file on one goroutine, so each processor past two adds only a garbage collection thread's memory, and two cut about 0.6 MiB on parity's and saga's rules on an Apple M2 at the same speed.
 Compile parses each pattern, which refuses every pattern regexp.Compile refuses, and builds the regexp and the search machine only once a file or a search needs them, since the shortest-text prefilter leaves many regexps unrun.
 The case-folded prefilter searches with a KMP table built once per claim, so it neither copies a file's text nor retries the literal at every byte.
@@ -635,7 +640,7 @@ claims = [
   { op = "not contains", value = "decide lint" },
   { op = "not contains", value = "XDG_STATE_HOME" },
 ]
-body = """
+why = """
 canon checks the rules as written and keeps no state, files no request and has no seal or lint command.
 A seal on the rules, if one comes back, belongs in saga or another tool, not in each checker.
 """
@@ -674,7 +679,7 @@ claims = [
   { op = "contains", value = "`workLimit` on the steps it takes" },
   { op = "contains", value = "Only a pair that test leaves open" },
 ]
-body = """
+why = """
 A contains claim and a not contains claim clash exactly when the forbidden text is a substring of the required one, so check decides such a pair by that test and runs no search.
 Any other pair is first settled by the required claim's shortest text: when the forbidden claim does not hold that text, the pair is compatible.
 Only a pair that test leaves open is searched in full, within stateLimit on the states visited and workLimit on the rune steps taken across them, and a pair past either is a warning.
@@ -712,7 +717,7 @@ claims = [
   { op = "contains", value = "builds and runs on Linux only" },
   { op = "contains", value = "syscall.Openat" },
 ]
-body = """
+why = """
 canon reads each governed file by opening every folder and then the file with openat and O_NOFOLLOW, so no symlink anywhere in the path is followed, and Go's syscall package does not define Openat on macOS or Windows, so canon supports Linux alone.
 The README's Install section states the limit, so go install failing on macOS or Windows reads as documented rather than as a bug.
 A portable read keeping the same refusal of symlinks is left open in PLAN.md.
@@ -729,7 +734,7 @@ It let the README promise a go install that fails on macOS.
 title = "canon stays language-agnostic, with no TypeScript-specific checks"
 paths = ["src/**"]
 claims = [{ op = "not matches", value = "(?i)typescript" }]
-body = """
+why = """
 canon checks any project's files as paths and text, so no rule, claim or plugin knows a particular programming language.
 konsistent's code predicates (its declare, export, import and call checks, 36 in all, plus barrel files and declaration order) stay with konsistent, which parses TypeScript to check them.
 The redesign's path checks take only konsistent's language-neutral features: path templates with captures, presence and absence, and gates on a file's presence.
@@ -754,7 +759,7 @@ It would make canon's results depend on one language's parser.
 title = "The engine imports nothing outside itself"
 paths = ["src/engine/**"]
 claims = [{ op = "not matches", value = "\"github\\.com/whaaaley/canon/src/([^e]|e[^n]|en[^g]|eng[^i]|engi[^n]|engin[^e]|engine[^/\"])" }]
-body = """
+why = """
 src/engine/ holds the three categories, text/, value/ and path/, and engine.go, which compares rules within and across them, and imports nothing from the rest of canon, so the comparison can be read and tested apart from the file reading and the CLI.
 """
 
@@ -765,16 +770,21 @@ src/engine/ now exists, so the rule governs src/engine/** directly.
 """
 
 [[rule]]
-title = "Every why and body is a multi-line string"
+title = "Every why is a multi-line string"
 paths = ["canon.toml", "README.md"]
 claims = [
-  { op = "not matches", value = "^(why|body) = \"([^\"]|\"($|[^\"]))" },
+  { op = "not matches", value = "^why = \"([^\"]|\"($|[^\"]))" },
   { op = "matches", value = "^why = \"\"\"$" },
-  { op = "matches", value = "^body = \"\"\"$" },
+  { op = "not matches", value = "^body = " },
 ]
-body = """
-Every why and every body, in canon.toml and in the README's examples, is written as a multi-line string, one sentence per line, so a reason reads as prose and an edit to one sentence shows as one changed line.
-The user asked for multi-line whys and bodies on 2026-12-12.
+why = """
+Every rule carries a required why and no body, written as a multi-line string in canon.toml and README.md, one sentence per line, so canon check can print the reason beneath every problem and an edit to one sentence shows as one changed line.
+"""
+
+[[rule.rejected]]
+option = "Keep both body and why"
+why = """
+Two prose fields split the rule's rationale across an unread body and a nested rejected why; one required why on each rule surfaces whenever the rule fails, clashes, or matches canon show.
 """
 
 [[rule]]
@@ -784,7 +794,7 @@ claims = [
   { op = "contains", value = "testdata/glob/vectors.tsv" },
   { op = "contains", value = "testdata/fixtures/" },
 ]
-body = """
+why = """
 The glob vectors and the Path fixtures are read by tests that write each corpus path out in one piece, as testdata/glob/vectors.tsv and testdata/fixtures, so a search for the path finds the test that reads it.
 """
 
@@ -800,7 +810,7 @@ title = "src holds only canon's six packages"
 paths = ["src/*", "!src/check", "!src/cli", "!src/engine", "!src/files", "!src/rules", "!src/testtree"]
 kind = "dir"
 forbidden = true
-body = """
+why = """
 src/ holds check, cli, engine, files, rules and testtree, one folder per stage from reading the rules to printing problems.
 A new folder under src/ is a new stage, so it is added here first.
 """
@@ -816,7 +826,7 @@ title = "The engine holds the three categories"
 paths = ["src/engine/*", "!src/engine/path", "!src/engine/text", "!src/engine/value"]
 kind = "dir"
 forbidden = true
-body = """
+why = """
 src/engine/ holds one folder per category, path, text and value, beside engine.go, which compares rules within and across them.
 """
 
@@ -825,7 +835,7 @@ title = "src holds only Go files and testdata"
 paths = ["src/**", "!src/**/*.go", "!src/**/testdata/**"]
 kind = "file"
 forbidden = true
-body = """
+why = """
 Files under src/ are Go source and test files or package testdata, keeping stray scripts, notes and build artifacts out of the source tree.
 """
 
@@ -834,7 +844,7 @@ title = "chapters holds only TOML files"
 paths = ["chapters/**", "!chapters/*.toml"]
 kind = "file"
 forbidden = true
-body = """
+why = """
 chapters/ holds only top-level .toml chapter files, keeping stray notes and nested folders out of the chapter list.
 """
 
@@ -843,7 +853,7 @@ title = "sagas holds only TOML files"
 paths = ["sagas/**", "!sagas/*.toml"]
 kind = "file"
 forbidden = true
-body = """
+why = """
 sagas/ holds only top-level .toml saga files, keeping stray notes and nested folders out of the saga list.
 """
 
@@ -852,7 +862,7 @@ title = "testdata holds only glob and fixtures"
 paths = ["testdata/**", "!testdata/glob/**", "!testdata/fixtures/**"]
 kind = "file"
 forbidden = true
-body = """
+why = """
 testdata/ holds only the glob vector corpus under testdata/glob/ and the Path check fixtures under testdata/fixtures/.
 """
 
@@ -861,7 +871,7 @@ title = "Each package under src holds its own Go file"
 paths = ["src/{pkg}"]
 kind = "dir"
 exists = ["src/${pkg}/${pkg}.go"]
-body = """
+why = """
 Each package folder under src/ holds a Go file matching its folder name, so the package's entry file is always predictable.
 """
 
@@ -870,7 +880,7 @@ title = "Each category under src/engine holds its own Go file"
 paths = ["src/engine/{pkg}"]
 kind = "dir"
 exists = ["src/engine/${pkg}/${pkg}.go"]
-body = """
+why = """
 Each category folder under src/engine/ holds a Go file matching its folder name, matching the layout of top-level packages under src/.
 """
 
@@ -879,7 +889,7 @@ title = "Each Path fixture holds its rules, trees and wanted output"
 paths = ["testdata/fixtures/{case}"]
 kind = "dir"
 exists = ["testdata/fixtures/${case}/rules.toml", "testdata/fixtures/${case}/pass.txt", "testdata/fixtures/${case}/broken.txt", "testdata/fixtures/${case}/want.txt"]
-body = """
+why = """
 Each case is a rules file, a tree that passes it, a tree that breaks it, and the problems the broken tree must print.
 A case missing any of the four proves less than it claims.
 """
@@ -888,7 +898,7 @@ A case missing any of the four proves less than it claims.
 title = "canon has three commands: check, show and help"
 paths = ["src/cli/cli.go"]
 claims = [{ op = "contains", value = "usage: canon check | canon show <path>... | canon help" }]
-body = """
+why = """
 check reports problems, show names the rules governing given paths, and help prints the page.
 Every other command the redesign removed, so the usage line names exactly these three.
 """
@@ -916,7 +926,7 @@ claims = [
   { op = "contains", value = "If        []string" },
   { op = "contains", value = "Unless    []string" },
 ]
-body = """
+why = """
 A rule states which paths exist beside each match with five fields, covering the konsistent features in use across our projects.
 Captures bind path segments, and targets name them with ${name} or ${name:pascal}.
 """
@@ -932,7 +942,7 @@ claims = [
   { op = "contains", value = "if path.HasNegation(a.Paths) {" },
   { op = "contains", value = "verdict, witness := text.SubsetWitness(reqLang, forbLang)" },
 ]
-body = """
+why = """
 An exists target clashes with a forbidden rule or an absent list only when every path the target can name is banned.
 Where an exact comparison is not built, canon compares less and lists each known miss in the README, so no reported clash is one the files could satisfy.
 """
@@ -952,9 +962,9 @@ claims = [
   { op = "matches", value = "^claims = \\[" },
   { op = "matches", value = "^rules = \\[" },
 ]
-body = """
+why = """
 canon.toml uses inline entries under [keys] and inline claims and rules arrays on [[rule]], keeping array-of-tables headers for [[rule]] and [[rule.rejected]] as README.md shows.
-Inline arrays keep every rule's checks together above its body instead of scattering subtable headers across the file.
+Inline arrays keep every rule's checks together above its why instead of scattering subtable headers across the file.
 """
 
 [[rule.rejected]]
@@ -964,21 +974,21 @@ README.md writes inline key entries and inline claims and rules arrays, so subta
 """
 
 [[rule]]
-title = "Turned-down options live in rejected, not as prose in body or why"
+title = "Turned-down options live in rejected, not as prose in why"
 paths = ["canon.toml"]
 claims = [
   { op = "not matches", value = "^Rejected:" },
   { op = "not matches", value = "D-[0-9]{4}" },
 ]
-body = """
-Each option a rule turned down lives in its own [[rule.rejected]] table with why it lost, never as prose inside body or inside another option's why, and rules never cite deleted D-xxxx ids.
-Keeping rejected options in [[rule.rejected]] lets a reader see what stands in body and why each alternative lost in rejected without reading old superseded rule text.
+why = """
+Each option a rule turned down lives in its own [[rule.rejected]] table with why it lost, never as prose inside why, and rules never cite deleted D-xxxx ids.
+Keeping rejected options in [[rule.rejected]] lets a reader see what stands in why and why each alternative lost in rejected without reading old superseded rule text.
 """
 
 [[rule.rejected]]
-option = "Append Rejected: lines to body or why and keep old body text in rejected"
+option = "Append Rejected: lines to why and keep old rule text in rejected"
 why = """
-Inline Rejected: lines hide turned-down options inside prose, and old rule bodies in why fail to explain why the rejected option lost.
+Inline Rejected: lines hide turned-down options inside prose, and old rule text in rejected fails to explain why the rejected option lost.
 """
 
 [[rule]]
@@ -986,7 +996,7 @@ title = "bench holds only compare"
 paths = ["bench/*", "!bench/compare"]
 kind = "dir"
 forbidden = true
-body = """
+why = """
 bench/ holds only bench/compare, which scripts/bench builds to time canon against alint and Archgate.
 Unused benchmark programs beside it add code nobody runs or tests.
 """
@@ -1001,7 +1011,7 @@ scripts/bench stopped calling measure and chart once bench/compare replaced the 
 title = "No unused acpx config"
 paths = [".acpxrc.json"]
 forbidden = true
-body = """
+why = """
 scripts/review and scripts/build invoke agy directly rather than through acpx, so no .acpxrc.json lives in the repository.
 """
 
@@ -1015,7 +1025,7 @@ Neither script reads .acpxrc.json after switching to direct agy invocation.
 title = "No removed JS or konsistent manifests"
 paths = ["package.json", "pnpm-lock.yaml", "konsistent.json", "node_modules/**"]
 forbidden = true
-body = """
+why = """
 canon is a single Go module that checks its own layout in canon.toml, so no JS manifest, lockfile, konsistent config or node_modules folder lives in the repository.
 """
 
@@ -1024,7 +1034,7 @@ title = "scripts holds only the project's active scripts"
 paths = ["scripts/*", "!scripts/bench", "!scripts/build", "!scripts/check", "!scripts/issues", "!scripts/review"]
 kind = "file"
 forbidden = true
-body = """
+why = """
 Top-level files under scripts/ are restricted to the five active scripts (bench, build, check, issues and review), so dead or ad-hoc scripts are caught immediately.
 """
 
@@ -1033,7 +1043,7 @@ title = "Root holds only README and SKILL markdown files"
 paths = ["*.md", "!README.md", "!SKILL.md"]
 kind = "file"
 forbidden = true
-body = """
+why = """
 The repository root holds only README.md and SKILL.md as tracked markdown files, beside the AGENTS.md and CLAUDE.md symlinks and ignored PLAN.md and TODO.md.
 Stray root markdown files such as handoffs or one-off notes belong in the workspace's shared .notes/ folder instead.
 """
@@ -1042,7 +1052,7 @@ Stray root markdown files such as handoffs or one-off notes belong in the worksp
 title = "No per-repository notes folder"
 paths = [".notes/**"]
 forbidden = true
-body = """
+why = """
 Private notes live in the workspace's flat shared .notes/ folder rather than inside a per-repository .notes/ folder.
 """
 
@@ -1050,7 +1060,7 @@ Private notes live in the workspace's flat shared .notes/ folder rather than ins
 title = "GitHub workflows use .yaml, never .yml"
 paths = [".github/workflows/*.yml"]
 forbidden = true
-body = """
+why = """
 Every workflow file under .github/workflows/ uses the .yaml extension so references never split across .yml and .yaml spellings.
 """
 
@@ -1063,7 +1073,7 @@ claims = [
   { op = "not contains", value = "decisions.toml" },
   { op = "not contains", value = "whaaaley/decide" },
 ]
-body = """
+why = """
 Once the prose decision log moved to saga and the tool became a rule checker, the tool, module, command, skill and rules file renamed from decide and decisions.toml to canon and canon.toml on 2026-12-12.
 """
 

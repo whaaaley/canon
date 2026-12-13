@@ -9,3 +9,6 @@ title = "AI providers have a stem file"
 paths = ["packages/{provider:matches(ai$)}"]
 kind = "dir"
 exists = ["packages/${provider}/src/${provider}-stem.ts"]
+why = """
+Every AI provider package exposes a matching stem module.
+"""

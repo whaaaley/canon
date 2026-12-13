@@ -9,3 +9,6 @@ uses = []
 title = "Test every schema"
 paths = ["src/{name}/schema.ts"]
 exists = ["src/${name}/schema.test.ts"]
+why = """
+Every schema file needs a schema test beside it.
+"""

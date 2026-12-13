@@ -9,3 +9,6 @@ title = "Each Go package holds a file named for it"
 paths = ["src/{name}"]
 kind = "dir"
 exists = ["src/${name}/${name}.go"]
+why = """
+Each package folder starts from a predictable Go file named after the package.
+"""

@@ -6,17 +6,17 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="License: MIT"></a>
 </p>
 
-Canon is a typed rule checker for coding agents.
-Canon checks a project's rules against each other through a type system, not just against files directly.
+Canon is a rule checker for coding agents.
+Canon checks a project's rules against each other from the rules alone, not just against files directly.
 
 <img src="results.svg" width="100%" alt="Time and peak memory of canon, alint and Archgate on shared checks">
 
 Rules live in one file, `canon.toml`.
-Each rule targets a set of paths (such as `src/**`) and states typed checks across three domains: Text, Value, and Path.
-Because checks are typed, Canon proves whether two rules contradict each other from `canon.toml` alone, without reading any file:
+Each rule targets a set of paths (such as `src/**`) and states checks across three domains: Text, Value, and Path.
+Because each check defines a set of allowed texts, values, or paths, Canon proves whether two rules contradict each other from `canon.toml` alone, without reading any file:
 
 - Text: what the files say, such as `{ op = "not contains", value = "panic(" }`;
-- Value: a named setting checked for consistency across rules (without reading files), such as `{ key = "test.coverage", op = ">=", value = 80 }`;
+- Value: a declared setting checked only against other rules (never read from files), such as `{ key = "test.coverage", op = ">=", value = 80 }`;
 - Path: which files exist, such as `exists = ["src/${name}.test.ts"]` beside each `src/{name}.ts`.
 
 For example, these two rules set conflicting coverage bounds on overlapping paths:
@@ -29,17 +29,25 @@ For example, these two rules set conflicting coverage bounds on overlapping path
 title = "High coverage"
 paths = ["src/**"]
 rules = [{ key = "test.coverage", op = ">=", value = 80 }]
+why = """
+Core packages hold business logic that regressions hit hardest.
+"""
 
 [[rule]]
 title = "Low coverage"
 paths = ["src/reports/*.go"]
 rules = [{ key = "test.coverage", op = "<=", value = 50 }]
+why = """
+Report templates change daily and are checked by snapshot tests instead.
+"""
 ```
 
 `canon check` catches the clash from `canon.toml` alone, even before any file exists under `src/reports/`, and exits 1:
 
 ```
 Conflict: "High coverage" and "Low coverage" cannot both hold for test.coverage on src/reports/*.go: "High coverage" allows >= 80, "Low coverage" allows <= 50
+  "High coverage": Core packages hold business logic that regressions hit hardest.
+  "Low coverage": Report templates change daily and are checked by snapshot tests instead.
 hint: 1 problem
 next: fix each problem printed above, then run canon check again
 ```
@@ -52,7 +60,7 @@ next: fix each problem printed above, then run canon check again
 
 Canon runs with no LLM.
 `canon check` evaluates rules deterministically, so the same rules and files always produce the same output.
-Canon does not read a rule's prose.
+Canon never parses a rule's `why` text; it only prints it when a rule fails, clashes, or matches `canon show`.
 
 Canon is meant to be run by an AI agent in a loop, such as from [saga](https://github.com/whaaaley/saga): run `canon check`, fix each problem it reports, and run `canon check` again until it passes.
 Canon checks `canon.toml` as written, so review edits to `canon.toml` to make sure an agent did not loosen a rule to pass.
@@ -62,8 +70,8 @@ Canon checks `canon.toml` as written, so review edits to `canon.toml` to make su
 Projects usually write coding rules as prose in markdown files or agent instructions.
 As those files grow, two things break silently.
 A new rule contradicts an older one without anyone noticing, and old rules keep pointing at files that were moved or deleted.
-Canon replaces prose rules with typed rules in `canon.toml` so `canon check` catches clashes, broken rules, and stale paths automatically.
-When a rule changes, edit it in place and record turned-down options in its `rejected` list.
+Canon replaces prose rules with checkable rules in `canon.toml` so `canon check` catches clashes, broken rules, and stale paths automatically.
+When a rule changes, edit it in place, update its `why`, and record turned-down options in its `rejected` list.
 
 ## Install
 
@@ -102,17 +110,19 @@ SYNOPSIS
 DESCRIPTION
     Canon reads canon.toml in the current folder and reports each
     pair of rules that clash, each rule the files break, and each rule
-    whose paths match nothing, one problem per line. No language model
-    is involved: the same rules and files always give the same problems.
-    Every run ends with a hint: line and a next: line for an agent.
+    whose paths match nothing, followed by each rule's why. No language
+    model is involved: the same rules and files always give the same
+    problems. Every run ends with a hint: line and a next: line for an
+    agent.
 
 COMMANDS
     check
-        Read the rules and print one line per problem.
+        Read the rules and print each problem, followed by its rule's
+        why.
 
     show <path>...
-        Print each rule whose paths match any of the given paths, one
-        line per rule as its quoted title.
+        Print each rule whose paths match any of the given paths, as
+        its quoted title and why.
 
     help, --help
         Print this page.
@@ -164,7 +174,9 @@ Failing `canon check` (exit 1):
 
 ```
 "Return errors instead of panicking": not contains "panic(" is held by src/run.go
+  why: Panics crash the CLI without printing the exit code or guidance lines.
 "Test every component": src/ui/card.tsx needs src/ui/card.test.ts
+  why: Every component carries a colocated test so UI changes stay covered.
 hint: 2 problems
 next: fix each problem printed above, then run canon check again
 ```
@@ -173,6 +185,7 @@ next: fix each problem printed above, then run canon check again
 
 ```
 "Return errors instead of panicking"
+  why: Panics crash the CLI without printing the exit code or guidance lines.
 hint: 1 matching rule
 next: follow the rule printed above, then run canon check
 ```
@@ -196,39 +209,42 @@ uses = []
 
 [keys]
 "db.engine" = { scope = "project", values = ["sqlite", "postgres"] }
-"test.coverage" = { scope = "file" }
 
 [[rule]]
 title = "Use SQLite for storage"
-paths = ["src/**", "!src/generated/**"]
-rules = [
-  { key = "db.engine", op = "=", value = "sqlite" },
-  { key = "test.coverage", op = ">=", value = 80 },
-]
-claims = [{ op = "not contains", value = "panic(" }]
-body = """
-Store application data in SQLite and keep coverage at 80% or more.
+paths = ["src/**"]
+rules = [{ key = "db.engine", op = "=", value = "sqlite" }]
+why = """
+The app ships as one binary with no database to operate.
 """
 
 [[rule.rejected]]
 option = "Postgres"
 why = """
-The app runs as a single binary with no external database to operate.
+Needs a server to run and back up.
+"""
+
+[[rule]]
+title = "Return errors instead of panicking"
+paths = ["src/**", "!src/generated/**"]
+claims = [{ op = "not contains", value = "panic(" }]
+why = """
+Panics crash the CLI without printing the exit code or guidance lines.
 """
 ```
 
 - `title` names the rule in a few words, unique in the file.
 - `paths` lists the path patterns the rule applies to, at least one; a pattern starting with `!` removes paths, as [Which paths a pattern matches](#which-paths-a-pattern-matches) describes.
+- `why` is required prose explaining the rule, printed indented beneath every problem its rule causes, every clash (labeled by each rule's title), and every `canon show` match; write it as a multi-line string, one sentence per line.
 - `kind` is `"file"` or `"dir"`, and limits `paths` to files or to folders; without it `paths` matches both.
 - `claims` is a list of Text checks, each `{ op, value }`, as [Text](#text) describes.
 - `rules` is a list of Value checks, each `{ key, op, value }`, on a key in `[keys]`, as [Value](#value) describes.
 - `forbidden`, `exists`, `absent`, `if` and `unless` are the Path checks, as [Path](#path) describes.
-- `rejected` lists the options the rule turned down, each a `[[rule.rejected]]` table of `option` and `why`, kept when the rule is edited; `why` is a multi-line string, one sentence per line.
-- `body` is free text of any length, written as a multi-line string, which canon never reads.
+- `rejected` optionally lists options the rule turned down, each a `[[rule.rejected]]` table of `option` and `why`, kept when the rule is edited; `why` is a multi-line string, one sentence per line.
 
 A rule holds at least one check: a claim, a value rule, `forbidden`, `exists` or `absent`.
 A rule with none states nothing canon can check, and `canon check` reports it.
-`canon check` reports a problem for any other key, a value of the wrong type, or a missing `title` or `paths`.
+`canon check` reports a problem for any other key, a value of the wrong type, or a missing `title`, `paths`, or `why`.
 A TOML syntax error names the line number, and a schema problem names the key and, when known, the rule's quoted title.
 
 `[keys]` names every setting a value rule may use, each with a `scope` of `file` or `project` and, optionally, the `values` it allows.
@@ -239,7 +255,7 @@ Canon refuses a file with any other version, or none, and exits 2.
 `ignore` and `uses` are required arrays of strings, and `[keys]` is a required table, all before the first `[[rule]]`, as TOML requires of top-level keys.
 Any other top-level key is a problem.
 
-Edit a rule in place when it changes, and record turned-down alternatives in its `rejected` list.
+Edit a rule in place when it changes, update its `why`, and record turned-down alternatives in its `rejected` list.
 
 ### Text
 
@@ -264,8 +280,8 @@ A required claim whose pattern no text can match, such as `matches "^a^"`, is re
 
 ### Value
 
-A value rule is a TOML table of `key`, `op` and `value`.
-Each value rule allows a set of values for its key:
+A value rule reads no file: it declares a constraint on a named setting in `[keys]`, and Canon checks only that the rules governing the same project or path can all agree on a value.
+Each value rule is a TOML table of `key`, `op` and `value` that allows a set of values for its key:
 
 | op | value | allows |
 | --- | --- | --- |
@@ -287,7 +303,6 @@ A key's `scope` says which value rules are compared:
 
 Every value rule applies to every path the rule matches.
 A choice that differs by path is written as two separate rules.
-A key reads no file: its value rules are compared with each other, which is a check, even though no file holds the setting.
 
 ### Path
 
@@ -311,6 +326,9 @@ For example, this rule needs a test beside every component except an area's inde
 title = "Test every component"
 paths = ["src/{area}/{name}.tsx", "!src/{area}/index.tsx"]
 exists = ["src/${area}/${name}.test.ts"]
+why = """
+Every component carries a colocated test so UI changes stay covered.
+"""
 ```
 
 And this one keeps migrations out of every package that has no schema:
@@ -322,6 +340,9 @@ paths = ["src/{name}"]
 kind = "dir"
 unless = ["src/${name}/schema.ts"]
 absent = ["src/${name}/migrations"]
+why = """
+Packages without a schema should not hold orphaned database migrations.
+"""
 ```
 
 This one needs a nav component beside each AI provider's folder, turning the folder's name into PascalCase:
@@ -332,6 +353,9 @@ title = "Each AI provider has a nav"
 paths = ["src/providers/{provider:matches(ai$)}"]
 kind = "dir"
 exists = ["src/nav/${provider:pascal}Nav.tsx"]
+why = """
+Each AI provider needs a sidebar navigation entry to stay reachable in the UI.
+"""
 ```
 
 For `src/providers/openai`, the target is `src/nav/OpenaiNav.tsx`, and a folder such as `src/providers/stripe` is not matched, since its name does not end in `ai`.
@@ -539,7 +563,7 @@ The code is formatted by `gofmt` and checked by `go vet`, which `scripts/check l
 
 These features were proposed and decided against:
 
-- **Language-specific AST or import checks.** Canon checks paths, plain text, and typed value rules across any file type.
+- **Language-specific AST or import checks.** Canon checks paths, plain text, and value rules across any file type.
   Syntax-aware and import or export checks belong in tools that parse that language, such as [konsistent](https://github.com/vercel-labs/konsistent), [ast-grep](https://ast-grep.github.io/), or [Semgrep](https://semgrep.dev/).
 
 ## Common issues
