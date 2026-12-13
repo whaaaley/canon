@@ -41,18 +41,30 @@ func Clashes(rules []Rule, keys map[string]value.Key, paths []string) (problems,
 
 func pathClashes(rules []Rule) ([]string, []string) {
 	var problems, warnings []string
+	type forbiddenScope struct {
+		rule  Rule
+		lang  string
+		neg   bool
+		exact bool
+	}
+	var forbidden []forbiddenScope
+	for _, b := range rules {
+		if b.Gated || !b.Forbidden || b.Kind != "" {
+			continue
+		}
+		forbLang, forbNeg, forbExact, err := path.ScopeLanguage(b.Paths)
+		if err != nil {
+			continue
+		}
+		forbidden = append(forbidden, forbiddenScope{rule: b, lang: forbLang, neg: forbNeg, exact: forbExact})
+	}
 	for _, a := range rules {
 		if a.Gated || len(a.Exists) == 0 {
 			continue
 		}
-		for _, b := range rules {
-			if b.Gated || !b.Forbidden || b.Kind != "" {
-				continue
-			}
-			forbLang, forbNeg, forbExact, err := path.ScopeLanguage(b.Paths)
-			if err != nil {
-				continue
-			}
+		for _, f := range forbidden {
+			b := f.rule
+			forbLang, forbNeg, forbExact := f.lang, f.neg, f.exact
 			if forbNeg {
 				warnings = append(warnings, fmt.Sprintf("warning: %s and %s were not compared, since %s has ! patterns", a.Name, b.Name, b.Name))
 				continue
@@ -150,35 +162,57 @@ func emptyClaimProblems(rules []Rule) []string {
 
 func textClashes(rules []Rule) ([]string, []string) {
 	var problems, warnings []string
-	for _, a := range rules {
-		if a.Gated || a.Kind == "dir" || path.HasNegation(a.Paths) {
+	type scoped struct {
+		rule   Rule
+		scope  *path.Scope
+		claims []*text.Claim
+	}
+	var reqRules, forbRules []scoped
+	for _, r := range rules {
+		if r.Gated || r.Kind == "dir" || path.HasNegation(r.Paths) {
 			continue
 		}
-		for _, b := range rules {
-			if b.Gated || b.Kind == "dir" || path.HasNegation(b.Paths) {
-				continue
-			}
-			if !path.Contains(a.Paths, b.Paths) {
-				continue
-			}
-			target := a.Governed
-			if len(target) == 0 {
-				target = a.Paths
-			}
-			for _, required := range a.Claims {
-				if !required.Required() || required.Empty() {
-					continue
+		var req, forb []*text.Claim
+		for _, c := range r.Claims {
+			if c.Required() {
+				if !c.Empty() {
+					req = append(req, c)
 				}
-				for _, forbidden := range b.Claims {
-					if forbidden.Required() {
-						continue
-					}
+				continue
+			}
+			forb = append(forb, c)
+		}
+		if len(req) == 0 && len(forb) == 0 {
+			continue
+		}
+		scope, err := path.ParseScope(r.Paths)
+		if err != nil {
+			continue
+		}
+		if len(req) > 0 {
+			reqRules = append(reqRules, scoped{rule: r, scope: scope, claims: req})
+		}
+		if len(forb) > 0 {
+			forbRules = append(forbRules, scoped{rule: r, scope: scope, claims: forb})
+		}
+	}
+	for _, a := range reqRules {
+		target := a.rule.Governed
+		if len(target) == 0 {
+			target = a.rule.Paths
+		}
+		for _, b := range forbRules {
+			if !a.scope.Contains(b.scope) {
+				continue
+			}
+			for _, required := range a.claims {
+				for _, forbidden := range b.claims {
 					verdict, witness := text.Clash(required, forbidden)
 					switch verdict {
 					case text.Clashes:
-						problems = append(problems, fmt.Sprintf("Conflict: %s on %s: %s %s %q requires %q, which %s %s %q forbids", clashHead(a.Name, b.Name), ShownPaths(target), a.Name, required.Op, required.Value, witness, b.Name, forbidden.Op, forbidden.Value))
+						problems = append(problems, fmt.Sprintf("Conflict: %s on %s: %s %s %q requires %q, which %s %s %q forbids", clashHead(a.rule.Name, b.rule.Name), ShownPaths(target), a.rule.Name, required.Op, required.Value, witness, b.rule.Name, forbidden.Op, forbidden.Value))
 					case text.Undecided:
-						warnings = append(warnings, fmt.Sprintf("warning: %s and %s were not decided within the search limit", a.Name, b.Name))
+						warnings = append(warnings, fmt.Sprintf("warning: %s and %s were not decided within the search limit", a.rule.Name, b.rule.Name))
 					}
 				}
 			}

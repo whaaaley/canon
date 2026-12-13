@@ -224,9 +224,9 @@ func TestLoad(t *testing.T) {
 	}
 
 	t.Run("reports a pattern that does not compile", func(t *testing.T) {
-		problems, err := load(t, header+"[[rule]]\ntitle = \"t\"\npaths = [\"a\"]\nwhy = \"reason\"\nclaims = [{ op = \"matches\", value = \"(\" }, { op = \"contains\", value = \"x\" }]\n")
+		problems, err := load(t, header+"[[rule]]\ntitle = \"t\"\npaths = [\"a\"]\nwhy = \"reason\"\nclaims = [{ op = \"matches\", value = \"(\" }, { op = \"not matches\", value = \"[\" }, { op = \"contains\", value = \"x\" }]\n")
 
-		if err != nil || len(problems) != 1 || !strings.HasPrefix(problems[0], "\"t\": claim 1 pattern \"(\" does not compile") {
+		if err != nil || len(problems) != 2 || !strings.HasPrefix(problems[0], "\"t\": claim 1 pattern \"(\" does not compile") || !strings.HasPrefix(problems[1], "\"t\": claim 2 pattern \"[\" does not compile") {
 			t.Fatalf("problems %v err %v", problems, err)
 		}
 	})

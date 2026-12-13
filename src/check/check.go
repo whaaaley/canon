@@ -42,26 +42,39 @@ func Run(file rules.File, paths []string, read func(string) (string, error)) ([]
 		entries := tree.entries(r.Kind)
 		positive, negative := compilePatterns(r.Paths)
 		exemptStale := r.Forbidden || len(r.Absent) > 0
-		for _, tmpl := range positive {
-			matched := false
-			for _, p := range entries {
-				if _, ok := tmpl.Match(p); ok {
-					matched = true
-					break
-				}
-			}
-			if !matched && !exemptStale {
-				noun := "file"
-				if r.Kind == "dir" {
-					noun = "folder"
-				}
-				problems = append(problems, name+": "+tmpl.Source+" matches no "+noun)
-			}
+		var hit []bool
+		unhit := 0
+		if !exemptStale {
+			hit = make([]bool, len(positive))
+			unhit = len(positive)
 		}
-
 		for _, p := range entries {
-			captures := matchScope(positive, negative, p)
-			if captures == nil || !tree.gatePasses(r, captures) {
+			var captures map[string]string
+			matched := false
+			for j, tmpl := range positive {
+				if !matched {
+					if c, ok := tmpl.Match(p); ok {
+						captures = c
+						matched = true
+						if unhit > 0 && !hit[j] {
+							hit[j] = true
+							unhit--
+						}
+						if unhit == 0 {
+							break
+						}
+					}
+					continue
+				}
+				if !hit[j] && tmpl.Matches(p) {
+					hit[j] = true
+					unhit--
+					if unhit == 0 {
+						break
+					}
+				}
+			}
+			if !matched || anyMatches(negative, p) || !tree.gatePasses(r, captures) {
 				continue
 			}
 			if r.Forbidden {
@@ -74,6 +87,17 @@ func Run(file rules.File, paths []string, read func(string) (string, error)) ([]
 				governedValue[i] = append(governedValue[i], p)
 			} else if r.Kind == "dir" {
 				governedValue[i] = append(governedValue[i], p)
+			}
+		}
+		if !exemptStale {
+			for j, tmpl := range positive {
+				if !hit[j] {
+					noun := "file"
+					if r.Kind == "dir" {
+						noun = "folder"
+					}
+					problems = append(problems, name+": "+tmpl.Source+" matches no "+noun)
+				}
 			}
 		}
 		problems = append(problems, ruleProblems(r, engineKeys)...)
@@ -211,23 +235,13 @@ func compilePatterns(patterns []string) (positive, negative []*path.Template) {
 	return positive, negative
 }
 
-func matchScope(positive, negative []*path.Template, p string) map[string]string {
-	var captures map[string]string
-	for _, tmpl := range positive {
-		if c, ok := tmpl.Match(p); ok {
-			captures = c
-			break
+func anyMatches(patterns []*path.Template, p string) bool {
+	for _, tmpl := range patterns {
+		if tmpl.Matches(p) {
+			return true
 		}
 	}
-	if captures == nil {
-		return nil
-	}
-	for _, tmpl := range negative {
-		if _, ok := tmpl.Match(p); ok {
-			return nil
-		}
-	}
-	return captures
+	return false
 }
 
 // Each file is read once, in the order the claims first reach it, its text tested against every claim governing it and then dropped, so no run holds every file's text at once.

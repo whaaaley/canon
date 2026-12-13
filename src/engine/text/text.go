@@ -25,7 +25,11 @@ type Claim struct {
 	need string
 	fold bool
 	// skips is need's KMP failure table, built once so a folded search runs in linear time without copying the text.
-	skips []int
+	skips            []int
+	shortestChecked  bool
+	shortestText     string
+	shortestFound    bool
+	shortestComplete bool
 }
 
 func Compile(op, value string) (*Claim, error) {
@@ -149,12 +153,23 @@ func (c *Claim) Holds(text string) bool {
 	return c.matcher().MatchString(text)
 }
 
+func (c *Claim) shortestMatch() (string, bool, bool) {
+	if c.literal {
+		return c.Value, true, true
+	}
+	if !c.shortestChecked {
+		c.shortestText, c.shortestFound, c.shortestComplete = search(c.states(), nil)
+		c.shortestChecked = true
+	}
+	return c.shortestText, c.shortestFound, c.shortestComplete
+}
+
 func (c *Claim) Empty() bool {
 	// A literal is held by its own text, so it needs no search.
 	if c.literal {
 		return false
 	}
-	_, found, complete := search(c.states(), nil)
+	_, found, complete := c.shortestMatch()
 	return complete && !found
 }
 
@@ -167,10 +182,7 @@ func Clash(required, forbidden *Claim) (Verdict, string) {
 		return Escapes, ""
 	}
 	// The required claim's own shortest text, when the forbidden claim does not hold it, already escapes, which a breadth-first search over a long literal may not reach within its limits.
-	shortest, found := required.Value, true
-	if !required.literal {
-		shortest, found, _ = search(required.states(), nil)
-	}
+	shortest, found, _ := required.shortestMatch()
 	if found && !forbidden.Holds(shortest) {
 		return Escapes, ""
 	}
@@ -181,8 +193,45 @@ func Clash(required, forbidden *Claim) (Verdict, string) {
 	if escaped {
 		return Escapes, ""
 	}
-	witness, _, _ := search(required.states(), nil)
+	witness, _, _ := required.shortestMatch()
 	return Clashes, witness
+}
+
+type Exact struct {
+	m        *machine
+	checked  bool
+	nonEmpty bool
+}
+
+func CompileExact(pattern string) (*Exact, error) {
+	m, err := compileExactMachine(pattern)
+	if err != nil {
+		return nil, err
+	}
+	return &Exact{m: m}, nil
+}
+
+func (e *Exact) Subset(other *Exact) bool {
+	if e == nil || other == nil {
+		return false
+	}
+	if e == other {
+		return e.hasMatch()
+	}
+	_, escaped, complete := search(e.m, other.m)
+	if !complete || escaped {
+		return false
+	}
+	return e.hasMatch()
+}
+
+func (e *Exact) hasMatch() bool {
+	if !e.checked {
+		_, found, _ := search(e.m, nil)
+		e.nonEmpty = found
+		e.checked = true
+	}
+	return e.nonEmpty
 }
 
 func Subset(a, b string) bool {

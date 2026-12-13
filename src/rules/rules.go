@@ -7,7 +7,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
-	"regexp"
+	"regexp/syntax"
 	"slices"
 	"strconv"
 	"strings"
@@ -459,7 +459,7 @@ func readClaims(entries []map[string]any, report func(string)) []Claim {
 			continue
 		}
 		if op == "matches" || op == "not matches" {
-			if _, err := regexp.Compile("(?m)" + text); err != nil {
+			if _, err := syntax.Parse("(?m)"+text, syntax.Perl); err != nil {
 				report(fmt.Sprintf("%s pattern %q does not compile: %v", name, text, err))
 				continue
 			}

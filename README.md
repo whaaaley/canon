@@ -477,8 +477,8 @@ What keeps it fast:
 - **No search where none is needed.** Two `contains` claims are compared directly, a `contains` claim is never searched for whether some text can hold it, and a pair whose required claim's shortest text escapes the forbidden claim is settled by that text alone.
 - **A pattern skipped when it cannot match.** A file lacking the literal every match of a pattern needs is never run through the pattern.
 - **Each pattern compiled on first use.** A claim's regular expression and search machine are built only once a file or a search needs them.
-- **Each path pattern compiled once.** A rule's patterns compile once per run rather than once per file.
-- **Each file read once.** A governed file is read into one pre-sized string, tested against every claim, and dropped.
+- **Fast path matching and containment.** Common capture-free globs match directly without compiling regular expressions, ignored `/**` folders are skipped without descending, and clash detection compares only rules with opposing claims using literal and witness checks before building automata.
+- **Each file read once.** One open handle on the project root opens each governed file into a pre-sized string, tests it against every claim, and drops it.
 - **A small runtime.** Canon runs once and exits, so `main.go` triggers garbage collection sooner than Go's default.
   It also caps Go at two processors because the check runs on one goroutine and extra processors add only garbage-collection thread memory.
 

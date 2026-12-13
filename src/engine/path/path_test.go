@@ -24,11 +24,75 @@ func TestContains(t *testing.T) {
 		{"multiple globs inside a folder lie inside the folder glob", []string{"src/*.go", "src/sub/b.go"}, []string{"src/**"}, true},
 		{"one-char wildcard lies inside any-char wildcard", []string{"a?.go"}, []string{"a*.go"}, true},
 		{"any-char wildcard does not lie inside one-char wildcard", []string{"a*.go"}, []string{"a?.go"}, false},
+		{"disjoint extension globs do not lie inside each other", []string{"**/*.go"}, []string{"**/*.md"}, false},
+		{"literal list lies inside union of literal and folder glob", []string{"README.md", "src/a.go"}, []string{"README.md", "src/**"}, true},
+		{"literal list with outside file does not lie inside folder glob", []string{"README.md", "src/a.go"}, []string{"src/**"}, false},
+		{"non-exact target with repeated capture is not contained", []string{"src/a/a.go"}, []string{"src/{x}/{x}.go"}, false},
+		{"non-exact target with constrained capture is not contained", []string{"src/openai"}, []string{"src/{p:matches(ai$)}"}, false},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
 			if got := Contains(tc.a, tc.b); got != tc.want {
 				t.Fatalf("Contains(%v, %v) = %v, want %v", tc.a, tc.b, got, tc.want)
+			}
+			sa, errA := ParseScope(tc.a)
+			sb, errB := ParseScope(tc.b)
+			if errA != nil || errB != nil {
+				t.Fatalf("ParseScope err: %v, %v", errA, errB)
+			}
+			if got := sa.Contains(sb); got != tc.want {
+				t.Fatalf("Scope.Contains(%v, %v) = %v, want %v", tc.a, tc.b, got, tc.want)
+			}
+		})
+	}
+}
+
+func TestTemplateMatchesFastPaths(t *testing.T) {
+	cases := []struct {
+		pattern string
+		path    string
+		want    bool
+	}{
+		{"README.md", "README.md", true},
+		{"README.md", "src/README.md", false},
+		{"src/**", "src", true},
+		{"src/**", "src/a/b.go", true},
+		{"src/**", "src2/a.go", false},
+		{"**", "a/b/c.go", true},
+		{"**/*.go", "main.go", true},
+		{"**/*.go", ".go", true},
+		{"**/*.go", "a/b/c.go", true},
+		{"**/*.go", "a/b\nc.go", true},
+		{"**/*.go", "a/b.gox", false},
+		{"src/**/*.go", "src/a.go", true},
+		{"src/**/*.go", "src/x/y.go", true},
+		{"src/**/*.go", "src2/a.go", false},
+		{"src/*.go", "src/a.go", true},
+		{"src/*.go", "src/sub/a.go", false},
+		{"*.go", "main.go", true},
+		{"*.go", "src/main.go", false},
+		{"testdata/*/rules.toml", "testdata/case1/rules.toml", true},
+		{"testdata/*/rules.toml", "testdata/a/b/rules.toml", false},
+		{"**/x.go", "x.go", true},
+		{"**/x.go", "a/x.go", true},
+		{"**/x.go", "ax.go", false},
+		{"a?.go", "ab.go", true},
+		{"a?.go", "a/.go", false},
+	}
+	for _, tc := range cases {
+		t.Run(tc.pattern+" on "+tc.path, func(t *testing.T) {
+			tmpl, err := Parse(tc.pattern)
+			if err != nil {
+				t.Fatalf("Parse(%q): %v", tc.pattern, err)
+			}
+			if got := tmpl.Matches(tc.path); got != tc.want {
+				t.Fatalf("Matches(%q) = %v, want %v", tc.path, got, tc.want)
+			}
+			if _, got := tmpl.Match(tc.path); got != tc.want {
+				t.Fatalf("Match(%q) = %v, want %v", tc.path, got, tc.want)
+			}
+			if got := Compile(tc.pattern).MatchString(tc.path); got != tc.want {
+				t.Fatalf("Compile(%q).MatchString(%q) = %v, want %v", tc.pattern, tc.path, got, tc.want)
 			}
 		})
 	}

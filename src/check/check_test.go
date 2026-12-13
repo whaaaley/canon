@@ -679,4 +679,20 @@ func TestPathChecks(t *testing.T) {
 			t.Fatalf("problems = %v, want %v", problems, want)
 		}
 	})
+
+	t.Run("tracks stale status per positive pattern when an earlier pattern covers a later one", func(t *testing.T) {
+		matched := rules.File{Rules: []rules.Rule{
+			{Name: "r1", Paths: []string{"src/**", "src/cli/**"}, Claims: []rules.Claim{{Op: "contains", Value: "ok"}}},
+		}}
+		if problems, _ := Run(matched, []string{"src/cli/a.go"}, holding(map[string]string{"src/cli/a.go": "ok"})); len(problems) != 0 {
+			t.Fatalf("covered matching pattern problems = %v, want none", problems)
+		}
+
+		stale := rules.File{Rules: []rules.Rule{
+			{Name: "r1", Paths: []string{"src/**", "src/missing/**"}, Claims: []rules.Claim{{Op: "contains", Value: "ok"}}},
+		}}
+		if problems, _ := Run(stale, []string{"src/cli/a.go"}, holding(map[string]string{"src/cli/a.go": "ok"})); !slices.Equal(problems, []string{"r1: src/missing/** matches no file"}) {
+			t.Fatalf("covered stale pattern problems = %v, want stale problem", problems)
+		}
+	})
 }

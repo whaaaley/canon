@@ -186,6 +186,25 @@ func TestClashesText(t *testing.T) {
 			t.Fatalf("problems = %v, warnings = %v, want none and %v", problems, warnings, want)
 		}
 	})
+
+	t.Run("preserves text clash order across rules without claims and self-clashing rules", func(t *testing.T) {
+		rules := []Rule{
+			{Name: "p1", Paths: []string{"src/**"}, Forbidden: true},
+			{Name: "r1", Paths: []string{"src/a.go"}, Claims: []*text.Claim{claim(t, "contains", "foo"), claim(t, "not contains", "foo")}},
+			{Name: "p2", Paths: []string{"src/**"}, Exists: []string{"README.md"}},
+			{Name: "r2", Paths: []string{"src/**"}, Claims: []*text.Claim{claim(t, "not contains", "foo")}},
+		}
+
+		problems, _ := Clashes(rules, nil, nil)
+
+		want := []string{
+			`Conflict: r1 cannot hold on src/a.go: r1 contains "foo" requires "foo", which r1 not contains "foo" forbids`,
+			`Conflict: r1 and r2 cannot both hold on src/a.go: r1 contains "foo" requires "foo", which r2 not contains "foo" forbids`,
+		}
+		if !slices.Equal(problems, want) {
+			t.Fatalf("problems = %v, want %v", problems, want)
+		}
+	})
 }
 
 func TestClashesValue(t *testing.T) {

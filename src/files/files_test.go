@@ -64,4 +64,45 @@ func TestList(t *testing.T) {
 			t.Fatalf("List = %v, want %v", got, want)
 		}
 	})
+
+	t.Run("skips ignored /** subtrees without descending while keeping sibling folders", func(t *testing.T) {
+		root := testtree.With(t, map[string]string{
+			"a.txt":                     "",
+			".git/blocked/secret":       "",
+			".github/workflows/ci.yaml": "",
+			"pkg/vendor/blocked/dep.go": "",
+			"pkg/src/main.go":           "",
+		})
+		for _, blocked := range []string{filepath.Join(root, ".git/blocked"), filepath.Join(root, "pkg/vendor/blocked")} {
+			if err := os.Chmod(blocked, 0); err != nil {
+				t.Fatal(err)
+			}
+			t.Cleanup(func() { _ = os.Chmod(blocked, 0o700) })
+		}
+
+		got, err := List(root, []string{".git/**", "**/vendor/**"})
+
+		if err != nil {
+			t.Fatalf("List descended into ignored subtree: %v", err)
+		}
+		if want := []string{".github/workflows/ci.yaml", "a.txt", "pkg/src/main.go"}; !slices.Equal(got, want) {
+			t.Fatalf("List = %v, want %v", got, want)
+		}
+	})
+
+	t.Run("keeps files inside a folder matched only by a single-star ignore pattern", func(t *testing.T) {
+		root := testtree.With(t, map[string]string{
+			"a/top.txt":     "",
+			"a/sub/deep.go": "",
+		})
+
+		got, err := List(root, []string{"a/*"})
+
+		if err != nil {
+			t.Fatal(err)
+		}
+		if want := []string{"a/sub/deep.go"}; !slices.Equal(got, want) {
+			t.Fatalf("List = %v, want %v", got, want)
+		}
+	})
 }

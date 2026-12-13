@@ -163,4 +163,53 @@ func TestClash(t *testing.T) {
 			t.Fatalf("outside = %v, want Escapes", outside)
 		}
 	})
+
+	t.Run("returns identical results across repeated Empty and Clash calls on one claim", func(t *testing.T) {
+		empty := compiled(t, "matches", "^a^")
+		if !empty.Empty() || !empty.Empty() {
+			t.Fatal("empty claim did not stay empty across repeated calls")
+		}
+
+		required := compiled(t, "matches", "zyx")
+		if required.Empty() || required.Empty() {
+			t.Fatal("non-empty claim reported empty")
+		}
+		forbClash := compiled(t, "not matches", "y")
+		forbEscape := compiled(t, "not matches", "w")
+		for range 2 {
+			if v, w := Clash(required, forbClash); v != Clashes || w != "zyx" {
+				t.Fatalf("Clash(clashing) = %v, %q, want Clashes, \"zyx\"", v, w)
+			}
+			if v, _ := Clash(required, forbEscape); v != Escapes {
+				t.Fatalf("Clash(escaping) = %v, want Escapes", v)
+			}
+		}
+	})
+}
+
+func TestExactSubset(t *testing.T) {
+	a, err := CompileExact(`src/[^/]*\.go`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := CompileExact(`src(?:/.*)?`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	empty, err := CompileExact(`^a^`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !a.Subset(b) || !a.Subset(b) {
+		t.Fatal("a.Subset(b) = false, want true")
+	}
+	if b.Subset(a) {
+		t.Fatal("b.Subset(a) = true, want false")
+	}
+	if !a.Subset(a) {
+		t.Fatal("a.Subset(a) = false, want true")
+	}
+	if empty.Subset(b) || empty.Subset(empty) {
+		t.Fatal("empty exact language reported subset")
+	}
 }

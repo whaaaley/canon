@@ -42,10 +42,15 @@ func Run(args []string, dir string, stdout io.Writer) int {
 		if err != nil {
 			return refusal(stdout, "canon: "+err.Error(), "canon could not list the project's files", "fix what the line above names, then run canon check again")
 		}
+		rootDir, err := os.Open(dir)
+		if err != nil {
+			return refusal(stdout, "canon: "+err.Error(), "canon could not list the project's files", "fix what the line above names, then run canon check again")
+		}
+		defer rootDir.Close()
 		var warnings []string
 		buffer := make([]byte, 32<<10)
 		problems, warnings = check.Run(file, paths, func(path string) (string, error) {
-			return readGoverned(dir, path, buffer)
+			return readGovernedAt(int(rootDir.Fd()), path, buffer)
 		})
 		for _, warning := range warnings {
 			fmt.Fprintln(stdout, warning)
@@ -117,9 +122,9 @@ func runShow(dir string, paths []string, stdout io.Writer) int {
 	return 0
 }
 
-// Reads at most fileLimit bytes of a regular file under root through buffer, refusing a symlink at any step of the path, so a link swapped in after listing is never followed.
-func readGoverned(root, path string, buffer []byte) (string, error) {
-	file, err := openNoFollow(root, path)
+// Reads at most fileLimit bytes of a regular file under rootFD through buffer, refusing a symlink at any step of the path, so a link swapped in after listing is never followed.
+func readGovernedAt(rootFD int, path string, buffer []byte) (string, error) {
+	file, err := openNoFollowAt(rootFD, path)
 	if err != nil {
 		return "", bare(err)
 	}
@@ -145,25 +150,35 @@ func readGoverned(root, path string, buffer []byte) (string, error) {
 }
 
 // Opens each folder and then the file with O_NOFOLLOW from the one before, so no symlink anywhere in path is followed, and O_NONBLOCK, so a FIFO swapped in opens without waiting for a writer.
-func openNoFollow(root, path string) (*os.File, error) {
-	dir, err := os.Open(root)
-	if err != nil {
-		return nil, err
-	}
-	parts := strings.Split(path, "/")
-	for i, part := range parts {
+func openNoFollowAt(rootFD int, path string) (*os.File, error) {
+	parentFD := rootFD
+	owned := false
+	rest := path
+	for {
+		part := rest
+		last := true
+		if slash := strings.IndexByte(rest, '/'); slash >= 0 {
+			part = rest[:slash]
+			rest = rest[slash+1:]
+			last = false
+		}
 		flags := syscall.O_RDONLY | syscall.O_NOFOLLOW | syscall.O_CLOEXEC | syscall.O_NONBLOCK
-		if i < len(parts)-1 {
+		if !last {
 			flags |= syscall.O_DIRECTORY
 		}
-		fd, err := syscall.Openat(int(dir.Fd()), part, flags, 0)
-		dir.Close()
+		fd, err := syscall.Openat(parentFD, part, flags, 0)
+		if owned {
+			syscall.Close(parentFD)
+		}
 		if err != nil {
 			return nil, err
 		}
-		dir = os.NewFile(uintptr(fd), part)
+		if last {
+			return os.NewFile(uintptr(fd), part), nil
+		}
+		parentFD = fd
+		owned = true
 	}
-	return dir, nil
 }
 
 // Drops the path an os.PathError carries, since check prints the path itself in quoted form.

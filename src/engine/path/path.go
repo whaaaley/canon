@@ -15,9 +15,23 @@ const (
 	captureValue = `[a-zA-Z0-9_-]+`
 )
 
+type matchKind uint8
+
+const (
+	matchRegex matchKind = iota
+	matchLiteral
+	matchDirTree
+	matchPrefixSuffix
+	matchSingleStar
+)
+
 type Template struct {
 	Source      string
+	matchSource string
 	re          *regexp.Regexp
+	kind        matchKind
+	prefix      string
+	suffix      string
 	groups      []string
 	constraints map[string]*regexp.Regexp
 	language    string
@@ -91,15 +105,28 @@ func globOperator(rest string) (re string, n int, ok bool) {
 }
 
 func Parse(source string) (*Template, error) {
-	t := &Template{Source: source, constraints: map[string]*regexp.Regexp{}, exact: true}
+	t := &Template{Source: source, exact: true}
 	var match, lang strings.Builder
 	seen := map[string]bool{}
+	opCount := 0
+	var firstOp string
+	firstPos := 0
+	var secondOp string
+	secondPos := 0
 	for i := 0; i < len(source); {
 		rest := source[i:]
 		if strings.HasPrefix(rest, "${") {
 			return nil, fmt.Errorf("%s: a scope pattern cannot reference ${...}", source)
 		}
 		if re, n, ok := globOperator(rest); ok {
+			opCount++
+			if opCount == 1 {
+				firstOp = rest[:n]
+				firstPos = i
+			} else if opCount == 2 {
+				secondOp = rest[:n]
+				secondPos = i
+			}
 			match.WriteString(re)
 			lang.WriteString(re)
 			i += n
@@ -122,6 +149,9 @@ func Parse(source string) (*Template, error) {
 				if err != nil {
 					return nil, fmt.Errorf("%s: constraint on %s does not compile: %v", source, name, err)
 				}
+				if t.constraints == nil {
+					t.constraints = map[string]*regexp.Regexp{}
+				}
 				t.constraints[name] = re
 				t.exact = false
 			}
@@ -139,21 +169,69 @@ func Parse(source string) (*Template, error) {
 			i++
 		}
 	}
-	re, err := regexp.Compile(`(?s)^` + match.String() + `$`)
-	if err != nil {
-		return nil, fmt.Errorf("%s: %v", source, err)
-	}
-	t.re = re
+	t.matchSource = `(?s)^` + match.String() + `$`
 	t.language = lang.String()
+	if len(t.groups) == 0 {
+		switch {
+		case opCount == 0:
+			t.kind = matchLiteral
+		case opCount == 1 && firstOp == "/**" && firstPos+3 == len(source):
+			t.kind = matchDirTree
+			t.prefix = source[:firstPos]
+		case opCount == 1 && firstOp == "**":
+			t.kind = matchPrefixSuffix
+			t.prefix = source[:firstPos]
+			t.suffix = source[firstPos+2:]
+		case opCount == 1 && firstOp == "*":
+			t.kind = matchSingleStar
+			t.prefix = source[:firstPos]
+			t.suffix = source[firstPos+1:]
+		case opCount == 2 && firstOp == "**/" && secondOp == "*" && secondPos == firstPos+3:
+			t.kind = matchPrefixSuffix
+			t.prefix = source[:firstPos]
+			t.suffix = source[secondPos+1:]
+		}
+	}
 	return t, nil
 }
 
+func (t *Template) matcher() *regexp.Regexp {
+	if t.re == nil {
+		t.re = regexp.MustCompile(t.matchSource)
+	}
+	return t.re
+}
+
+func (t *Template) Matches(p string) bool {
+	switch t.kind {
+	case matchLiteral:
+		return p == t.Source
+	case matchDirTree:
+		return p == t.prefix || (len(p) > len(t.prefix) && p[len(t.prefix)] == '/' && strings.HasPrefix(p, t.prefix))
+	case matchPrefixSuffix:
+		return len(p) >= len(t.prefix)+len(t.suffix) && strings.HasPrefix(p, t.prefix) && strings.HasSuffix(p, t.suffix)
+	case matchSingleStar:
+		return len(p) >= len(t.prefix)+len(t.suffix) && strings.HasPrefix(p, t.prefix) && strings.HasSuffix(p, t.suffix) && strings.IndexByte(p[len(t.prefix):len(p)-len(t.suffix)], '/') < 0
+	}
+	if len(t.groups) == 0 {
+		return t.matcher().MatchString(p)
+	}
+	_, ok := t.Match(p)
+	return ok
+}
+
 func (t *Template) Match(p string) (map[string]string, bool) {
-	m := t.re.FindStringSubmatch(p)
+	if len(t.groups) == 0 {
+		if !t.Matches(p) {
+			return nil, false
+		}
+		return nil, true
+	}
+	m := t.matcher().FindStringSubmatch(p)
 	if m == nil {
 		return nil, false
 	}
-	captures := map[string]string{}
+	captures := make(map[string]string, len(t.groups))
 	for i, name := range t.groups {
 		v := m[i+1]
 		if prior, ok := captures[name]; ok && prior != v {
@@ -318,7 +396,7 @@ func ScopeLanguage(patterns []string) (lang string, hasNegation bool, exact bool
 
 func Compile(glob string) *regexp.Regexp {
 	if tmpl, err := Parse(glob); err == nil {
-		return tmpl.re
+		return tmpl.matcher()
 	}
 	var out strings.Builder
 	out.WriteString("(?s)^")
@@ -350,13 +428,106 @@ func Governs(patterns, paths []string) bool {
 		kept = append(kept, tmpl)
 	}
 	return slices.ContainsFunc(paths, func(p string) bool {
-		hit := func(t *Template) bool { _, ok := t.Match(p); return ok }
+		hit := func(t *Template) bool { return t.Matches(p) }
 		return slices.ContainsFunc(kept, hit) && !slices.ContainsFunc(removed, hit)
 	})
 }
 
 func HasNegation(patterns []string) bool {
 	return slices.ContainsFunc(patterns, func(p string) bool { return strings.HasPrefix(p, "!") })
+}
+
+type Scope struct {
+	patterns    []string
+	positive    []*Template
+	hasNegation bool
+	exact       bool
+	allLiteral  bool
+	language    string
+	compiled    bool
+	machine     *text.Exact
+}
+
+func ParseScope(patterns []string) (*Scope, error) {
+	s := &Scope{patterns: patterns, exact: true, allLiteral: true}
+	var alts []string
+	for _, p := range patterns {
+		raw, negated := strings.CutPrefix(p, "!")
+		tmpl, err := Parse(raw)
+		if err != nil {
+			return nil, err
+		}
+		if negated {
+			s.hasNegation = true
+			s.exact = false
+			continue
+		}
+		s.positive = append(s.positive, tmpl)
+		alts = append(alts, tmpl.Language())
+		if !tmpl.Exact() {
+			s.exact = false
+		}
+		if tmpl.kind != matchLiteral {
+			s.allLiteral = false
+		}
+	}
+	s.language = strings.Join(alts, "|")
+	return s, nil
+}
+
+func (s *Scope) matchesPositive(p string) bool {
+	for _, t := range s.positive {
+		if t.Matches(p) {
+			return true
+		}
+	}
+	return false
+}
+
+func (s *Scope) exactMachine() *text.Exact {
+	if !s.compiled {
+		s.compiled = true
+		s.machine, _ = text.CompileExact(s.language)
+	}
+	return s.machine
+}
+
+func (t *Template) sample() (string, bool) {
+	switch t.kind {
+	case matchLiteral:
+		return t.Source, true
+	case matchDirTree:
+		return t.prefix, true
+	case matchPrefixSuffix, matchSingleStar:
+		return t.prefix + t.suffix, true
+	}
+	return "", false
+}
+
+func (s *Scope) Contains(other *Scope) bool {
+	if s == nil || other == nil || len(s.patterns) == 0 || len(other.patterns) == 0 || s.hasNegation || other.hasNegation {
+		return false
+	}
+	if s == other || slices.Equal(s.patterns, other.patterns) {
+		return true
+	}
+	if !other.exact || s.language == "" || other.language == "" {
+		return false
+	}
+	if s.allLiteral {
+		for _, t := range s.positive {
+			if !other.matchesPositive(t.Source) {
+				return false
+			}
+		}
+		return true
+	}
+	for _, t := range s.positive {
+		if sample, ok := t.sample(); ok && !other.matchesPositive(sample) {
+			return false
+		}
+	}
+	return s.exactMachine().Subset(other.exactMachine())
 }
 
 func Contains(a, b []string) bool {
@@ -366,10 +537,10 @@ func Contains(a, b []string) bool {
 	if slices.Equal(a, b) {
 		return true
 	}
-	langA, _, _, errA := ScopeLanguage(a)
-	langB, _, exactB, errB := ScopeLanguage(b)
-	if errA != nil || errB != nil || !exactB || langA == "" || langB == "" {
+	sa, errA := ParseScope(a)
+	sb, errB := ParseScope(b)
+	if errA != nil || errB != nil {
 		return false
 	}
-	return text.Subset(langA, langB)
+	return sa.Contains(sb)
 }

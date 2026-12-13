@@ -212,6 +212,16 @@ func TestCheckPasses(t *testing.T) {
 	})
 }
 
+func readFrom(t *testing.T, root, path string) (string, error) {
+	t.Helper()
+	dir, err := os.Open(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer dir.Close()
+	return readGovernedAt(int(dir.Fd()), path, make([]byte, 32<<10))
+}
+
 func TestCheckReads(t *testing.T) {
 	t.Run("reports a governed file larger than the file limit without reading it", func(t *testing.T) {
 		// The check runs in a child test process capped at 4 GiB, so reading the whole sparse terabyte fails that child alone.
@@ -248,11 +258,26 @@ func TestCheckReads(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		_, err := readGoverned(root, "src/a.txt", make([]byte, 32<<10))
+		_, err := readFrom(t, root, "src/a.txt")
 
 		if err == nil {
 			t.Fatal("read through a symlinked folder")
 		}
+	})
+
+	t.Run("refuses a nested symlinked subfolder and reads multiple nested files under one check", func(t *testing.T) {
+		root := testtree.With(t, map[string]string{"real/c.txt": "x", "a/ok.txt": "ok"})
+		if err := os.Symlink(filepath.Join(root, "real"), filepath.Join(root, "a/sub")); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := readFrom(t, root, "a/sub/c.txt"); err == nil {
+			t.Fatal("read through a nested symlinked folder")
+		}
+
+		files := rulesWith(rule("Rule one", `["src/**"]`, `claims = [{ op = "contains", value = "deep" }, { op = "not contains", value = "bad" }]`))
+		files["src/nested/deep/file.go"] = "package deep\n"
+		code, out := run(t, files, "check")
+		expect(t, code, out, 0)
 	})
 
 	t.Run("refuses a governed file replaced by a symlink", func(t *testing.T) {
@@ -261,7 +286,7 @@ func TestCheckReads(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		_, err := readGoverned(root, "a.txt", make([]byte, 32<<10))
+		_, err := readFrom(t, root, "a.txt")
 
 		if err == nil {
 			t.Fatal("read through a symlink")
@@ -274,7 +299,7 @@ func TestCheckReads(t *testing.T) {
 			t.Fatal(err)
 		}
 
-		_, err := readGoverned(root, "a.txt", make([]byte, 32<<10))
+		_, err := readFrom(t, root, "a.txt")
 
 		if err == nil || err.Error() != "not a regular file" {
 			t.Fatalf("err = %v, want not a regular file", err)
