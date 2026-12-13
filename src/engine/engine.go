@@ -9,9 +9,9 @@ import (
 	"unicode"
 	"unicode/utf8"
 
-	"github.com/whaaaley/decide/src/engine/path"
-	"github.com/whaaaley/decide/src/engine/text"
-	"github.com/whaaaley/decide/src/engine/value"
+	"github.com/whaaaley/canon/src/engine/path"
+	"github.com/whaaaley/canon/src/engine/text"
+	"github.com/whaaaley/canon/src/engine/value"
 )
 
 type Rule struct {

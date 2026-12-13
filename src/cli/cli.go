@@ -8,15 +8,15 @@ import (
 	"strings"
 	"syscall"
 
-	"github.com/whaaaley/decide/src/check"
-	"github.com/whaaaley/decide/src/engine/path"
-	"github.com/whaaaley/decide/src/files"
-	"github.com/whaaaley/decide/src/rules"
+	"github.com/whaaaley/canon/src/check"
+	"github.com/whaaaley/canon/src/engine/path"
+	"github.com/whaaaley/canon/src/files"
+	"github.com/whaaaley/canon/src/rules"
 )
 
 const fileLimit = 8 << 20
 
-const usage = "usage: decide check | decide show <path>... | decide help"
+const usage = "usage: canon check | canon show <path>... | canon help"
 
 func Run(args []string, dir string, stdout io.Writer) int {
 	if len(args) == 1 && (args[0] == "help" || args[0] == "--help") {
@@ -27,7 +27,7 @@ func Run(args []string, dir string, stdout io.Writer) int {
 		return runShow(dir, args[1:], stdout)
 	}
 	if len(args) != 1 || args[0] != "check" {
-		return refusal(stdout, usage, "decide takes check, show with paths, or help", "run decide check")
+		return refusal(stdout, usage, "canon takes check, show with paths, or help", "run canon check")
 	}
 	file, problems, err := rules.Load(dir)
 	if code, refused := loadRefusal(stdout, err); refused {
@@ -36,7 +36,7 @@ func Run(args []string, dir string, stdout io.Writer) int {
 	if len(problems) == 0 {
 		paths, err := files.List(dir, file.Ignore)
 		if err != nil {
-			return refusal(stdout, "decide: "+err.Error(), "decide could not list the project's files", "fix what the line above names, then run decide check again")
+			return refusal(stdout, "canon: "+err.Error(), "canon could not list the project's files", "fix what the line above names, then run canon check again")
 		}
 		var warnings []string
 		buffer := make([]byte, 32<<10)
@@ -52,11 +52,11 @@ func Run(args []string, dir string, stdout io.Writer) int {
 	}
 	if len(problems) > 0 {
 		fmt.Fprintf(stdout, "hint: %d problems\n", len(problems))
-		fmt.Fprintln(stdout, "next: fix each problem printed above, then run decide check again")
+		fmt.Fprintln(stdout, "next: fix each problem printed above, then run canon check again")
 		return 1
 	}
 	fmt.Fprintln(stdout, "hint: no problems")
-	fmt.Fprintln(stdout, "next: add each new rule to decisions.toml, then run decide check again")
+	fmt.Fprintln(stdout, "next: add each new rule to canon.toml, then run canon check again")
 	return 0
 }
 
@@ -64,12 +64,12 @@ func loadRefusal(stdout io.Writer, err error) (int, bool) {
 	if err == nil {
 		return 0, false
 	}
-	next := "fix what the line above names, then run decide check again"
+	next := "fix what the line above names, then run canon check again"
 	var refused rules.Refusal
 	if !errors.As(err, &refused) {
-		return refusal(stdout, "decide: "+err.Error(), "decide could not read the rules", next), true
+		return refusal(stdout, "canon: "+err.Error(), "canon could not read the rules", next), true
 	}
-	return refusal(stdout, refused.Message, "decide could not read the rules", next), true
+	return refusal(stdout, refused.Message, "canon could not read the rules", next), true
 }
 
 func runShow(dir string, paths []string, stdout io.Writer) int {
@@ -78,7 +78,7 @@ func runShow(dir string, paths []string, stdout io.Writer) int {
 		return code
 	}
 	if len(problems) > 0 {
-		return refusal(stdout, "decide: "+problems[0], "show needs a rules file with no schema problems", "fix what the line above names, then run decide show again")
+		return refusal(stdout, "canon: "+problems[0], "show needs a rules file with no schema problems", "fix what the line above names, then run canon show again")
 	}
 	for _, rule := range file.Rules {
 		if path.Governs(rule.Paths, paths) {

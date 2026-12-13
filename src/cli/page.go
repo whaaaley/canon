@@ -1,15 +1,15 @@
 package cli
 
 const page = `NAME
-    decide - check a project's rules
+    canon - check a project's rules
 
 SYNOPSIS
-    decide check
-    decide show <path>...
-    decide help
+    canon check
+    canon show <path>...
+    canon help
 
 DESCRIPTION
-    decide reads decisions.toml in the current folder and reports each
+    canon reads canon.toml in the current folder and reports each
     pair of rules that clash, each rule the files break, and each rule
     whose paths match nothing, one problem per line. No language model
     is involved: the same rules and files always give the same problems.
@@ -31,11 +31,11 @@ EXIT STATUS
     0   check: no problems; show: the output was printed; help:
         the page was printed.
     1   check: problems, each printed on its own line.
-    2   decide refused to run, printing why.
+    2   canon refused to run, printing why.
 
 FILES
-    decisions.toml
-        The rules, in the current folder, which hold all of decide's
+    canon.toml
+        The rules, in the current folder, which hold all of canon's
         configuration as well as the rules.
 
 `

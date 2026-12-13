@@ -5,7 +5,7 @@ import (
 	"path/filepath"
 	"regexp"
 
-	"github.com/whaaaley/decide/src/engine/path"
+	"github.com/whaaaley/canon/src/engine/path"
 )
 
 func List(root string, ignore []string) ([]string, error) {

@@ -4,27 +4,27 @@
       "scripts/bench": {
         "6d0d018e15ec": [
           {
-            "why": "decide's bench measures decide check on each project's decisions.toml",
+            "why": "canon's bench measures canon check on each project's canon.toml",
             "verdict": "project",
-            "behavior": "parity's bench reads each project's parity config, decide's reads decisions.toml"
+            "behavior": "parity's bench reads each project's parity config, canon's reads canon.toml"
           }
         ]
       },
       "scripts/check": {
         "d71928b8ea4e": [
           {
-            "why": "decide checks its own log with the decide it builds, so a change is checked by itself",
+            "why": "canon checks its own rules with the canon it builds, so a change is checked by itself",
             "verdict": "project",
-            "behavior": "decide's decisions check would run an installed decide instead of the code under change"
+            "behavior": "canon's decisions check would run an installed canon instead of the code under change"
           }
         ]
       },
       "scripts/hooks/post-commit": {
         "804b7023f665": [
           {
-            "why": "The hook runs the parity tool itself, which the parity-to-decide name swap rewrites as decide",
+            "why": "The hook runs the parity tool itself, which the parity-to-canon name swap rewrites as canon",
             "verdict": "project",
-            "behavior": "decide has no --skip-missing; aligning would make the hook run a decide command that does not exist"
+            "behavior": "canon has no --skip-missing; aligning would make the hook run a canon command that does not exist"
           }
         ]
       }
@@ -36,18 +36,18 @@
       "sagas/toml.toml": {
         "file": [
           {
-            "why": "parity's move to TOML changes parity's own config files, which decide already keeps in TOML",
+            "why": "parity's move to TOML changes parity's own config files, which canon already keeps in TOML",
             "verdict": "project",
-            "behavior": "decide runs no saga moving its config to TOML"
+            "behavior": "canon runs no saga moving its config to TOML"
           }
         ]
       },
       "sagas/unlock.toml": {
         "file": [
           {
-            "why": "The unlock saga renames parity's own decide command to unlock, which decide does not have",
+            "why": "The unlock saga renames parity's own decide command to unlock, which canon does not have",
             "verdict": "project",
-            "behavior": "decide decide is decide's request command, so renaming it would change decide's CLI"
+            "behavior": "canon has no seal or unlock command"
           }
         ]
       }

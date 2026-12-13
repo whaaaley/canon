@@ -8,8 +8,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/whaaaley/decide/src/rules"
-	"github.com/whaaaley/decide/src/testtree"
+	"github.com/whaaaley/canon/src/rules"
+	"github.com/whaaaley/canon/src/testtree"
 )
 
 func rule(key, op string, value any) rules.ValueRule {
@@ -158,11 +158,11 @@ func TestRun(t *testing.T) {
 	})
 
 	t.Run("reports a required claim no governed file holds", func(t *testing.T) {
-		file := rules.File{Rules: []rules.Rule{{Name: "r1", Paths: []string{"*.go"}, Claims: []rules.Claim{{Op: "contains", Value: "decide check"}}}}}
+		file := rules.File{Rules: []rules.Rule{{Name: "r1", Paths: []string{"*.go"}, Claims: []rules.Claim{{Op: "contains", Value: "canon check"}}}}}
 
 		problems, _ := Run(file, []string{"a.go", "b.go"}, holding(map[string]string{"a.go": "x", "b.go": "y"}))
 
-		if want := []string{`r1: contains "decide check" is held by no governed file`}; !slices.Equal(problems, want) {
+		if want := []string{`r1: contains "canon check" is held by no governed file`}; !slices.Equal(problems, want) {
 			t.Fatalf("problems = %v, want %v", problems, want)
 		}
 	})
@@ -483,7 +483,7 @@ func TestFixtures(t *testing.T) {
 				t.Fatal(err)
 			}
 			passFiles := readLines(t, filepath.Join(dir, "pass.txt"))
-			passTree := map[string]string{"decisions.toml": string(raw)}
+			passTree := map[string]string{"canon.toml": string(raw)}
 			for _, f := range passFiles {
 				passTree[f] = ""
 			}

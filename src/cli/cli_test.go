@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/whaaaley/decide/src/testtree"
+	"github.com/whaaaley/canon/src/testtree"
 )
 
 const header = `version = 3
@@ -46,10 +46,10 @@ func run(t *testing.T, files map[string]string, args ...string) (int, string) {
 
 func rulesWith(tables ...string) map[string]string {
 	return map[string]string{
-		"decisions.toml": header + strings.Join(tables, "\n"),
-		"src/a.go":       "package a\n",
-		"src/b.go":       "package b\n",
-		"README.md":      "# readme\n",
+		"canon.toml": header + strings.Join(tables, "\n"),
+		"src/a.go":   "package a\n",
+		"src/b.go":   "package b\n",
+		"README.md":  "# readme\n",
 	}
 }
 
@@ -137,46 +137,46 @@ func TestRefusals(t *testing.T) {
 		expect(t, code, out, 2, usage)
 	})
 
-	t.Run("refuses a folder with no decisions.toml", func(t *testing.T) {
+	t.Run("refuses a folder with no canon.toml", func(t *testing.T) {
 		code, out := run(t, map[string]string{"a.txt": ""}, "check")
 
-		expect(t, code, out, 2, "decide: decisions.toml not found")
+		expect(t, code, out, 2, "canon: canon.toml not found")
 	})
 
 	t.Run("refuses a version 2 file", func(t *testing.T) {
 		files := rulesWith()
-		files["decisions.toml"] = strings.Replace(files["decisions.toml"], "version = 3", "version = 2", 1)
+		files["canon.toml"] = strings.Replace(files["canon.toml"], "version = 3", "version = 2", 1)
 
 		code, out := run(t, files, "check")
 
-		expect(t, code, out, 2, "decide: decisions.toml has version 2, and this decide reads version 3")
+		expect(t, code, out, 2, "canon: canon.toml has version 2, and this canon reads version 3")
 	})
 
 	t.Run("refuses a file whose version is not an integer", func(t *testing.T) {
 		files := rulesWith()
-		files["decisions.toml"] = strings.Replace(files["decisions.toml"], "version = 3", `version = "3"`, 1)
+		files["canon.toml"] = strings.Replace(files["canon.toml"], "version = 3", `version = "3"`, 1)
 
 		code, out := run(t, files, "check")
 
-		expect(t, code, out, 2, "and this decide reads version 3")
+		expect(t, code, out, 2, "and this canon reads version 3")
 	})
 
 	t.Run("refuses a file with no version", func(t *testing.T) {
 		files := rulesWith()
-		files["decisions.toml"] = strings.Replace(files["decisions.toml"], "version = 3\n", "", 1)
+		files["canon.toml"] = strings.Replace(files["canon.toml"], "version = 3\n", "", 1)
 
 		code, out := run(t, files, "check")
 
-		expect(t, code, out, 2, "and this decide reads version 3")
+		expect(t, code, out, 2, "and this canon reads version 3")
 	})
 
 	t.Run("refuses a non-empty uses list", func(t *testing.T) {
 		files := rulesWith()
-		files["decisions.toml"] = strings.Replace(files["decisions.toml"], "uses = []", `uses = ["shared"]`, 1)
+		files["canon.toml"] = strings.Replace(files["canon.toml"], "uses = []", `uses = ["shared"]`, 1)
 
 		code, out := run(t, files, "check")
 
-		expect(t, code, out, 2, "decide: uses is reserved and must be empty")
+		expect(t, code, out, 2, "canon: uses is reserved and must be empty")
 	})
 }
 
@@ -205,11 +205,11 @@ func TestCheckPasses(t *testing.T) {
 func TestCheckReads(t *testing.T) {
 	t.Run("reports a governed file larger than the file limit without reading it", func(t *testing.T) {
 		// The check runs in a child test process capped at 4 GiB, so reading the whole sparse terabyte fails that child alone.
-		if os.Getenv("DECIDE_SPARSE_CHILD") == "" {
+		if os.Getenv("CANON_SPARSE_CHILD") == "" {
 			ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 			defer cancel()
 			child := exec.CommandContext(ctx, os.Args[0], "-test.run", "^TestCheckReads$/^reports_a_governed_file_larger")
-			child.Env = append(os.Environ(), "DECIDE_SPARSE_CHILD=1")
+			child.Env = append(os.Environ(), "CANON_SPARSE_CHILD=1")
 			if out, err := child.CombinedOutput(); err != nil {
 				t.Fatalf("the check in a memory-capped child failed: %v\n%s", err, out)
 			}
@@ -289,7 +289,7 @@ func TestCheckReads(t *testing.T) {
 func TestCheckSchema(t *testing.T) {
 	t.Run("reports a file that is not valid TOML", func(t *testing.T) {
 		files := rulesWith()
-		files["decisions.toml"] = header + "[[rule]\n"
+		files["canon.toml"] = header + "[[rule]\n"
 
 		code, out := run(t, files, "check")
 
@@ -304,7 +304,7 @@ func TestCheckSchema(t *testing.T) {
 
 	t.Run("reports an unknown top-level key", func(t *testing.T) {
 		files := rulesWith(rule("Rule one", `["src/**"]`, `claims = [{ op = "contains", value = "package" }]`))
-		files["decisions.toml"] = "colour = \"red\"\n" + files["decisions.toml"]
+		files["canon.toml"] = "colour = \"red\"\n" + files["canon.toml"]
 
 		code, out := run(t, files, "check")
 
@@ -327,7 +327,7 @@ func TestCheckSchema(t *testing.T) {
 
 	t.Run("reports a missing top-level list", func(t *testing.T) {
 		files := rulesWith(rule("Rule one", `["src/**"]`, `claims = [{ op = "contains", value = "package" }]`))
-		files["decisions.toml"] = strings.Replace(files["decisions.toml"], "[keys]\n\"code.layout\" = { scope = \"file\" }\n\"code.lines\" = { scope = \"file\" }\n", "", 1)
+		files["canon.toml"] = strings.Replace(files["canon.toml"], "[keys]\n\"code.layout\" = { scope = \"file\" }\n\"code.lines\" = { scope = \"file\" }\n", "", 1)
 
 		code, out := run(t, files, "check")
 
@@ -336,7 +336,7 @@ func TestCheckSchema(t *testing.T) {
 
 	t.Run("reports a top-level list that is not an array of strings", func(t *testing.T) {
 		files := rulesWith(rule("Rule one", `["src/**"]`, `claims = [{ op = "contains", value = "package" }]`))
-		files["decisions.toml"] = strings.Replace(files["decisions.toml"], "ignore = []", "ignore = [1]", 1)
+		files["canon.toml"] = strings.Replace(files["canon.toml"], "ignore = []", "ignore = [1]", 1)
 
 		code, out := run(t, files, "check")
 
@@ -393,7 +393,7 @@ func TestCheckGlobs(t *testing.T) {
 
 	t.Run("reports a glob matching only ignored files", func(t *testing.T) {
 		files := rulesWith(rule("Rule one", `["src/**"]`, `claims = [{ op = "contains", value = "package" }]`))
-		files["decisions.toml"] = strings.Replace(files["decisions.toml"], "ignore = []", `ignore = ["src/**"]`, 1)
+		files["canon.toml"] = strings.Replace(files["canon.toml"], "ignore = []", `ignore = ["src/**"]`, 1)
 
 		code, out := run(t, files, "check")
 

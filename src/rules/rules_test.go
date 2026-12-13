@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/whaaaley/decide/src/testtree"
+	"github.com/whaaaley/canon/src/testtree"
 )
 
 const header = "version = 3\nignore = []\nuses = []\n[keys]\n\"test.coverage\" = { scope = \"file\" }\n"
@@ -40,7 +40,7 @@ func TestLoad(t *testing.T) {
 
 		_, _, err := Load(root)
 
-		if got, want := refusal(t, err), "decide: decisions.toml not found"; got != want {
+		if got, want := refusal(t, err), "canon: canon.toml not found"; got != want {
 			t.Fatalf("refusal %q, want %q", got, want)
 		}
 	})
@@ -78,7 +78,7 @@ func TestLoad(t *testing.T) {
 			_, err := load(t, c.line+"ignore = []\nuses = []\n[keys]\n")
 
 			got := refused(t, err)
-			if want := (Refusal{Message: "decide: decisions.toml has version " + c.shown + ", and this decide reads version 3"}); got != want {
+			if want := (Refusal{Message: "canon: canon.toml has version " + c.shown + ", and this canon reads version 3"}); got != want {
 				t.Fatalf("refusal %+v, want %+v", got, want)
 			}
 		})
@@ -87,7 +87,7 @@ func TestLoad(t *testing.T) {
 	t.Run("reports a file that is not valid TOML", func(t *testing.T) {
 		problems, err := load(t, "version = 3\nignore = [\n")
 
-		if err != nil || len(problems) != 1 || !strings.HasPrefix(problems[0], "decisions.toml: line ") {
+		if err != nil || len(problems) != 1 || !strings.HasPrefix(problems[0], "canon.toml: line ") {
 			t.Fatalf("problems %v err %v", problems, err)
 		}
 	})
@@ -103,7 +103,7 @@ func TestLoad(t *testing.T) {
 	t.Run("refuses a non-empty uses list", func(t *testing.T) {
 		_, err := load(t, "version = 3\nignore = []\nuses = [\"shared\"]\n[keys]\n")
 
-		if got, want := refusal(t, err), "decide: uses is reserved and must be empty"; got != want {
+		if got, want := refusal(t, err), "canon: uses is reserved and must be empty"; got != want {
 			t.Fatalf("refusal %q, want %q", got, want)
 		}
 	})

@@ -9,11 +9,11 @@ runs=${BENCH_RUNS:-15}
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 
-go build -o "$work/decide" .
+go build -o "$work/canon" .
 go build -o "$work/compare" ./bench/compare
 alint=$(realpath "$1")
 archgate=$(realpath "$2")
 types=$(realpath "$3")
 konsistent=$(realpath "$4")
 shift 4
-"$work/compare" "$runs" "$work/decide" "$alint" "$archgate" "$types" "$konsistent" "$@"
+"$work/compare" "$runs" "$work/canon" "$alint" "$archgate" "$types" "$konsistent" "$@"

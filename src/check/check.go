@@ -8,11 +8,11 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/whaaaley/decide/src/engine"
-	"github.com/whaaaley/decide/src/engine/path"
-	"github.com/whaaaley/decide/src/engine/text"
-	"github.com/whaaaley/decide/src/engine/value"
-	"github.com/whaaaley/decide/src/rules"
+	"github.com/whaaaley/canon/src/engine"
+	"github.com/whaaaley/canon/src/engine/path"
+	"github.com/whaaaley/canon/src/engine/text"
+	"github.com/whaaaley/canon/src/engine/value"
+	"github.com/whaaaley/canon/src/rules"
 )
 
 func Run(file rules.File, paths []string, read func(string) (string, error)) ([]string, []string) {

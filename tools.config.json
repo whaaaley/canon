@@ -26,7 +26,7 @@
       "swaps": [
         {
           "from": "parity",
-          "to": "decide"
+          "to": "canon"
         }
       ],
       "include": [

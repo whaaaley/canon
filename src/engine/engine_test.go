@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/whaaaley/decide/src/engine/text"
-	"github.com/whaaaley/decide/src/engine/value"
+	"github.com/whaaaley/canon/src/engine/text"
+	"github.com/whaaaley/canon/src/engine/value"
 )
 
 func claim(t *testing.T, op, val string) *text.Claim {

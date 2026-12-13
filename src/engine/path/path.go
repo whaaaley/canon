@@ -7,7 +7,7 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/whaaaley/decide/src/engine/text"
+	"github.com/whaaaley/canon/src/engine/text"
 )
 
 const (

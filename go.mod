@@ -1,4 +1,4 @@
-module github.com/whaaaley/decide
+module github.com/whaaaley/canon
 
 go 1.27.4
 

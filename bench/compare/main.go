@@ -85,7 +85,7 @@ var ruleTypes []byte
 
 func main() {
 	if len(os.Args) < 8 {
-		fail("usage: compare <runs> <decide> <alint> <archgate> <rules.d.ts> <konsistent> <project>...")
+		fail("usage: compare <runs> <canon> <alint> <archgate> <rules.d.ts> <konsistent> <project>...")
 	}
 	runs, err := strconv.Atoi(os.Args[1])
 	if err != nil || runs < 1 {
@@ -95,7 +95,7 @@ func main() {
 	if err != nil {
 		fail("compare: reading Archgate's rules.d.ts: " + err.Error())
 	}
-	decideTool := tool{"decide", []string{os.Args[2], "check"}, writeDecide}
+	canonTool := tool{"canon", []string{os.Args[2], "check"}, writeCanon}
 	alintTool := tool{"alint", []string{os.Args[3], "check", "--format", "json"}, writeAlint}
 	archgateTool := tool{"archgate", []string{os.Args[4], "check"}, writeArchgate}
 	konsistentTool := tool{"konsistent", []string{os.Args[6], "check"}, writeKonsistent}
@@ -104,13 +104,13 @@ func main() {
 			name:  "text-and-path",
 			title: "Text and path checks",
 			rules: textAndPathChecks,
-			tools: []tool{decideTool, alintTool, archgateTool},
+			tools: []tool{canonTool, alintTool, archgateTool},
 		},
 		{
 			name:  "path",
 			title: "Path checks",
 			rules: pathChecks,
-			tools: []tool{decideTool, alintTool, archgateTool, konsistentTool},
+			tools: []tool{canonTool, alintTool, archgateTool, konsistentTool},
 		},
 	}
 
@@ -137,7 +137,7 @@ func main() {
 		// Copying only tracked files excludes gitignored folders such as poc/ and PLAN.md that alint skips via .gitignore, so every tool scans the same file set.
 		listed, err := exec.Command("git", "-C", abs, "ls-files", "-z").Output()
 		must(err)
-		cmd := exec.Command("rsync", "-a", "--from0", "--files-from=-", "--exclude=.archgate", "--exclude=.alint.yml", "--exclude=decisions.toml", "--exclude=konsistent.json", abs+"/", copied+"/")
+		cmd := exec.Command("rsync", "-a", "--from0", "--files-from=-", "--exclude=.archgate", "--exclude=.alint.yml", "--exclude=canon.toml", "--exclude=decisions.toml", "--exclude=konsistent.json", abs+"/", copied+"/")
 		cmd.Stdin = strings.NewReader(string(listed))
 		if outText, err := cmd.CombinedOutput(); err != nil {
 			fail("compare: copying " + project + ": " + string(outText))
@@ -187,6 +187,7 @@ func main() {
 }
 
 func cleanConfigs(dir string) {
+	_ = os.Remove(filepath.Join(dir, "canon.toml"))
 	_ = os.Remove(filepath.Join(dir, "decisions.toml"))
 	_ = os.Remove(filepath.Join(dir, ".alint.yml"))
 	_ = os.Remove(filepath.Join(dir, "konsistent.json"))
@@ -232,8 +233,8 @@ func countFiles(dir string) int {
 	return count
 }
 
-func writeDecide(dir string, rules []check) {
-	lines := []string{"version = 3", `ignore = [".git/**", ".archgate/**", ".alint.yml", "decisions.toml", "konsistent.json"]`, "uses = []", "", "[keys]"}
+func writeCanon(dir string, rules []check) {
+	lines := []string{"version = 3", `ignore = [".git/**", ".archgate/**", ".alint.yml", "canon.toml", "konsistent.json"]`, "uses = []", "", "[keys]"}
 	for i, c := range rules {
 		lines = append(lines, "", "[[rule]]", fmt.Sprintf("title = %q", "check "+strconv.Itoa(i+1)), fmt.Sprintf("paths = [%q]", c.glob))
 		switch c.kind {
@@ -247,7 +248,7 @@ func writeDecide(dir string, rules []check) {
 			lines = append(lines, "forbidden = true")
 		}
 	}
-	must(os.WriteFile(filepath.Join(dir, "decisions.toml"), []byte(strings.Join(lines, "\n")+"\n"), 0o644))
+	must(os.WriteFile(filepath.Join(dir, "canon.toml"), []byte(strings.Join(lines, "\n")+"\n"), 0o644))
 }
 
 func writeAlint(dir string, rules []check) {
@@ -333,7 +334,7 @@ func spreadOf(values []float64) spread {
 
 func draw(out results, suites []suite) string {
 	const width, barMax, rowHeight = 760, 420.0, 26
-	colors := map[string]string{"decide": "#2f6fd6", "alint": "#d68a2f", "archgate": "#6b8e23", "konsistent": "#8b5cf6"}
+	colors := map[string]string{"canon": "#2f6fd6", "alint": "#d68a2f", "archgate": "#6b8e23", "konsistent": "#8b5cf6"}
 	lines := []string{}
 	y := 20
 	for si, s := range suites {
@@ -370,7 +371,7 @@ func draw(out results, suites []suite) string {
 			y += rowHeight
 		}
 	}
-	title := fmt.Sprintf("decide, alint, Archgate and konsistent on shared checks: median of %d runs", out.Runs)
+	title := fmt.Sprintf("canon, alint, Archgate and konsistent on shared checks: median of %d runs", out.Runs)
 	head := []string{
 		fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" role="img" aria-label="%s">`, width, y+10, title),
 	}

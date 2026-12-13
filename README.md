@@ -1,15 +1,15 @@
 <h1 align="center"><img src="logos/canon-header-even.svg" alt="canon (n.): the body of rules a house writes for itself and is held to."></h1>
 
-[![Release](https://github.com/whaaaley/decide/actions/workflows/release.yaml/badge.svg)](https://github.com/whaaaley/decide/actions/workflows/release.yaml)
-[![Go Reference](https://pkg.go.dev/badge/github.com/whaaaley/decide.svg)](https://pkg.go.dev/github.com/whaaaley/decide)
+[![Release](https://github.com/whaaaley/canon/actions/workflows/release.yaml/badge.svg)](https://github.com/whaaaley/canon/actions/workflows/release.yaml)
+[![Go Reference](https://pkg.go.dev/badge/github.com/whaaaley/canon.svg)](https://pkg.go.dev/github.com/whaaaley/canon)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-decide is a command-line tool, built for coding agents, that checks a project's rules against its files and against each other.
+canon is a command-line tool, built for coding agents, that checks a project's rules against its files and against each other.
 
-<img src="results.svg" width="100%" alt="Time and peak memory of decide, alint, Archgate and konsistent on shared checks, on an empty folder and on canon and parity">
+<img src="results.svg" width="100%" alt="Time and peak memory of canon, alint, Archgate and konsistent on shared checks, on an empty folder and on canon and parity">
 
 A project's rules are the choices it holds itself to, such as "split the code by area", "test coverage stays at 80% or more" or "every component has a test beside it".
-decide reads them from one file, `decisions.toml`, where each rule is data that `decide check` tests.
+canon reads them from one file, `canon.toml`, where each rule is data that `canon check` tests.
 
 Each rule names the paths it is about as patterns, such as `src/**` for everything under `src/`, and states what it requires in one of three categories:
 
@@ -26,24 +26,24 @@ paths = ["src/**"]
 claims = [{ op = "not contains", value = "panic(" }]
 ```
 
-If `src/run.go` holds `panic(`, `decide check` prints the problem and exits 1:
+If `src/run.go` holds `panic(`, `canon check` prints the problem and exits 1:
 
 ```
 "Return errors instead of panicking": not contains "panic(" is held by src/run.go
 ```
 
-`decide check` reports three kinds of problem:
+`canon check` reports three kinds of problem:
 
 - two rules that clash, such as one requiring coverage of at least 80 and another, on the same files, allowing at most 50, found from the rules alone;
 - a rule the files break, such as a rule saying no file holds `panic(` while `src/run.go` does;
 - a stale rule, whose paths match nothing because the files were moved or deleted.
 
 No language model is involved.
-`decide check` compares data by fixed rules, so the same rules and files always give the same problems.
-decide does not read a rule's prose.
+`canon check` compares data by fixed rules, so the same rules and files always give the same problems.
+canon does not read a rule's prose.
 
-decide is meant to be run by an AI agent in a loop, such as from [saga](https://github.com/whaaaley/saga): run `decide check`, fix each problem it reports, and run `decide check` again until it passes.
-An agent could also make the check pass by loosening the rules, and decide checks the rules as written, so a change to `decisions.toml` needs a person to read it, in review or in the harness running the agent.
+canon is meant to be run by an AI agent in a loop, such as from [saga](https://github.com/whaaaley/saga): run `canon check`, fix each problem it reports, and run `canon check` again until it passes.
+An agent could also make the check pass by loosening the rules, and canon checks the rules as written, so a change to `canon.toml` needs a person to read it, in review or in the harness running the agent.
 
 ## Background
 
@@ -53,47 +53,47 @@ First, a new rule can contradict an older one that still stands.
 That happens when whoever writes the new rule, a person or an agent searching the list, misses the older one.
 Second, an old rule can keep naming files that were moved or deleted, so it governs nothing while still reading as a rule.
 Nothing fails in either case, so the rules drift away from the project without anyone noticing.
-decide turns both problems into a check that fails.
+canon turns both problems into a check that fails.
 Each rule states its paths as patterns and what it requires as data.
-`decide check` then reports rules that clash, rules the files break, and patterns that match nothing.
+`canon check` then reports rules that clash, rules the files break, and patterns that match nothing.
 
 Each rule is edited in place when the project changes its mind, and keeps the options it turned down in its `rejected` list, so the file holds the rules that stand today and why each one won.
 
 ## Install
 
-decide is a single Go program that builds and runs on Linux only.
-decide opens each governed file through `openat` with symlinks refused, a system call Go's `syscall` package does not provide on macOS or Windows, so `go install` fails there.
+canon is a single Go program that builds and runs on Linux only.
+canon opens each governed file through `openat` with symlinks refused, a system call Go's `syscall` package does not provide on macOS or Windows, so `go install` fails there.
 
-1. Install decide with the Go version `go.mod` names, or later:
+1. Install canon with the Go version `go.mod` names, or later:
 
    ```sh
-   go install github.com/whaaaley/decide@latest
+   go install github.com/whaaaley/canon@latest
    ```
 
-2. `go install` puts `decide` in Go's bin folder, usually `~/go/bin`, which needs to be on your `PATH`.
-   To check, run `decide check` in a folder with no `decisions.toml`. decide prints `decide: decisions.toml not found`, which means decide is installed.
+2. `go install` puts `canon` in Go's bin folder, usually `~/go/bin`, which needs to be on your `PATH`.
+   To check, run `canon check` in a folder with no `canon.toml`. canon prints `canon: canon.toml not found`, which means canon is installed.
 
 ## A first run
 
-1. Write `decisions.toml` with `version = 3`, the `ignore` and `uses` lists, a `[keys]` table and your first rules, as [The rules file](#the-rules-file) shows.
-2. Run `decide check`. It prints each problem on its own line.
-3. Fix each problem by changing the governed files or the rules, and run `decide check` again until it exits 0.
+1. Write `canon.toml` with `version = 3`, the `ignore` and `uses` lists, a `[keys]` table and your first rules, as [The rules file](#the-rules-file) shows.
+2. Run `canon check`. It prints each problem on its own line.
+3. Fix each problem by changing the governed files or the rules, and run `canon check` again until it exits 0.
 
 ## Usage
 
-`decide help` prints this page, and `decide --help` prints the same.
+`canon help` prints this page, and `canon --help` prints the same.
 
 ```
 NAME
-    decide - check a project's rules
+    canon - check a project's rules
 
 SYNOPSIS
-    decide check
-    decide show <path>...
-    decide help
+    canon check
+    canon show <path>...
+    canon help
 
 DESCRIPTION
-    decide reads decisions.toml in the current folder and reports each
+    canon reads canon.toml in the current folder and reports each
     pair of rules that clash, each rule the files break, and each rule
     whose paths match nothing, one problem per line. No language model
     is involved: the same rules and files always give the same problems.
@@ -115,43 +115,43 @@ EXIT STATUS
     0   check: no problems; show: the output was printed; help:
         the page was printed.
     1   check: problems, each printed on its own line.
-    2   decide refused to run, printing why.
+    2   canon refused to run, printing why.
 
 FILES
-    decisions.toml
-        The rules, in the current folder, which hold all of decide's
+    canon.toml
+        The rules, in the current folder, which hold all of canon's
         configuration as well as the rules.
 
 ```
 
 ## What it does
 
-This section lists exit codes, the lines decide prints for agents, the file's format, the three categories, which paths a pattern matches, how rules clash, and every problem `decide check` reports.
+This section lists exit codes, the lines canon prints for agents, the file's format, the three categories, which paths a pattern matches, how rules clash, and every problem `canon check` reports.
 
 ### Exit codes and refusals
 
-- `0`: for `decide check`, no problems; for `decide show`, the output was printed; for `decide help`, the page was printed.
-- `1`: `decide check` found problems, each printed on its own line.
-- `2`: decide refused to run, printing why:
-  - an unknown command or extra argument: `usage: decide check | decide show <path>... | decide help`;
-  - `decisions.toml` is missing: `decide: decisions.toml not found`;
-  - `version` is not 3: `decide: decisions.toml has version <v>, and this decide reads version 3`;
-  - `uses` is not empty: `decide: uses is reserved and must be empty`.
+- `0`: for `canon check`, no problems; for `canon show`, the output was printed; for `canon help`, the page was printed.
+- `1`: `canon check` found problems, each printed on its own line.
+- `2`: canon refused to run, printing why:
+  - an unknown command or extra argument: `usage: canon check | canon show <path>... | canon help`;
+  - `canon.toml` is missing: `canon: canon.toml not found`;
+  - `version` is not 3: `canon: canon.toml has version <v>, and this canon reads version 3`;
+  - `uses` is not empty: `canon: uses is reserved and must be empty`.
 
 ### Guidance for agents
 
-Every run except a successful `decide show` and `decide help` ends with lines for an agent reading the output:
+Every run except a successful `canon show` and `canon help` ends with lines for an agent reading the output:
 
 - `hint:` what the result means;
 - `next:` the command or action to take next.
 
-`decide show` prints only its output, since a script reads it.
+`canon show` prints only its output, since a script reads it.
 The `hint:` and `next:` lines say only what to do.
 For example, a failed check's `next:` line says to fix each problem printed above it.
 
 ### The rules file
 
-`decisions.toml` starts with its version, two lists and a `[keys]` table, then one `[[rule]]` table per rule:
+`canon.toml` starts with its version, two lists and a `[keys]` table, then one `[[rule]]` table per rule:
 
 ```toml
 version = 3
@@ -188,18 +188,18 @@ A change to one feature touched every layer's file.
 - `rules` is a list of Value checks, each `{ key, op, value }`, on a key in `[keys]`, as [Value](#value) describes.
 - `forbidden`, `exists`, `absent`, `if` and `unless` are the Path checks, as [Path](#path) describes.
 - `rejected` lists the options the rule turned down, each a `[[rule.rejected]]` table of `option` and `why`, kept when the rule is edited; `why` is a multi-line string, one sentence per line.
-- `body` is free text of any length, written as a multi-line string, which decide never reads.
+- `body` is free text of any length, written as a multi-line string, which canon never reads.
 
 A rule holds at least one check: a claim, a value rule, `forbidden`, `exists` or `absent`.
-A rule with none states nothing decide can check, and `decide check` reports it.
-`decide check` reports a problem for any other key, a value of the wrong type, or a missing `title` or `paths`.
+A rule with none states nothing canon can check, and `canon check` reports it.
+`canon check` reports a problem for any other key, a value of the wrong type, or a missing `title` or `paths`.
 A TOML syntax error names the line number, and a schema problem names the key and, when known, the rule's quoted title.
 
 `[keys]` names every setting a value rule may use, each with a `scope` of `file` or `project` and, optionally, the `values` it allows.
 `ignore` lists patterns of paths no rule governs.
 `uses` is reserved for shared rule sets and must be empty.
 `version` is the file format's version, an integer, which is 3 today.
-decide refuses a file with any other version, or none, and exits 2.
+canon refuses a file with any other version, or none, and exits 2.
 `ignore` and `uses` are required arrays of strings, and `[keys]` is a required table, all before the first `[[rule]]`, as TOML requires of top-level keys.
 Any other top-level key is a problem.
 
@@ -221,7 +221,7 @@ A rule's claims are tested against the regular files its `paths` match.
 A `contains` or `matches` claim fails when no governed file holds it, and a `not contains` or `not matches` claim fails naming every governed file that holds it:
 
 ```
-"Run decide check": contains "decide check" is held by no governed file
+"Run canon check": contains "canon check" is held by no governed file
 "No panic": not contains "panic(" is held by src/run.go, src/cli.go
 ```
 
@@ -300,7 +300,7 @@ exists = ["src/nav/${provider:pascal}Nav.tsx"]
 
 For `src/providers/openai`, the target is `src/nav/OpenaiNav.tsx`, and a folder such as `src/providers/stripe` is not matched, since its name does not end in `ai`.
 
-A folder exists once a file under it does, since decide lists files, so an empty folder never exists for decide and an `exists` target naming a folder holds once any file sits under it.
+A folder exists once a file under it does, since canon lists files, so an empty folder never exists for canon and an `exists` target naming a folder holds once any file sits under it.
 Each failure names the rule, the match and the target:
 
 ```
@@ -311,7 +311,7 @@ Each failure names the rule, the match and the target:
 
 ### Which paths a pattern matches
 
-A pattern matches paths under the folder holding `decisions.toml`, at any depth, as paths relative to that folder.
+A pattern matches paths under the folder holding `canon.toml`, at any depth, as paths relative to that folder.
 `*` matches within one path segment, `**` matches any number of segments, and `?` matches one character other than `/`.
 A trailing `/**` also matches the folder itself, so `src/**` matches `src`, as minimatch and picomatch do.
 A pattern starting with `!` removes the paths it matches from what the rule's other patterns match.
@@ -319,10 +319,10 @@ A pattern starting with `!` removes the paths it matches from what the rule's ot
 Every other character, `[` and `]` included, matches only itself.
 
 A path matching any pattern in the top-level `ignore` list never counts, so a project lists `.git/**` there to leave out its git folder.
-decide never follows a symlink, so a symlink is governed by no rule, whatever its target.
-`decide check` reads each file a claim tests, and reports a file larger than `fileLimit` in `src/cli/cli.go` as `<path>: cannot read: larger than the file limit` instead of reading it.
-Every path decide prints that holds invalid UTF-8 or any character that is not printable is written in Go's quoted form, as `"a\nb.go"`, so each problem stays on one line.
-decide needs no version control.
+canon never follows a symlink, so a symlink is governed by no rule, whatever its target.
+`canon check` reads each file a claim tests, and reports a file larger than `fileLimit` in `src/cli/cli.go` as `<path>: cannot read: larger than the file limit` instead of reading it.
+Every path canon prints that holds invalid UTF-8 or any character that is not printable is written in Go's quoted form, as `"a\nb.go"`, so each problem stays on one line.
+canon needs no version control.
 
 A rule whose `paths` match no path of its `kind` is stale, and reported as `"No old files": src/old/** matches no file`, or `matches no folder` for `kind = "dir"`.
 A `forbidden` rule and a rule with an `absent` list are never stale, since their point is that nothing matches.
@@ -360,8 +360,8 @@ Conflict: "Test every component" and "No test files" cannot both hold: "Test eve
 Paths that share the same clashing group of rules are merged onto one line.
 Three or more rules are named as `"Rule A", "Rule B" and "Rule C" cannot both hold`, and a rule clashing with itself as `"Rule A" cannot hold`.
 
-Each comparison is sound: decide never reports a clash files could satisfy.
-Where an exact comparison is not built yet, decide compares less and may miss a clash; each known miss is listed here:
+Each comparison is sound: canon never reports a clash files could satisfy.
+Where an exact comparison is not built yet, canon compares less and may miss a clash; each known miss is listed here:
 
 - a capture's `matches(...)` limit is dropped from an `exists` target, which widens the target, so it can only hide a clash;
 - on an `exists` target, a repeated capture is read as two independent segments and `${name:pascal}` as any segment, for the same reason; on a `forbidden` or `absent` side such a pair is not compared;
@@ -378,7 +378,7 @@ Only a pair that test leaves open is searched in full.
 
 ### What it checks
 
-`decide check` reports:
+`canon check` reports:
 
 - two rules with the same title;
 - a file that is not valid TOML, an unknown key, a value of the wrong type, or a missing required field;
@@ -396,17 +396,17 @@ Only a pair that test leaves open is searched in full.
 
 ## Performance
 
-The chart at the top times decide against [alint](https://github.com/asamarts/alint), [Archgate](https://cli.archgate.dev) and [konsistent](https://github.com/vercel-labs/konsistent), three other tools that check a repository's files and layout against its rules, and records each run's peak memory.
+The chart at the top times canon against [alint](https://github.com/asamarts/alint), [Archgate](https://cli.archgate.dev) and [konsistent](https://github.com/vercel-labs/konsistent), three other tools that check a repository's files and layout against its rules, and records each run's peak memory.
 The benchmark runs two suites, each holding only checks every tool in that suite can state:
 
-- **Text and path checks (9 checks):** decide, alint and Archgate run the same five forbidden-text checks, two required-text checks and two file-existence checks; konsistent is omitted because it does not check plain file text.
-- **Path checks (5 checks):** decide, alint, Archgate and konsistent run the same four file-existence checks and one forbidden-path check.
+- **Text and path checks (9 checks):** canon, alint and Archgate run the same five forbidden-text checks, two required-text checks and two file-existence checks; konsistent is omitted because it does not check plain file text.
+- **Path checks (5 checks):** canon, alint, Archgate and konsistent run the same four file-existence checks and one forbidden-path check.
 
-Each tool gets those checks in its own format: `decisions.toml` for decide, `.alint.yml` for alint, a JSON conventions file for konsistent, and for Archgate one ADR whose rules file states each check as the plain test a user would write.
+Each tool gets those checks in its own format: `canon.toml` for canon, `.alint.yml` for alint, a JSON conventions file for konsistent, and for Archgate one ADR whose rules file states each check as the plain test a user would write.
 The rows time each tool on a copy of this repository and of parity, and on an empty folder holding one rule, which measures startup apart from the per-file work.
 `results.json` holds every median with the fastest and slowest run.
 
-decide's Value checks and its clashes between rules have no counterpart in alint, Archgate or konsistent, so the chart does not time them.
+canon's Value checks and its clashes between rules have no counterpart in alint, Archgate or konsistent, so the chart does not time them.
 
 To run it, install alint, Archgate and konsistent, run `archgate init` in any folder to get the `rules.d.ts` its rules files reference, clone parity beside this repository, then from its root:
 
@@ -414,7 +414,7 @@ To run it, install alint, Archgate and konsistent, run `archgate init` in any fo
 scripts/bench "$(command -v alint)" "$(command -v archgate)" <folder>/.archgate/rules.d.ts "$(command -v konsistent)" . ../parity
 ```
 
-`scripts/bench` builds decide and `bench/compare` from the working tree, and `bench/compare` copies each project's tracked files, writes each tool's rules into the copy, and runs every tool `BENCH_RUNS` times, 15 by default, after one untimed run that warms the file cache.
+`scripts/bench` builds canon and `bench/compare` from the working tree, and `bench/compare` copies each project's tracked files, writes each tool's rules into the copy, and runs every tool `BENCH_RUNS` times, 15 by default, after one untimed run that warms the file cache.
 Each run is its own process, so memory is the process's whole peak, the runtime each tool needs included.
 
 What keeps it fast:
@@ -426,31 +426,31 @@ What keeps it fast:
 - **Each pattern compiled on first use.** A claim's regular expression and search machine are built only once a file or a search needs them.
 - **Each path pattern compiled once.** A rule's patterns compile once per run rather than once per file.
 - **Each file read once.** A governed file is read into one string sized from the file, tested against every claim on it, and dropped.
-- **A small runtime.** decide runs once and exits, so `main.go` collects garbage sooner than Go's default and runs on two processors, since its check runs on one goroutine and each further processor adds only a garbage collection thread's memory.
+- **A small runtime.** canon runs once and exits, so `main.go` collects garbage sooner than Go's default and runs on two processors, since its check runs on one goroutine and each further processor adds only a garbage collection thread's memory.
 
 ## Prior art
 
-Writing rules down is not new; decide's part is checking them against the files and against each other.
+Writing rules down is not new; canon's part is checking them against the files and against each other.
 Each tool below shaped part of its design, and each entry says which part.
 
 ### Structure checkers
 
-- [konsistent](https://github.com/vercel-labs/konsistent) states a repository's layout as conventions over path patterns with captures, such as "every component has a test beside it". decide's Path checks cover the konsistent features in use across our projects, `paths`, `!`, captures with `matches`, `haveType`, `haveFiles`, `mustNot`, `if` and `ifNot`, and add what konsistent lacks: text and value checks, and clashes between rules found from the rules alone.
-- [eslint-plugin-boundaries](https://github.com/javierbrea/eslint-plugin-boundaries) names element types by path patterns with captures. decide's `{name}` captures and `${name}` targets follow the same idea for paths rather than imports.
+- [konsistent](https://github.com/vercel-labs/konsistent) states a repository's layout as conventions over path patterns with captures, such as "every component has a test beside it". canon's Path checks cover the konsistent features in use across our projects, `paths`, `!`, captures with `matches`, `haveType`, `haveFiles`, `mustNot`, `if` and `ifNot`, and add what konsistent lacks: text and value checks, and clashes between rules found from the rules alone.
+- [eslint-plugin-boundaries](https://github.com/javierbrea/eslint-plugin-boundaries) names element types by path patterns with captures. canon's `{name}` captures and `${name}` targets follow the same idea for paths rather than imports.
 - [dependency-cruiser](https://github.com/sverweij/dependency-cruiser) writes each rule as a pair of path patterns with a kind such as forbidden. A rule's `paths` and its checks follow the same shape: where the rule applies, then what must or must not hold.
 
 ### Pattern matching
 
-- [minimatch](https://github.com/isaacs/minimatch) and [picomatch](https://github.com/micromatch/picomatch) set what a glob means. decide's `testdata/glob` vectors are cases both agree on, including `src/**` matching `src` itself.
-- Regular-expression intersection decides whether two patterns can both hold. decide builds each pattern as a state machine and searches two machines together for a text one accepts and the other rejects, the same search for text claims and path targets alike.
-- [ast-grep](https://ast-grep.github.io/) and [Semgrep](https://semgrep.dev/) match code by its syntax tree. decide's claims are plain text and regular expressions instead, which suit any file type, and syntax-aware rules are left to ast-grep and Semgrep.
+- [minimatch](https://github.com/isaacs/minimatch) and [picomatch](https://github.com/micromatch/picomatch) set what a glob means. canon's `testdata/glob` vectors are cases both agree on, including `src/**` matching `src` itself.
+- Regular-expression intersection decides whether two patterns can both hold. canon builds each pattern as a state machine and searches two machines together for a text one accepts and the other rejects, the same search for text claims and path targets alike.
+- [ast-grep](https://ast-grep.github.io/) and [Semgrep](https://semgrep.dev/) match code by its syntax tree. canon's claims are plain text and regular expressions instead, which suit any file type, and syntax-aware rules are left to ast-grep and Semgrep.
 - [oxlint](https://oxc.rs/docs/guide/usage/linter.html) overrides apply a rule only to the files a glob matches, the same scoping a rule's `paths` gives.
 
 ### Formats and manifests
 
 - [TOML](https://toml.io/) holds the rules, for its multi-line strings, its numbers, and parsers that refuse a malformed file.
-- [pre-commit](https://pre-commit.com/) hooks are declared by `id`, `name` and `entry` in a manifest another project references. decide is meant to be run the same way, as a command any harness calls, with no knowledge of the harness.
-- `gofmt -l` lists files that differ from the one accepted form and exits without changing them. `decide check` reports problems the same way and never rewrites the rules.
+- [pre-commit](https://pre-commit.com/) hooks are declared by `id`, `name` and `entry` in a manifest another project references. canon is meant to be run the same way, as a command any harness calls, with no knowledge of the harness.
+- `gofmt -l` lists files that differ from the one accepted form and exits without changing them. `canon check` reports problems the same way and never rewrites the rules.
 
 ## Project structure
 
@@ -458,22 +458,22 @@ The files a reader or contributor needs, from the program outward:
 
 - `main.go`: the program's entry point. `main.go` passes its arguments to `cli.Run`.
 - `src/engine/`: the three categories, `text/`, `value/` and `path/`, and `engine.go`, which compares rules within and across them. `src/engine/` imports nothing outside itself.
-- `src/rules/`: reads `decisions.toml` and checks its schema.
+- `src/rules/`: reads `canon.toml` and checks its schema.
 - `src/files/`: lists the tree.
 - `src/check/`: runs the rules against the tree.
 - `src/cli/`: the commands.
 - `testdata/glob/` and `testdata/fixtures/`: the glob vectors, and a passing and a breaking tree for each Path check.
-- `scripts/check`: runs the lint and test checks below, and `decisions` checks decide's own rules.
+- `scripts/check`: runs the lint and test checks below, and `decisions` checks canon's own rules.
 - `scripts/hooks/post-commit`: a git hook that runs `parity check --skip-missing` after each commit, used once `git config core.hooksPath scripts/hooks` points git at it.
-- `parity.answers.json`: the reasons for each difference [parity](https://github.com/whaaaley/parity) finds between decide and parity, which decide follows as its template.
+- `parity.answers.json`: the reasons for each difference [parity](https://github.com/whaaaley/parity) finds between canon and parity, which canon follows as its template.
 - `scripts/bench`, `bench/compare/` and `results.json` and `results.svg`: the benchmark and the chart shown in [Performance](#performance).
-- `chapters/` and `sagas/`: decide is developed with [saga](https://github.com/whaaaley/saga), a harness that runs work as ordered steps each passed by a check or a review. `chapters/` and `sagas/` hold the steps that build decide.
-- `decisions.toml`: decide's own rules, its folder layout included.
-- `SKILL.md`: the rules an agent follows when it uses decide.
+- `chapters/` and `sagas/`: canon is developed with [saga](https://github.com/whaaaley/saga), a harness that runs work as ordered steps each passed by a check or a review. `chapters/` and `sagas/` hold the steps that build canon.
+- `canon.toml`: canon's own rules, its folder layout included.
+- `SKILL.md`: the rules an agent follows when it uses canon.
 - `AGENTS.md` and `CLAUDE.md`: links to this README, for agents that look for those names.
 - `tools.config.json`, `scripts/review` and `scripts/build`: saga's settings and the scripts that hand steps to the reviewer and builder.
 - `.github/workflows/check.yaml`: runs the lint and test checks on pull requests and releases.
-- `.github/workflows/release.yaml` and `scripts/ci/create-release.sh`: on every push to `main`, run the checks, then publish a GitHub release, which is what `go install github.com/whaaaley/decide@latest` installs.
+- `.github/workflows/release.yaml` and `scripts/ci/create-release.sh`: on every push to `main`, run the checks, then publish a GitHub release, which is what `go install github.com/whaaaley/canon@latest` installs.
 
 ## Testing instructions
 
@@ -481,21 +481,21 @@ Run each check from the repository's root:
 
 - `scripts/check lint` checks formatting with `gofmt` and runs `go vet`.
 - `scripts/check test` runs `go test ./...`. Tests that need files build them in their own temporary folders, and the Path checks also run every case in `testdata/fixtures` and every vector in `testdata/glob`.
-- `scripts/check decisions` runs `decide check` on decide's own rules.
+- `scripts/check decisions` runs `canon check` on canon's own rules.
 
 ## Code style
 
-decide is written in Go with one dependency, `github.com/BurntSushi/toml`, which reads the rules file.
+canon is written in Go with one dependency, `github.com/BurntSushi/toml`, which reads the rules file.
 The code is formatted by `gofmt` and checked by `go vet`, which `scripts/check lint` runs.
 
 ## Common issues
 
-**`decide: decisions.toml has version 2, and this decide reads version 3`.** The file was written for an earlier decide, and decide reads version 3 only.
+**`canon: canon.toml has version 2, and this canon reads version 3`.** The file was written for an earlier canon, and canon reads version 3 only.
 Rewrite it as version 3 by hand, as [The rules file](#the-rules-file) describes.
 
-**`go install github.com/whaaaley/decide@latest` installs a version behind the latest.** The Go module proxy can take a while to learn about a new release.
-Install the version by name, such as `go install github.com/whaaaley/decide@v0.1.14`, or try again later.
+**`go install github.com/whaaaley/canon@latest` installs a version behind the latest.** The Go module proxy can take a while to learn about a new release.
+Install the version by name, such as `go install github.com/whaaaley/canon@v0.1.14`, or try again later.
 
 ## License
 
-decide is released under the [MIT license](LICENSE), copyright 2026 Dustin Dowell.
+canon is released under the [MIT license](LICENSE), copyright 2026 Dustin Dowell.

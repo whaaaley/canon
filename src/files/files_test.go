@@ -6,7 +6,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/whaaaley/decide/src/testtree"
+	"github.com/whaaaley/canon/src/testtree"
 )
 
 func TestList(t *testing.T) {

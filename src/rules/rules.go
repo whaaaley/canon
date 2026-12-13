@@ -14,11 +14,11 @@ import (
 
 	"github.com/BurntSushi/toml"
 
-	"github.com/whaaaley/decide/src/engine/path"
-	"github.com/whaaaley/decide/src/engine/value"
+	"github.com/whaaaley/canon/src/engine/path"
+	"github.com/whaaaley/canon/src/engine/value"
 )
 
-const FileName = "decisions.toml"
+const FileName = "canon.toml"
 
 const Version = 3
 
@@ -99,10 +99,10 @@ func Load(dir string) (File, []string, error) {
 	}
 	version, isInt := raw["version"].(int64)
 	if !isInt || version != Version {
-		return File{}, nil, Refusal{Message: fmt.Sprintf("decide: %s has version %s, and this decide reads version %d", FileName, shownVersion(raw), Version)}
+		return File{}, nil, Refusal{Message: fmt.Sprintf("canon: %s has version %s, and this canon reads version %d", FileName, shownVersion(raw), Version)}
 	}
 	if uses, ok := raw["uses"].([]any); ok && len(uses) > 0 {
-		return File{}, nil, Refusal{Message: "decide: uses is reserved and must be empty"}
+		return File{}, nil, Refusal{Message: "canon: uses is reserved and must be empty"}
 	}
 	for _, key := range slices.Sorted(maps.Keys(raw)) {
 		if !topLevel[key] {
@@ -137,7 +137,7 @@ func Load(dir string) (File, []string, error) {
 func read(dir string) (map[string]any, []string, error) {
 	text, err := os.ReadFile(filepath.Join(dir, FileName))
 	if errors.Is(err, os.ErrNotExist) {
-		return nil, nil, Refusal{Message: "decide: " + FileName + " not found"}
+		return nil, nil, Refusal{Message: "canon: " + FileName + " not found"}
 	}
 	if err != nil {
 		return nil, nil, err
