@@ -11,29 +11,35 @@ Canon checks a project's rules against each other through a type system, not jus
 
 <img src="results.svg" width="100%" alt="Time and peak memory of canon, alint and Archgate on shared checks">
 
-A project's rules are the choices it holds itself to, such as "use SQLite", "return errors instead of panicking" or "every component has a test beside it".
-Canon reads them from one file, `canon.toml`, where each rule is data that `canon check` tests.
-
-Each rule lists the paths it applies to as patterns, such as `src/**` for everything under `src/`, and states typed checks in three domains: Text, Value, and Path.
-Because each check is typed data rather than free prose, Canon's type system can prove whether two rules contradict each other from the rules alone, before checking any file:
+Rules live in one file, `canon.toml`.
+Each rule targets a set of paths (such as `src/**`) and states typed checks across three domains: Text, Value, and Path.
+Because checks are typed, Canon proves whether two rules contradict each other from `canon.toml` alone, without reading any file:
 
 - Text: what the files say, such as `{ op = "not contains", value = "panic(" }`;
 - Value: a named setting checked for consistency across rules (without reading files), such as `{ key = "test.coverage", op = ">=", value = 80 }`;
 - Path: which files exist, such as `exists = ["src/${name}.test.ts"]` beside each `src/{name}.ts`.
 
-For example, this rule keeps `panic(` out of the code under `src/`:
+For example, these two rules set conflicting coverage bounds on overlapping paths:
 
 ```toml
+[keys]
+"test.coverage" = { scope = "file" }
+
 [[rule]]
-title = "Return errors instead of panicking"
+title = "High coverage"
 paths = ["src/**"]
-claims = [{ op = "not contains", value = "panic(" }]
+rules = [{ key = "test.coverage", op = ">=", value = 80 }]
+
+[[rule]]
+title = "Low coverage"
+paths = ["src/reports/*.go"]
+rules = [{ key = "test.coverage", op = "<=", value = 50 }]
 ```
 
-If `src/run.go` holds `panic(`, `canon check` prints the problem and exits 1:
+`canon check` catches the clash from `canon.toml` alone, even before any file exists under `src/reports/`, and exits 1:
 
 ```
-"Return errors instead of panicking": not contains "panic(" is held by src/run.go
+Conflict: "High coverage" and "Low coverage" cannot both hold for test.coverage on src/reports/*.go: "High coverage" allows >= 80, "Low coverage" allows <= 50
 ```
 
 `canon check` reports three kinds of problem:
@@ -42,26 +48,20 @@ If `src/run.go` holds `panic(`, `canon check` prints the problem and exits 1:
 - a rule the files break, such as a rule saying no file holds `panic(` while `src/run.go` does;
 - a stale rule, whose paths match nothing because the files were moved or deleted.
 
-No language model is involved.
-`canon check` compares data by fixed rules, so the same rules and files always give the same problems.
+Canon runs with no LLM.
+`canon check` evaluates rules deterministically, so the same rules and files always produce the same output.
 Canon does not read a rule's prose.
 
 Canon is meant to be run by an AI agent in a loop, such as from [saga](https://github.com/whaaaley/saga): run `canon check`, fix each problem it reports, and run `canon check` again until it passes.
-An agent could also make the check pass by loosening the rules, and canon checks the rules as written, so a change to `canon.toml` needs a person to read it, in review or in the harness running the agent.
+Canon checks `canon.toml` as written, so review edits to `canon.toml` to make sure an agent did not loosen a rule to pass.
 
 ## Background
 
-A project that writes its decisions down, as architecture decision records or another list, ends up with a long document that people read and judge by eye.
-As it grows, two problems go unnoticed.
-First, a new rule can contradict an older one that still stands.
-That happens when whoever writes the new rule, a person or an agent searching the list, misses the older one.
-Second, an old rule can keep naming files that were moved or deleted, so it governs nothing while still reading as a rule.
-Nothing fails in either case, so the rules drift away from the project without anyone noticing.
-Canon turns both problems into a check that fails.
-Each rule states its paths as patterns and what it requires as data.
-`canon check` then reports rules that clash, rules the files break, and patterns that match nothing.
-
-Each rule is edited in place when the project changes its mind, and keeps the options it turned down in its `rejected` list, so the file holds the rules that stand today and why each one won.
+Projects usually write coding rules as prose in markdown files or agent instructions.
+As those files grow, two things break silently.
+A new rule contradicts an older one without anyone noticing, and old rules keep pointing at files that were moved or deleted.
+Canon replaces prose rules with typed rules in `canon.toml` so `canon check` catches clashes, broken rules, and stale paths automatically.
+When a rule changes, edit it in place and record turned-down options in its `rejected` list.
 
 ## Install
 
@@ -131,8 +131,6 @@ FILES
 
 ## What it does
 
-This section lists exit codes, the lines canon prints for agents, the file's format, the three categories, which paths a pattern matches, how rules clash, and every problem `canon check` reports.
-
 ### Exit codes and refusals
 
 - `0`: for `canon check`, no problems; for `canon show`, the output was printed; for `canon help`, the page was printed.
@@ -189,7 +187,7 @@ The app runs as a single binary with no external database to operate.
 ```
 
 - `title` names the rule in a few words, unique in the file.
-- `paths` lists the patterns of the paths the rule is about, at least one; a pattern starting with `!` removes paths, as [Which paths a pattern matches](#which-paths-a-pattern-matches) describes.
+- `paths` lists the path patterns the rule applies to, at least one; a pattern starting with `!` removes paths, as [Which paths a pattern matches](#which-paths-a-pattern-matches) describes.
 - `kind` is `"file"` or `"dir"`, and limits `paths` to files or to folders; without it `paths` matches both.
 - `claims` is a list of Text checks, each `{ op, value }`, as [Text](#text) describes.
 - `rules` is a list of Value checks, each `{ key, op, value }`, on a key in `[keys]`, as [Value](#value) describes.
@@ -203,15 +201,14 @@ A rule with none states nothing canon can check, and `canon check` reports it.
 A TOML syntax error names the line number, and a schema problem names the key and, when known, the rule's quoted title.
 
 `[keys]` names every setting a value rule may use, each with a `scope` of `file` or `project` and, optionally, the `values` it allows.
-`ignore` lists patterns of paths no rule governs.
+`ignore` lists path patterns Canon skips.
 `uses` is reserved for shared rule sets and must be empty.
 `version` is the file format's version, an integer, which is 3 today.
 Canon refuses a file with any other version, or none, and exits 2.
 `ignore` and `uses` are required arrays of strings, and `[keys]` is a required table, all before the first `[[rule]]`, as TOML requires of top-level keys.
 Any other top-level key is a problem.
 
-A rule is changed by editing it in place.
-When an edit turns an option down, the option and why go into the rule's `rejected` list, so the file keeps what each rule replaced without keeping the replaced rules.
+Edit a rule in place when it changes, and record turned-down alternatives in its `rejected` list.
 
 ### Text
 
@@ -257,7 +254,7 @@ A key's `scope` says which value rules are compared:
 - `file`: for each path, the value rules on the key from every rule governing that path.
 - `project`: every value rule on the key, wherever its rule's paths sit.
 
-Every value rule in a rule applies to every path the rule governs.
+Every value rule applies to every path the rule matches.
 A choice that differs by path is written as two separate rules.
 A key reads no file: its value rules are compared with each other, which is a check, even though no file holds the setting.
 
@@ -309,7 +306,7 @@ exists = ["src/nav/${provider:pascal}Nav.tsx"]
 For `src/providers/openai`, the target is `src/nav/OpenaiNav.tsx`, and a folder such as `src/providers/stripe` is not matched, since its name does not end in `ai`.
 
 Canon lists files rather than empty folders, so a folder counts as existing only when at least one file sits under it.
-An `exists` target naming a folder therefore passes once any file lies inside that folder.
+An `exists` target naming a folder passes once any file sits under it.
 Each failure names the rule, the match and the target:
 
 ```
@@ -440,8 +437,7 @@ What keeps it fast:
 
 ## Prior art
 
-Writing rules down is not new; canon's part is checking them against the files and against each other.
-Each tool below shaped part of its design, and each entry says which part.
+Tools and ideas that shaped Canon's design:
 
 ### Structure checkers
 
@@ -458,8 +454,6 @@ Each tool below shaped part of its design, and each entry says which part.
   Canon's `testdata/glob` vectors are cases both agree on, including `src/**` matching `src` itself.
 - Regular-expression intersection decides whether two patterns can both hold.
   Canon builds each pattern as a state machine and searches two machines together for a text one accepts and the other rejects, the same search for text claims and path targets alike.
-- [ast-grep](https://ast-grep.github.io/) and [Semgrep](https://semgrep.dev/) match code by its syntax tree.
-  Canon's claims are plain text and regular expressions instead, which suit any file type, and syntax-aware rules are left to ast-grep and Semgrep.
 - [oxlint](https://oxc.rs/docs/guide/usage/linter.html) overrides apply a rule only to the files a glob matches, the same scoping a rule's `paths` gives.
 
 ### Formats and manifests
@@ -515,15 +509,9 @@ The code is formatted by `gofmt` and checked by `go vet`, which `scripts/check l
 These features were proposed and decided against:
 
 - **Language-specific AST or import checks.** Canon checks paths, plain text, and typed value rules across any file type.
-  Syntax-aware and import or export checks stay in tools that parse that language.
-- **A built-in seal or request workflow.** Canon checks `canon.toml` as written with no state folder or keys.
-  Gating edits to `canon.toml` belongs in code review or the harness running the agent.
-- **Migration from earlier formats.** Canon reads format version 3 only and refuses older formats rather than carrying legacy readers.
+  Syntax-aware and import or export checks belong in tools that parse that language, such as [konsistent](https://github.com/vercel-labs/konsistent), [ast-grep](https://ast-grep.github.io/), or [Semgrep](https://semgrep.dev/).
 
 ## Common issues
-
-**`canon: canon.toml has version 2, and this canon reads version 3`.** The file was written for an earlier canon, and canon reads version 3 only.
-Rewrite it as version 3 by hand, as [The rules file](#the-rules-file) describes.
 
 **`go install github.com/whaaaley/canon@latest` installs a version behind the latest.** The Go module proxy can take a while to learn about a new release.
 Install the version by name, such as `go install github.com/whaaaley/canon@v0.2.0`, or try again later.

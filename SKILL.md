@@ -9,8 +9,8 @@ Canon reads `canon.toml` from the working directory, so another directory reads 
 Read [README.md](README.md) for the file's fields and every problem check reports before writing a rule
 The README states the file's schema, and check reports every field or key outside the schema as a problem
 
-Add each rule the work makes as a new `[[rule]]` table, with a unique `title`, its `paths`, a `body` saying what was decided and why, and at least one check: a claim, a value rule, `forbidden`, `exists` or `absent`
-A rule with no check states nothing canon can test, so check reports it
+Add each rule the work makes as a new `[[rule]]` table, with a unique `title`, its `paths`, a `body` stating the rule and why, and at least one check: a claim, a value rule, `forbidden`, `exists` or `absent`
+Canon reports any rule that has no check
 
 Write each check as the rule itself, holding exactly when the rule is followed
 A check that holds whatever the code does passes every check while the rule is broken
@@ -28,7 +28,7 @@ Run `canon show <path>...` before changing files, reading each rule it lists as 
 show lists every rule whose paths match those files, so a rule missed there is one the change can break unnoticed
 
 Split a choice that differs by path into two rules, using a `!` pattern in `paths` to leave paths out, rather than one rule with mixed checks
-Every check in a rule applies to every path it governs, so a mixed rule clashes with itself
+Every check in a rule applies to every path the rule matches, so a mixed rule clashes with itself
 
 Change a rule by editing it in place, adding each option it now turns down to its `rejected` list as a `[[rule.rejected]]` table with `option` and a multi-line `why`
 The file holds only the rules that stand, so `rejected` is the one record of what a rule replaced
