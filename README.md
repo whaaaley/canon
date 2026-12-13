@@ -122,7 +122,7 @@ COMMANDS
 
     show <path>...
         Print each rule whose paths match any of the given paths, as
-        its quoted title and why.
+        its quoted title, why, and rejected options.
 
     help, --help
         Print this page.
@@ -184,10 +184,13 @@ next: fix each problem printed above, then run canon check again
 `canon show src/run.go` (exit 0):
 
 ```
+"Use SQLite for storage"
+  why: The app ships as one binary with no database to operate.
+  rejected "Postgres": Needs a server to run and back up.
 "Return errors instead of panicking"
   why: Panics crash the CLI without printing the exit code or guidance lines.
-hint: 1 matching rule
-next: follow the rule printed above, then run canon check
+hint: 2 matching rules
+next: follow each rule printed above, then run canon check
 ```
 
 Refusal (exit 2):
@@ -240,7 +243,7 @@ Panics crash the CLI without printing the exit code or guidance lines.
 - `claims` is a list of Text checks, each `{ op, value }`, as [Text](#text) describes.
 - `rules` is a list of Value checks, each `{ key, op, value }`, on a key in `[keys]`, as [Value](#value) describes.
 - `forbidden`, `exists`, `absent`, `if` and `unless` are the Path checks, as [Path](#path) describes.
-- `rejected` optionally lists options the rule turned down, each a `[[rule.rejected]]` table of `option` and `why`, kept when the rule is edited; `why` is a multi-line string, one sentence per line.
+- `rejected` optionally lists options the rule turned down, each a `[[rule.rejected]]` table of `option` and `why`, kept when the rule is edited and printed by `canon show` beneath the rule's `why`; `why` is a multi-line string, one sentence per line.
 
 A rule holds at least one check: a claim, a value rule, `forbidden`, `exists` or `absent`.
 A rule with none states nothing canon can check, and `canon check` reports it.

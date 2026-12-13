@@ -23,7 +23,7 @@ COMMANDS
 
     show <path>...
         Print each rule whose paths match any of the given paths, as
-        its quoted title and why.
+        its quoted title, why, and rejected options.
 
     help, --help
         Print this page.

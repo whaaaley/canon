@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"strconv"
 	"strings"
 	"syscall"
 
@@ -96,6 +97,9 @@ func runShow(dir string, paths []string, stdout io.Writer) int {
 		if path.Governs(rule.Paths, paths) {
 			fmt.Fprintln(stdout, rule.Name)
 			printWhy(stdout, "why", rule.Why)
+			for _, rejected := range rule.Rejected {
+				printWhy(stdout, "rejected "+strconv.Quote(rejected.Option), rejected.Why)
+			}
 			count++
 		}
 	}

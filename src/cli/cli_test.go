@@ -661,12 +661,16 @@ func TestRuleWhyOutput(t *testing.T) {
 		)
 	})
 
-	t.Run("prints why beneath a matching rule in show", func(t *testing.T) {
-		files := rulesWith(rule("Rule one", `["src/**"]`, `claims = [{ op = "contains", value = "package" }]`, `why = "Keep package lines."`))
+	t.Run("prints why and rejected options beneath a matching rule in show", func(t *testing.T) {
+		files := rulesWith(rule("Rule one", `["src/**"]`,
+			`claims = [{ op = "contains", value = "package" }]`,
+			`why = "Keep package lines."`,
+			"[[rule.rejected]]\noption = \"Drop headers\"\nwhy = \"\"\"\nFirst line.\nSecond line.\n\"\"\"",
+		))
 
 		code, out := project(t, files).run(t, "show", "src/a.go")
 
-		want := "\"Rule one\"\n  why: Keep package lines.\nhint: 1 matching rule\nnext: follow the rule printed above, then run canon check\n"
+		want := "\"Rule one\"\n  why: Keep package lines.\n  rejected \"Drop headers\": First line.\n  Second line.\nhint: 1 matching rule\nnext: follow the rule printed above, then run canon check\n"
 		if code != 0 || out != want {
 			t.Fatalf("exit %d, output %q, want %q", code, out, want)
 		}
