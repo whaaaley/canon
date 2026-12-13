@@ -1,3 +1,0 @@
-#!/bin/sh
-parity check --skip-missing
-exit 0

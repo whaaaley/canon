@@ -13,60 +13,7 @@
     "auto_accept": {
       "saga:sign-off": "always",
       "saga:accept": "always",
-      "saga:restore": "always",
-      "parity:unpinned": "always",
-      "parity:config-changed": "always",
-      "parity:answer-changed": "always",
-      "parity:files-hidden": "always"
-    }
-  },
-  "parity": {
-    "parity": {
-      "reference": "../parity",
-      "swaps": [
-        {
-          "from": "parity",
-          "to": "canon"
-        }
-      ],
-      "include": [
-        ".github/**",
-        "scripts/**",
-        "LICENSE",
-        ".gitignore",
-        "AGENTS.md",
-        "CLAUDE.md",
-        "konsistent.json",
-        "package.json"
-      ],
-      "exclude": [
-        "tools.config.json",
-        "parity.answers.json",
-        "pnpm-lock.yaml",
-        "go.sum"
-      ],
-      "secrets": [
-        ".env",
-        ".env.*",
-        ".dev.vars",
-        ".dev.vars.*",
-        "!*.example"
-      ]
-    },
-    "sagas": {
-      "reference": "../parity",
-      "include": [
-        "chapters/**",
-        "sagas/**"
-      ],
-      "exclude": [],
-      "secrets": [
-        ".env",
-        ".env.*",
-        ".dev.vars",
-        ".dev.vars.*",
-        "!*.example"
-      ]
+      "saga:restore": "always"
     }
   }
 }

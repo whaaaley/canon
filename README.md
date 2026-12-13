@@ -472,29 +472,29 @@ Each tool below shaped part of its design, and each entry says which part.
 
 ## Project structure
 
-The files a reader or contributor needs, from the program outward:
-
-- `main.go`: the program's entry point.
-  `main.go` passes its arguments to `cli.Run`.
-- `src/engine/`: the three categories, `text/`, `value/` and `path/`, and `engine.go`, which compares rules within and across them.
-  `src/engine/` imports nothing outside itself.
-- `src/rules/`: reads `canon.toml` and checks its schema.
-- `src/files/`: lists the tree.
-- `src/check/`: runs the rules against the tree.
-- `src/cli/`: the commands.
-- `testdata/glob/` and `testdata/fixtures/`: the glob vectors, and a passing and a breaking tree for each Path check.
-- `scripts/check`: runs the lint and test checks below, and `decisions` checks canon's own rules.
-- `scripts/hooks/post-commit`: a git hook that runs `parity check --skip-missing` after each commit, used once `git config core.hooksPath scripts/hooks` points git at it.
-- `parity.answers.json`: the reasons for each difference [parity](https://github.com/whaaaley/parity) finds between canon and parity, which canon follows as its template.
-- `scripts/bench`, `bench/compare/` and `results.json` and `results.svg`: the benchmark and the chart shown in [Performance](#performance).
-- `chapters/` and `sagas/`: Canon is developed with [saga](https://github.com/whaaaley/saga), a harness that runs work as ordered steps each passed by a check or a review.
-  `chapters/` and `sagas/` hold the steps that build canon.
-- `canon.toml`: canon's own rules, its folder layout included.
-- `SKILL.md`: the rules an agent follows when it uses canon.
-- `AGENTS.md` and `CLAUDE.md`: links to this README, for agents that look for those names.
-- `tools.config.json`, `scripts/review` and `scripts/build`: saga's settings and the scripts that hand steps to the reviewer and builder.
-- `.github/workflows/check.yaml`: runs the lint and test checks on pull requests and releases.
-- `.github/workflows/release.yaml` and `scripts/ci/create-release.sh`: on every push to `main`, run the checks, then publish a GitHub release, which is what `go install github.com/whaaaley/canon@latest` installs.
+```text
+canon/
+  main.go                       entry point, passes arguments to cli.Run
+  canon.toml                    canon's own rules, its folder layout included
+  SKILL.md                      agent skill for writing rules and running canon check
+  AGENTS.md, CLAUDE.md          symlinks to README.md
+  src/
+    engine/                     rule comparison across text/, value/, and path/ (imports nothing outside itself)
+    rules/                      reads canon.toml and checks its schema
+    files/                      lists non-ignored files in the tree
+    check/                      evaluates rules against the tree
+    cli/                        check, show, and help commands
+    testtree/                   temporary-folder helpers for tests
+  testdata/
+    glob/                       glob matching vectors
+    fixtures/                   passing and breaking trees for Path checks
+  bench/compare/                benchmark comparing canon against alint and Archgate
+  results.json, results.svg     benchmark measurements and chart
+  scripts/                      check, bench, review, build, issues, and ci/create-release.sh
+  chapters/, sagas/             saga workflow chapters and sagas
+  tools.config.json             saga reviewer, builder, and window settings
+  .github/workflows/            check.yaml and release.yaml
+```
 
 ## Testing instructions
 

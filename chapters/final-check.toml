@@ -9,13 +9,6 @@ goal = "Make the rules check report no problems and every governed file follow i
 check = { gate = "command_succeed", run = "scripts/check decisions" }
 
 [[step]]
-id = "parity"
-label = "Parity"
-goal = "Make parity check exit 0 with every difference explained in every comparison, no stale answer and no to-align work, running the parity loop for whatever it lists"
-# Why: a difference left unexplained or unaligned is drift between the project and its template.
-check = { gate = "command_succeed", run = "out=$(parity check 2>&1) && ! printf '%s\\n' \"$out\" | grep -qiE '^(unexplained|missing|extra|stale|to align|to-align)|^[a-z-]+ \\('" }
-
-[[step]]
 id = "tests"
 label = "Tests"
 goal = "Make format, lint and the test suite pass with no failure, fixing the code for each one rather than weakening or skipping a test"

@@ -195,15 +195,14 @@ paths = ["README.md"]
 exists = ["sagas", "chapters"]
 claims = [{ op = "contains", value = "https://github.com/whaaaley/saga" }]
 body = """
-canon is developed with the saga harness, its sagas and chapters committed in sagas/ and chapters/, and README.md links saga where it describes those folders.
-saga is named because the repository carries its files, where parity is not, since the files copied from parity are copied by hand and carry nothing of parity's.
+canon is developed with the saga harness, its sagas and chapters committed in sagas/ and chapters/, and README.md links saga where it introduces the agent loop.
 """
 
 [[rule]]
 title = "canon checks its own layout in canon.toml"
 paths = ["README.md", "SKILL.md", "src/**", "scripts/check", ".github/workflows/check.yaml"]
 claims = [
-  { op = "contains", value = "`canon.toml`: canon's own rules, its folder layout included." },
+  { op = "contains", value = "canon's own rules, its folder layout included" },
   { op = "contains", value = "exists = [" },
   { op = "not contains", value = "konsistent.json" },
   { op = "not contains", value = "scripts/check structure" },
