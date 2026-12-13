@@ -42,7 +42,7 @@ Report templates change daily and are checked by snapshot tests instead.
 """
 ```
 
-`canon check` catches the clash from `canon.toml` alone, even before any file exists under `src/reports/`, and exits 1:
+`canon check` catches the clash from `canon.toml` alone, with no files under `src/reports/`, and exits 1:
 
 ```
 Conflict: "High coverage" and "Low coverage" cannot both hold for test.coverage on src/reports/*.go: "High coverage" allows >= 80, "Low coverage" allows <= 50
@@ -364,14 +364,14 @@ Each failure names the rule, the match and the target:
 
 ### Which paths a pattern matches
 
-A pattern matches paths under the folder holding `canon.toml`, at any depth, as paths relative to that folder.
+A pattern matches paths relative to the folder holding `canon.toml`, at any depth.
 `*` matches within one path segment, `**` matches any number of segments, and `?` matches one character other than `/`.
 A trailing `/**` also matches the folder itself, so `src/**` matches `src`, as minimatch and picomatch do.
 A pattern starting with `!` removes the paths it matches from what the rule's other patterns match.
 `{name}` and `{name:matches(re)}` are captures, as [Path](#path) describes.
 Every other character, `[` and `]` included, matches only itself.
 
-A path matching any pattern in the top-level `ignore` list never counts, so a project lists `.git/**` there to leave out its git folder.
+Paths matching `ignore` never count, so a project lists `.git/**` there to skip its git folder.
 Canon never follows a symlink, so a symlink is governed by no rule, whatever its target.
 `canon check` reads each file a claim tests, and reports a file larger than `fileLimit` in `src/cli/cli.go` as `<path>: cannot read: larger than the file limit` instead of reading it.
 When a path holds invalid UTF-8 or a non-printable character, canon prints it written in Go's quoted form, as `"a\nb.go"`, so each problem stays on one line.
@@ -417,13 +417,13 @@ Three or more rules are named as `"Rule A", "Rule B" and "Rule C" cannot all hol
 Each comparison is sound: canon never reports a clash files could satisfy.
 Where an exact comparison is not built yet, canon compares less and may miss a clash; each known miss is listed here:
 
-- an `exists` target ignores any `matches(...)` filter on its captures, which widens the target and can only hide a clash;
+- an `exists` target ignores capture `matches(...)` filters, which widens the target and can only hide a clash;
 - an `exists` target treats a repeated capture as independent segments and `${name:pascal}` as any segment, which widens the target and can only hide a clash; when a `forbidden` or `absent` pattern uses either, canon skips the comparison;
 - a `forbidden` rule or an `absent` list whose rule has a `kind` is not compared with an `exists` target;
 - a `forbidden` rule or an `absent` list whose rule has `!` patterns is not compared, with a warning;
 - a Text pair where either rule's paths hold a `!` pattern is not compared;
 - two required claims on one literal path, where one file must hold both, are not compared;
-- an `exists` target in one rule against an `absent` list in another is not compared, since the two rules' captures bind apart;
+- an `exists` target is not compared against another rule's `absent` list, since their captures bind apart;
 - a pair whose search hits the fixed limits in `src/engine/text/machine.go` (`stateLimit` on states visited or `workLimit` on the steps it takes) is skipped without failing; canon prints `warning: "Codex review" and "No agent flags" were not decided within the search limit` instead.
 
 Two `contains`-style claims, `contains` against `not contains`, need no search: they clash exactly when the forbidden text is part of the required text.
@@ -438,7 +438,7 @@ Only a pair that test leaves open is searched in full.
 - a file that is not valid TOML, an unknown key, a value of the wrong type, or a missing required field;
 - a regular expression that does not compile, in a claim or a capture;
 - a value rule whose key is not in `[keys]`, or whose `op` is not an operator;
-- a value rule whose value has the wrong type for its operator, is outside the key's `values`, or is `inf`, `-inf` or `nan`;
+- a value rule whose value has the wrong type, is outside the key's `values`, or is `inf`, `-inf` or `nan`;
 - a claim whose `op` is not one of the four, or whose value is not text;
 - a target naming a capture its rule's `paths` do not bind;
 - a rule with no check;
@@ -467,8 +467,8 @@ scripts/bench "$(command -v alint)" "$(command -v archgate)" <folder>/.archgate/
 ```
 
 `scripts/bench` builds canon and `bench/compare` from the working tree.
-`bench/compare` copies the repository's tracked files, writes each tool's rules into the copy, warms the file cache with one untimed run, and times `BENCH_RUNS` runs (15 by default).
-Each run is its own process, so memory is the process's whole peak, the runtime each tool needs included.
+`bench/compare` copies tracked files, writes each tool's rules into the copy, warms the file cache with one untimed run, and times `BENCH_RUNS` runs (15 by default).
+Each run is its own process, so memory is the whole peak, including each tool's runtime.
 
 What keeps it fast:
 
@@ -478,7 +478,7 @@ What keeps it fast:
 - **A pattern skipped when it cannot match.** A file lacking the literal every match of a pattern needs is never run through the pattern.
 - **Each pattern compiled on first use.** A claim's regular expression and search machine are built only once a file or a search needs them.
 - **Each path pattern compiled once.** A rule's patterns compile once per run rather than once per file.
-- **Each file read once.** A governed file is read into one string sized from the file, tested against every claim on it, and dropped.
+- **Each file read once.** A governed file is read into one pre-sized string, tested against every claim, and dropped.
 - **A small runtime.** Canon runs once and exits, so `main.go` triggers garbage collection sooner than Go's default.
   It also caps Go at two processors because the check runs on one goroutine and extra processors add only garbage-collection thread memory.
 
