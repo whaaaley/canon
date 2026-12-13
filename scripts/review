@@ -1,9 +1,17 @@
 #!/bin/sh
-# Prints each tool call as it starts, so the saga window shows the review live, then the run's token use for saga to
+# Prints each tool call as it starts, so the saga window shows the review live, then this run's token use for saga to
 # count, then the reply, whose last line saga reads as the verdict.
-agy -p "$(cat)" --output-format stream-json "$@" | jq --unbuffered -r '
-  if .event == "step_update" and .step_update.state == "ACTIVE" and .step_update.step_type == "tool"
-  then "tool: \(.step_update.tool_name) \(.step_update.tool_info.parameters | tostring | .[0:200])"
-  elif .event == "result"
-  then ({tokens: {new: (.result.usage.input_tokens // 0), cached: (.result.usage.cache_read_tokens // 0)}} | tojson), .result.response
-  else empty end'
+# The result event's usage totals the whole conversation, so this run's use is the sum of its own model calls.
+agy -p "$(cat)" --output-format stream-json "$@" | jq -n --unbuffered -r '
+  foreach inputs as $event ({new: 0, cached: 0, lines: []};
+    .lines = []
+    | ($event.step_update // {}) as $step
+    | if $event.event == "step_update" and $step.state == "DONE" and $step.usage
+      then .new += ($step.usage.input_tokens // 0) | .cached += ($step.usage.cache_read_tokens // 0)
+      else . end
+    | if $event.event == "step_update" and $step.state == "ACTIVE" and $step.step_type == "tool"
+      then .lines = ["tool: \($step.tool_name) \($step.tool_info.parameters | tostring | .[0:200])"]
+      elif $event.event == "result"
+      then .lines = [({tokens: {new, cached}} | tojson), $event.result.response]
+      else . end;
+    .lines[])'
