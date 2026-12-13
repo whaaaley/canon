@@ -13,7 +13,7 @@ DESCRIPTION
     pair of rules that clash, each rule the files break, and each rule
     whose paths match nothing, one problem per line. No language model
     is involved: the same rules and files always give the same problems.
-    Every run but a successful show and this page ends
+    Every run except canon help and a successful canon show ends
     with a hint: line and a next: line for an agent.
 
 COMMANDS

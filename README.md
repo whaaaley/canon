@@ -97,7 +97,7 @@ DESCRIPTION
     pair of rules that clash, each rule the files break, and each rule
     whose paths match nothing, one problem per line. No language model
     is involved: the same rules and files always give the same problems.
-    Every run but a successful show and this page ends
+    Every run except canon help and a successful canon show ends
     with a hint: line and a next: line for an agent.
 
 COMMANDS
@@ -300,7 +300,8 @@ exists = ["src/nav/${provider:pascal}Nav.tsx"]
 
 For `src/providers/openai`, the target is `src/nav/OpenaiNav.tsx`, and a folder such as `src/providers/stripe` is not matched, since its name does not end in `ai`.
 
-A folder exists once a file under it does, since canon lists files, so an empty folder never exists for canon and an `exists` target naming a folder holds once any file sits under it.
+canon lists files rather than empty folders, so a folder counts as existing only when at least one file sits under it.
+An `exists` target naming a folder therefore passes once any file lies inside that folder.
 Each failure names the rule, the match and the target:
 
 ```
@@ -321,7 +322,7 @@ Every other character, `[` and `]` included, matches only itself.
 A path matching any pattern in the top-level `ignore` list never counts, so a project lists `.git/**` there to leave out its git folder.
 canon never follows a symlink, so a symlink is governed by no rule, whatever its target.
 `canon check` reads each file a claim tests, and reports a file larger than `fileLimit` in `src/cli/cli.go` as `<path>: cannot read: larger than the file limit` instead of reading it.
-Every path canon prints that holds invalid UTF-8 or any character that is not printable is written in Go's quoted form, as `"a\nb.go"`, so each problem stays on one line.
+When a path holds invalid UTF-8 or a non-printable character, canon prints it written in Go's quoted form, as `"a\nb.go"`, so each problem stays on one line.
 canon needs no version control.
 
 A rule whose `paths` match no path of its `kind` is stale, and reported as `"No old files": src/old/** matches no file`, or `matches no folder` for `kind = "dir"`.
@@ -344,7 +345,8 @@ A gate that is off on the tree makes every rule under it pass, so gated rules ar
 - **Two required claims** never clash on a pattern matching more than one path, since two files can each hold one.
 - **Value against Value.** Value rules on one key clash when no single value is allowed by all of them, compared all together, since three rules can rule out every value even when no two of them do.
   A `project` key is compared from the rules alone.
-  A `file` key is compared from the rules alone when one rule's paths lie inside every other's, all cover the same `kind`, and none holds a `!` pattern; otherwise it is compared per path on the tree.
+  A `file` key is compared from the rules alone when one rule's paths lie inside the paths of every other rule on that key, all of those rules share the same `kind`, and none uses a `!` pattern.
+  Otherwise canon checks the key on each matching path in the tree.
 - **Path against Path.** An `exists` target clashes with a `forbidden` rule, or with an `absent` list of the same rule, when every path the target can name is one the other bans, and the banning rule has no `kind`.
   An `exists` target can be met by a file or by a folder holding one, so a ban limited to one kind is not compared.
 
@@ -358,19 +360,19 @@ Conflict: "Test every component" and "No test files" cannot both hold: "Test eve
 ```
 
 Paths that share the same clashing group of rules are merged onto one line.
-Three or more rules are named as `"Rule A", "Rule B" and "Rule C" cannot both hold`, and a rule clashing with itself as `"Rule A" cannot hold`.
+Three or more rules are named as `"Rule A", "Rule B" and "Rule C" cannot all hold`, and a rule clashing with itself as `"Rule A" cannot hold`.
 
 Each comparison is sound: canon never reports a clash files could satisfy.
 Where an exact comparison is not built yet, canon compares less and may miss a clash; each known miss is listed here:
 
-- a capture's `matches(...)` limit is dropped from an `exists` target, which widens the target, so it can only hide a clash;
-- on an `exists` target, a repeated capture is read as two independent segments and `${name:pascal}` as any segment, for the same reason; on a `forbidden` or `absent` side such a pair is not compared;
+- an `exists` target ignores any `matches(...)` filter on its captures, which widens the target and can only hide a clash;
+- an `exists` target treats a repeated capture as independent segments and `${name:pascal}` as any segment, which widens the target and can only hide a clash; when a `forbidden` or `absent` pattern uses either, canon skips the comparison;
 - a `forbidden` rule or an `absent` list whose rule has a `kind` is not compared with an `exists` target;
 - a `forbidden` rule or an `absent` list whose rule has `!` patterns is not compared, with a warning;
 - a Text pair where either rule's paths hold a `!` pattern is not compared;
 - two required claims on one literal path, where one file must hold both, are not compared;
 - an `exists` target in one rule against an `absent` list in another is not compared, since the two rules' captures bind apart;
-- a pair whose search passes either of two fixed limits in `src/engine/text/machine.go`, `stateLimit` on the states it visits and `workLimit` on the steps it takes, is printed as `warning: "Codex review" and "No agent flags" were not decided within the search limit` and not counted as a problem.
+- a pair whose search hits the fixed limits in `src/engine/text/machine.go` (`stateLimit` on states visited or `workLimit` on the steps it takes) is skipped without failing; canon prints `warning: "Codex review" and "No agent flags" were not decided within the search limit` instead.
 
 Two `contains`-style claims, `contains` against `not contains`, need no search: they clash exactly when the forbidden text is part of the required text.
 Any other Text pair first searches for the shortest text the required claim accepts, and is settled by that text when the forbidden claim does not hold it.
@@ -414,7 +416,8 @@ To run it, install alint, Archgate and konsistent, run `archgate init` in any fo
 scripts/bench "$(command -v alint)" "$(command -v archgate)" <folder>/.archgate/rules.d.ts "$(command -v konsistent)" . ../parity
 ```
 
-`scripts/bench` builds canon and `bench/compare` from the working tree, and `bench/compare` copies each project's tracked files, writes each tool's rules into the copy, and runs every tool `BENCH_RUNS` times, 15 by default, after one untimed run that warms the file cache.
+`scripts/bench` builds canon and `bench/compare` from the working tree.
+`bench/compare` copies each project's tracked files, writes each tool's rules into the copy, warms the file cache with one untimed run, and times `BENCH_RUNS` runs (15 by default).
 Each run is its own process, so memory is the process's whole peak, the runtime each tool needs included.
 
 What keeps it fast:
@@ -426,7 +429,8 @@ What keeps it fast:
 - **Each pattern compiled on first use.** A claim's regular expression and search machine are built only once a file or a search needs them.
 - **Each path pattern compiled once.** A rule's patterns compile once per run rather than once per file.
 - **Each file read once.** A governed file is read into one string sized from the file, tested against every claim on it, and dropped.
-- **A small runtime.** canon runs once and exits, so `main.go` collects garbage sooner than Go's default and runs on two processors, since its check runs on one goroutine and each further processor adds only a garbage collection thread's memory.
+- **A small runtime.** canon runs once and exits, so `main.go` triggers garbage collection sooner than Go's default.
+  It also caps Go at two processors because the check runs on one goroutine and extra processors add only garbage-collection thread memory.
 
 ## Prior art
 
@@ -435,7 +439,8 @@ Each tool below shaped part of its design, and each entry says which part.
 
 ### Structure checkers
 
-- [konsistent](https://github.com/vercel-labs/konsistent) states a repository's layout as conventions over path patterns with captures, such as "every component has a test beside it". canon's Path checks cover the konsistent features in use across our projects, `paths`, `!`, captures with `matches`, `haveType`, `haveFiles`, `mustNot`, `if` and `ifNot`, and add what konsistent lacks: text and value checks, and clashes between rules found from the rules alone.
+- [konsistent](https://github.com/vercel-labs/konsistent) states a repository's layout as conventions over path patterns with captures, such as "every component has a test beside it".
+  canon's Path checks cover konsistent's layout features (`paths`, `!`, captures with `matches`, `haveType`, `haveFiles`, `mustNot`, `if`, and `ifNot`) while adding text checks, value checks, and static clash detection.
 - [eslint-plugin-boundaries](https://github.com/javierbrea/eslint-plugin-boundaries) names element types by path patterns with captures. canon's `{name}` captures and `${name}` targets follow the same idea for paths rather than imports.
 - [dependency-cruiser](https://github.com/sverweij/dependency-cruiser) writes each rule as a pair of path patterns with a kind such as forbidden. A rule's `paths` and its checks follow the same shape: where the rule applies, then what must or must not hold.
 

@@ -113,7 +113,10 @@ func CannotHold(names []string) string {
 	if len(names) == 1 {
 		return names[0] + " cannot hold"
 	}
-	return strings.Join(names[:len(names)-1], ", ") + " and " + names[len(names)-1] + " cannot both hold"
+	if len(names) == 2 {
+		return names[0] + " and " + names[1] + " cannot both hold"
+	}
+	return strings.Join(names[:len(names)-1], ", ") + " and " + names[len(names)-1] + " cannot all hold"
 }
 
 func formatValue(val any) string {

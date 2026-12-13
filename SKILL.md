@@ -21,8 +21,8 @@ check tests every check against the tree, so a check edited to pass reads as a r
 Fix a clash by editing one of the rules it names, reading the example the line gives as a text, path or value one rule needs and the other bans
 check reports a clash only when no files can satisfy both rules, so no file edit can pass both
 
-Rewrite the patterns of two rules a `warning: ... were not decided within the search limit` line names, which check prints only when the required claim's shortest text is held by the forbidden one or that text's own search passed the limit, into simpler ones matching exactly the same texts, rerunning `canon check`
-check passes while it prints the warning, so a clash between those two claims goes unchecked, and a pattern changed in meaning to clear the warning reads as the same rule when it is not
+When `canon check` prints `warning: ... were not decided within the search limit`, rewrite those two patterns into simpler regexes that match the same texts and rerun `canon check`
+The warning appears only when the shortest-text check could not clear the pair and the full search hit its limit, so leaving it unfixed leaves a potential clash unchecked; changing what a pattern matches clears the warning only by changing the rule
 
 Run `canon show <path>...` before changing files, reading each rule it lists as one the change must follow
 show lists every rule whose paths match those files, so a rule missed there is one the change can break unnoticed
@@ -43,7 +43,7 @@ Follow the `next:` line canon prints after every run except a successful `canon 
 The `hint:` line says what the result means, and the `next:` line names the one step to take
 
 Run `canon check` until it exits 0, fixing each problem it prints
-Exit 1 lists the problems, and while any malformed field or unknown key remains, check skips the clash, tree and stale checks until the malformed fields and unknown keys are fixed; exit 2 is a refusal whose `next:` line names the step to take
+Exit 1 lists the problems, skipping clash, tree, and stale checks until all schema errors are fixed; exit 2 is a refusal whose `next:` line names the fix
 
 Show the user every rule you add, change or remove in canon.toml before running canon check on it
 canon checks the rules as written, so a rule loosened until the files pass passes unless a person reads the change

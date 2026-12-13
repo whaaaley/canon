@@ -478,6 +478,26 @@ func TestCheckFailureGuidance(t *testing.T) {
 		expect(t, code, out, 1)
 		expectLine(t, out, "next: ", "fix each problem")
 	})
+
+	t.Run("uses singular problem in the hint when one problem is found", func(t *testing.T) {
+		code, out := run(t, rulesWith(rule("Rule one", `["src/**"]`, `claims = [{ op = "contains", value = "missing" }]`)), "check")
+
+		expect(t, code, out, 1)
+		expectLine(t, out, "hint: 1 problem")
+		if strings.Contains(out, "hint: 1 problems") {
+			t.Fatalf("output used plural for one problem:\n%s", out)
+		}
+	})
+
+	t.Run("uses plural problems in the hint when two problems are found", func(t *testing.T) {
+		code, out := run(t, rulesWith(
+			rule("Rule one", `["src/**"]`, `claims = [{ op = "contains", value = "missing1" }]`),
+			rule("Rule two", `["src/**"]`, `claims = [{ op = "contains", value = "missing2" }]`),
+		), "check")
+
+		expect(t, code, out, 1)
+		expectLine(t, out, "hint: 2 problems")
+	})
 }
 
 func TestShow(t *testing.T) {

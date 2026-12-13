@@ -298,7 +298,7 @@ func TestRules(t *testing.T) {
 
 		problems, _ := Run(file, []string{"a.go"}, none)
 
-		if want := []string{`Conflict: r1, r2 and r3 cannot both hold for db.engine on a.go: r1 allows != "sqlite", r2 allows != "postgres", r3 allows != "mysql"`}; !slices.Equal(problems, want) {
+		if want := []string{`Conflict: r1, r2 and r3 cannot all hold for db.engine on a.go: r1 allows != "sqlite", r2 allows != "postgres", r3 allows != "mysql"`}; !slices.Equal(problems, want) {
 			t.Fatalf("problems = %v, want %v", problems, want)
 		}
 	})

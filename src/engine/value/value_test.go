@@ -197,7 +197,7 @@ func TestCannotHold(t *testing.T) {
 	}{
 		{"names one rule as one that cannot hold", []string{"r1"}, "r1 cannot hold"},
 		{"joins two rules with and", []string{"r1", "r2"}, "r1 and r2 cannot both hold"},
-		{"joins three rules with commas and a final and", []string{"r1", "r2", "r3"}, "r1, r2 and r3 cannot both hold"},
+		{"joins three rules with commas and a final and", []string{"r1", "r2", "r3"}, "r1, r2 and r3 cannot all hold"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

@@ -51,7 +51,11 @@ func Run(args []string, dir string, stdout io.Writer) int {
 		fmt.Fprintln(stdout, problem)
 	}
 	if len(problems) > 0 {
-		fmt.Fprintf(stdout, "hint: %d problems\n", len(problems))
+		word := "problems"
+		if len(problems) == 1 {
+			word = "problem"
+		}
+		fmt.Fprintf(stdout, "hint: %d %s\n", len(problems), word)
 		fmt.Fprintln(stdout, "next: fix each problem printed above, then run canon check again")
 		return 1
 	}
