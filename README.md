@@ -6,14 +6,16 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="License: MIT"></a>
 </p>
 
-canon is a command-line tool, built for coding agents, that checks a project's rules against its files and against each other.
+Canon is a typed rule checker for coding agents.
+Canon checks a project's rules against each other through a type system, not just against files directly.
 
 <img src="results.svg" width="100%" alt="Time and peak memory of canon, alint, Archgate and konsistent on shared checks">
 
 A project's rules are the choices it holds itself to, such as "use SQLite", "return errors instead of panicking" or "every component has a test beside it".
-canon reads them from one file, `canon.toml`, where each rule is data that `canon check` tests.
+Canon reads them from one file, `canon.toml`, where each rule is data that `canon check` tests.
 
-Each rule names the paths it is about as patterns, such as `src/**` for everything under `src/`, and states what it requires in one of three categories:
+Each rule names the paths it governs as patterns, such as `src/**` for everything under `src/`, and states typed checks in three domains: Text, Value, and Path.
+Because each check is typed data rather than free prose, Canon's type system can prove whether two rules contradict each other from the rules alone, before checking any file:
 
 - Text: what the files say, such as `{ op = "not contains", value = "panic(" }`;
 - Value: a named setting checked for consistency across rules (without reading files), such as `{ key = "test.coverage", op = ">=", value = 80 }`;
@@ -42,9 +44,9 @@ If `src/run.go` holds `panic(`, `canon check` prints the problem and exits 1:
 
 No language model is involved.
 `canon check` compares data by fixed rules, so the same rules and files always give the same problems.
-canon does not read a rule's prose.
+Canon does not read a rule's prose.
 
-canon is meant to be run by an AI agent in a loop, such as from [saga](https://github.com/whaaaley/saga): run `canon check`, fix each problem it reports, and run `canon check` again until it passes.
+Canon is meant to be run by an AI agent in a loop, such as from [saga](https://github.com/whaaaley/saga): run `canon check`, fix each problem it reports, and run `canon check` again until it passes.
 An agent could also make the check pass by loosening the rules, and canon checks the rules as written, so a change to `canon.toml` needs a person to read it, in review or in the harness running the agent.
 
 ## Background
@@ -55,7 +57,7 @@ First, a new rule can contradict an older one that still stands.
 That happens when whoever writes the new rule, a person or an agent searching the list, misses the older one.
 Second, an old rule can keep naming files that were moved or deleted, so it governs nothing while still reading as a rule.
 Nothing fails in either case, so the rules drift away from the project without anyone noticing.
-canon turns both problems into a check that fails.
+Canon turns both problems into a check that fails.
 Each rule states its paths as patterns and what it requires as data.
 `canon check` then reports rules that clash, rules the files break, and patterns that match nothing.
 
@@ -63,8 +65,8 @@ Each rule is edited in place when the project changes its mind, and keeps the op
 
 ## Install
 
-canon is a single Go program that builds and runs on Linux only.
-canon opens each governed file through `openat` with symlinks refused, a system call Go's `syscall` package does not provide on macOS or Windows, so `go install` fails there.
+Canon is a single Go program that builds and runs on Linux only.
+Canon opens each governed file through `openat` with symlinks refused, a system call Go's `syscall` package does not provide on macOS or Windows, so `go install` fails there.
 
 1. Install canon with the Go version `go.mod` names, or later:
 
@@ -73,7 +75,8 @@ canon opens each governed file through `openat` with symlinks refused, a system 
    ```
 
 2. `go install` puts `canon` in Go's bin folder, usually `~/go/bin`, which needs to be on your `PATH`.
-   To check, run `canon check` in a folder with no `canon.toml`. canon prints `canon: canon.toml not found`, which means canon is installed.
+   To check, run `canon check` in a folder with no `canon.toml`.
+   Canon prints `canon: canon.toml not found`, which means canon is installed.
 
 ## A first run
 
@@ -95,7 +98,7 @@ SYNOPSIS
     canon help
 
 DESCRIPTION
-    canon reads canon.toml in the current folder and reports each
+    Canon reads canon.toml in the current folder and reports each
     pair of rules that clash, each rule the files break, and each rule
     whose paths match nothing, one problem per line. No language model
     is involved: the same rules and files always give the same problems.
@@ -203,7 +206,7 @@ A TOML syntax error names the line number, and a schema problem names the key an
 `ignore` lists patterns of paths no rule governs.
 `uses` is reserved for shared rule sets and must be empty.
 `version` is the file format's version, an integer, which is 3 today.
-canon refuses a file with any other version, or none, and exits 2.
+Canon refuses a file with any other version, or none, and exits 2.
 `ignore` and `uses` are required arrays of strings, and `[keys]` is a required table, all before the first `[[rule]]`, as TOML requires of top-level keys.
 Any other top-level key is a problem.
 
@@ -305,7 +308,7 @@ exists = ["src/nav/${provider:pascal}Nav.tsx"]
 
 For `src/providers/openai`, the target is `src/nav/OpenaiNav.tsx`, and a folder such as `src/providers/stripe` is not matched, since its name does not end in `ai`.
 
-canon lists files rather than empty folders, so a folder counts as existing only when at least one file sits under it.
+Canon lists files rather than empty folders, so a folder counts as existing only when at least one file sits under it.
 An `exists` target naming a folder therefore passes once any file lies inside that folder.
 Each failure names the rule, the match and the target:
 
@@ -325,10 +328,10 @@ A pattern starting with `!` removes the paths it matches from what the rule's ot
 Every other character, `[` and `]` included, matches only itself.
 
 A path matching any pattern in the top-level `ignore` list never counts, so a project lists `.git/**` there to leave out its git folder.
-canon never follows a symlink, so a symlink is governed by no rule, whatever its target.
-`canon check` reads each file a claim tests, and reports a file larger than `fileLimit` in `src/cli/cli.go` (8 MiB) as `<path>: cannot read: larger than the file limit` instead of reading it.
+Canon never follows a symlink, so a symlink is governed by no rule, whatever its target.
+`canon check` reads each file a claim tests, and reports a file larger than `fileLimit` in `src/cli/cli.go` as `<path>: cannot read: larger than the file limit` instead of reading it.
 When a path holds invalid UTF-8 or a non-printable character, canon prints it written in Go's quoted form, as `"a\nb.go"`, so each problem stays on one line.
-canon needs no version control.
+Canon needs no version control.
 
 A rule whose `paths` match no path of its `kind` is stale, and reported as `"No old files": src/old/** matches no file`, or `matches no folder` for `kind = "dir"`.
 A `forbidden` rule and a rule with an `absent` list are never stale, since their point is that nothing matches.
@@ -377,7 +380,7 @@ Where an exact comparison is not built yet, canon compares less and may miss a c
 - a Text pair where either rule's paths hold a `!` pattern is not compared;
 - two required claims on one literal path, where one file must hold both, are not compared;
 - an `exists` target in one rule against an `absent` list in another is not compared, since the two rules' captures bind apart;
-- a pair whose search hits the fixed limits in `src/engine/text/machine.go` (`stateLimit` of 200,000 states or `workLimit` on the steps it takes, 20,000,000) is skipped without failing; canon prints `warning: "Codex review" and "No agent flags" were not decided within the search limit` instead.
+- a pair whose search hits the fixed limits in `src/engine/text/machine.go` (`stateLimit` on states visited or `workLimit` on the steps it takes) is skipped without failing; canon prints `warning: "Codex review" and "No agent flags" were not decided within the search limit` instead.
 
 Two `contains`-style claims, `contains` against `not contains`, need no search: they clash exactly when the forbidden text is part of the required text.
 Any other Text pair first searches for the shortest text the required claim accepts, and is settled by that text when the forbidden claim does not hold it.
@@ -408,14 +411,14 @@ While any schema problem remains (invalid TOML, unknown keys, bad types, invalid
 The chart at the top times canon against [alint](https://github.com/asamarts/alint), [Archgate](https://cli.archgate.dev) and [konsistent](https://github.com/vercel-labs/konsistent), three other tools that check a repository's files and layout against its rules, and records each run's peak memory.
 The benchmark runs two suites, each holding only checks every tool in that suite can state:
 
-- **Text and path checks (9 checks):** canon, alint and Archgate run the same five forbidden-text checks, two required-text checks and two file-existence checks; konsistent is omitted because it does not check plain file text.
-- **Path checks (5 checks):** canon, alint, Archgate and konsistent run the same four file-existence checks and one forbidden-path check.
+- **Text and path checks (9 checks):** Canon, alint and Archgate run the same five forbidden-text checks, two required-text checks and two file-existence checks; konsistent is omitted because it does not check plain file text.
+- **Path checks (5 checks):** Canon, alint, Archgate and konsistent run the same four file-existence checks and one forbidden-path check.
 
 Each tool gets those checks in its own format: `canon.toml` for canon, `.alint.yml` for alint, a JSON conventions file for konsistent, and for Archgate one ADR whose rules file states each check as the plain test a user would write.
 Both suites run on a copy of this repository, reporting median wall time and peak memory per check.
 `results.json` holds every median with the fastest and slowest run.
 
-canon's Value checks and its clashes between rules have no counterpart in alint, Archgate or konsistent, so the chart does not time them.
+Canon's Value checks and its clashes between rules have no counterpart in alint, Archgate or konsistent, so the chart does not time them.
 
 To run it, install alint, Archgate and konsistent, run `archgate init` in any folder to get the `rules.d.ts` its rules files reference, then from this repository's root:
 
@@ -436,7 +439,7 @@ What keeps it fast:
 - **Each pattern compiled on first use.** A claim's regular expression and search machine are built only once a file or a search needs them.
 - **Each path pattern compiled once.** A rule's patterns compile once per run rather than once per file.
 - **Each file read once.** A governed file is read into one string sized from the file, tested against every claim on it, and dropped.
-- **A small runtime.** canon runs once and exits, so `main.go` triggers garbage collection sooner than Go's default.
+- **A small runtime.** Canon runs once and exits, so `main.go` triggers garbage collection sooner than Go's default.
   It also caps Go at two processors because the check runs on one goroutine and extra processors add only garbage-collection thread memory.
 
 ## Prior art
@@ -447,29 +450,38 @@ Each tool below shaped part of its design, and each entry says which part.
 ### Structure checkers
 
 - [konsistent](https://github.com/vercel-labs/konsistent) states a repository's layout as conventions over path patterns with captures, such as "every component has a test beside it".
-  canon's Path checks cover konsistent's layout features (`paths`, `!`, captures with `matches`, `haveType`, `haveFiles`, `mustNot`, `if`, and `ifNot`) while adding text checks, value checks, and static clash detection.
-- [eslint-plugin-boundaries](https://github.com/javierbrea/eslint-plugin-boundaries) names element types by path patterns with captures. canon's `{name}` captures and `${name}` targets follow the same idea for paths rather than imports.
-- [dependency-cruiser](https://github.com/sverweij/dependency-cruiser) writes each rule as a pair of path patterns with a kind such as forbidden. A rule's `paths` and its checks follow the same shape: where the rule applies, then what must or must not hold.
+  Canon's Path checks cover konsistent's layout features (`paths`, `!`, captures with `matches`, `haveType`, `haveFiles`, `mustNot`, `if`, and `ifNot`) while adding text checks, value checks, and static clash detection.
+- [eslint-plugin-boundaries](https://github.com/javierbrea/eslint-plugin-boundaries) names element types by path patterns with captures.
+  Canon's `{name}` captures and `${name}` targets follow the same idea for paths rather than imports.
+- [dependency-cruiser](https://github.com/sverweij/dependency-cruiser) writes each rule as a pair of path patterns with a kind such as forbidden.
+  A rule's `paths` and its checks follow the same shape: where the rule applies, then what must or must not hold.
 
 ### Pattern matching
 
-- [minimatch](https://github.com/isaacs/minimatch) and [picomatch](https://github.com/micromatch/picomatch) set what a glob means. canon's `testdata/glob` vectors are cases both agree on, including `src/**` matching `src` itself.
-- Regular-expression intersection decides whether two patterns can both hold. canon builds each pattern as a state machine and searches two machines together for a text one accepts and the other rejects, the same search for text claims and path targets alike.
-- [ast-grep](https://ast-grep.github.io/) and [Semgrep](https://semgrep.dev/) match code by its syntax tree. canon's claims are plain text and regular expressions instead, which suit any file type, and syntax-aware rules are left to ast-grep and Semgrep.
+- [minimatch](https://github.com/isaacs/minimatch) and [picomatch](https://github.com/micromatch/picomatch) set what a glob means.
+  Canon's `testdata/glob` vectors are cases both agree on, including `src/**` matching `src` itself.
+- Regular-expression intersection decides whether two patterns can both hold.
+  Canon builds each pattern as a state machine and searches two machines together for a text one accepts and the other rejects, the same search for text claims and path targets alike.
+- [ast-grep](https://ast-grep.github.io/) and [Semgrep](https://semgrep.dev/) match code by its syntax tree.
+  Canon's claims are plain text and regular expressions instead, which suit any file type, and syntax-aware rules are left to ast-grep and Semgrep.
 - [oxlint](https://oxc.rs/docs/guide/usage/linter.html) overrides apply a rule only to the files a glob matches, the same scoping a rule's `paths` gives.
 
 ### Formats and manifests
 
 - [TOML](https://toml.io/) holds the rules, for its multi-line strings, its numbers, and parsers that refuse a malformed file.
-- [pre-commit](https://pre-commit.com/) hooks are declared by `id`, `name` and `entry` in a manifest another project references. canon is meant to be run the same way, as a command any harness calls, with no knowledge of the harness.
-- `gofmt -l` lists files that differ from the one accepted form and exits without changing them. `canon check` reports problems the same way and never rewrites the rules.
+- [pre-commit](https://pre-commit.com/) hooks are declared by `id`, `name` and `entry` in a manifest another project references.
+  Canon is meant to be run the same way, as a command any harness calls, with no knowledge of the harness.
+- `gofmt -l` lists files that differ from the one accepted form and exits without changing them.
+  `canon check` reports problems the same way and never rewrites the rules.
 
 ## Project structure
 
 The files a reader or contributor needs, from the program outward:
 
-- `main.go`: the program's entry point. `main.go` passes its arguments to `cli.Run`.
-- `src/engine/`: the three categories, `text/`, `value/` and `path/`, and `engine.go`, which compares rules within and across them. `src/engine/` imports nothing outside itself.
+- `main.go`: the program's entry point.
+  `main.go` passes its arguments to `cli.Run`.
+- `src/engine/`: the three categories, `text/`, `value/` and `path/`, and `engine.go`, which compares rules within and across them.
+  `src/engine/` imports nothing outside itself.
 - `src/rules/`: reads `canon.toml` and checks its schema.
 - `src/files/`: lists the tree.
 - `src/check/`: runs the rules against the tree.
@@ -479,7 +491,8 @@ The files a reader or contributor needs, from the program outward:
 - `scripts/hooks/post-commit`: a git hook that runs `parity check --skip-missing` after each commit, used once `git config core.hooksPath scripts/hooks` points git at it.
 - `parity.answers.json`: the reasons for each difference [parity](https://github.com/whaaaley/parity) finds between canon and parity, which canon follows as its template.
 - `scripts/bench`, `bench/compare/` and `results.json` and `results.svg`: the benchmark and the chart shown in [Performance](#performance).
-- `chapters/` and `sagas/`: canon is developed with [saga](https://github.com/whaaaley/saga), a harness that runs work as ordered steps each passed by a check or a review. `chapters/` and `sagas/` hold the steps that build canon.
+- `chapters/` and `sagas/`: Canon is developed with [saga](https://github.com/whaaaley/saga), a harness that runs work as ordered steps each passed by a check or a review.
+  `chapters/` and `sagas/` hold the steps that build canon.
 - `canon.toml`: canon's own rules, its folder layout included.
 - `SKILL.md`: the rules an agent follows when it uses canon.
 - `AGENTS.md` and `CLAUDE.md`: links to this README, for agents that look for those names.
@@ -492,13 +505,24 @@ The files a reader or contributor needs, from the program outward:
 Run each check from the repository's root:
 
 - `scripts/check lint` checks formatting with `gofmt` and runs `go vet`.
-- `scripts/check test` runs `go test ./...`. Tests that need files build them in their own temporary folders, and the Path checks also run every case in `testdata/fixtures` and every vector in `testdata/glob`.
+- `scripts/check test` runs `go test ./...`.
+  Tests that need files build them in their own temporary folders, and the Path checks also run every case in `testdata/fixtures` and every vector in `testdata/glob`.
 - `scripts/check decisions` runs `canon check` on canon's own rules.
 
 ## Code style
 
-canon is written in Go with one dependency, `github.com/BurntSushi/toml`, which reads the rules file.
+Canon is written in Go with one dependency, `github.com/BurntSushi/toml`, which reads the rules file.
 The code is formatted by `gofmt` and checked by `go vet`, which `scripts/check lint` runs.
+
+## Unsupported
+
+These features were proposed and decided against:
+
+- **Language-specific AST or import checks.** Canon checks paths, plain text, and typed value rules across any file type.
+  Syntax-aware and import or export checks stay in tools that parse that language.
+- **A built-in seal or request workflow.** Canon checks `canon.toml` as written with no state folder or keys.
+  Gating edits to `canon.toml` belongs in code review or the harness running the agent.
+- **Migration from earlier formats.** Canon reads format version 3 only and refuses older formats rather than carrying legacy readers.
 
 ## Common issues
 
@@ -510,4 +534,4 @@ Install the version by name, such as `go install github.com/whaaaley/canon@v0.2.
 
 ## License
 
-canon is released under the [MIT license](LICENSE), copyright 2026 Dustin Dowell.
+Canon is released under the [MIT license](LICENSE), copyright 2026 Dustin Dowell.

@@ -153,7 +153,7 @@ One file is the whole of what canon reads, so nothing about a project's rules hi
 title = "canon needs no version control"
 paths = ["README.md", "src/**", "!src/**/*_test.go"]
 claims = [
-  { op = "contains", value = "canon needs no version control" },
+  { op = "contains", value = "Canon needs no version control" },
   { op = "contains", value = "ignore = [" },
   { op = "not contains", value = "git ls-files" },
   { op = "not contains", value = "not a git repository" },
@@ -338,7 +338,7 @@ paths = ["README.md", "src/rules/rules.go"]
 claims = [
   { op = "contains", value = "version = 3" },
   { op = "contains", value = "const Version = 3" },
-  { op = "contains", value = "canon refuses a file with any other version" },
+  { op = "contains", value = "Canon refuses a file with any other version" },
   { op = "not matches", value = "(?i)version 1" },
 ]
 body = """
@@ -454,7 +454,7 @@ It needed override rules instead of splitting into separate rules.
 title = "check reads only regular files, within a size limit"
 paths = ["README.md", "src/cli/cli.go"]
 claims = [
-  { op = "contains", value = "canon never follows a symlink" },
+  { op = "contains", value = "Canon never follows a symlink" },
   { op = "contains", value = "larger than `fileLimit` in `src/cli/cli.go`" },
   { op = "contains", value = "written in Go's quoted form, as `\"a\\nb.go\"`, so each problem stays on one line" },
   { op = "contains", value = "const fileLimit = 8 << 20" },

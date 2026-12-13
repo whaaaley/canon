@@ -9,7 +9,7 @@ SYNOPSIS
     canon help
 
 DESCRIPTION
-    canon reads canon.toml in the current folder and reports each
+    Canon reads canon.toml in the current folder and reports each
     pair of rules that clash, each rule the files break, and each rule
     whose paths match nothing, one problem per line. No language model
     is involved: the same rules and files always give the same problems.

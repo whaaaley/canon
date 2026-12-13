@@ -1,10 +1,10 @@
 ---
 name: canon
-description: "Keeps a project's rules in canon.toml checkable through the canon CLI: writes each rule with the paths it is about and its Text, Value or Path checks, and runs canon check until no rules clash, the files follow them, and none is stale. Use when adding, changing or rewriting a rule, running or reading canon check, or setting up canon.toml."
+description: "Keeps a project's rules in canon.toml checkable through the canon CLI: writes each rule with the paths it governs and typed checks in Text, Value or Path domains, and runs canon check until no rules clash, the files follow them, and none is stale. Use when adding, changing or rewriting a rule, running or reading canon check, or setting up canon.toml."
 ---
 
 Run every canon command from the folder holding `canon.toml`, as `canon check`
-canon reads `canon.toml` from the working directory, so another directory reads another rules file or none
+Canon reads `canon.toml` from the working directory, so another directory reads another rules file or none
 
 Read [README.md](README.md) for the file's fields and every problem check reports before writing a rule
 The README states the file's schema, and check reports every field or key outside the schema as a problem
@@ -15,8 +15,8 @@ A rule with no check states nothing canon can test, so check reports it
 Write each check as the rule itself, holding exactly when the rule is followed
 A check that holds whatever the code does passes every check while the rule is broken
 
-Fix a claim `canon check` reports as broken by changing the files to follow it, or by editing its rule with the user's acceptance, never by loosening the check
-check tests every check against the tree, so a check edited to pass reads as a rule followed when it is not
+Fix a check `canon check` reports as broken by changing the files to follow it, or by editing its rule with the user's acceptance, never by loosening the check
+`canon check` tests every Text and Path check against the tree, so a check edited to pass reads as a rule followed when it is not
 
 Fix a clash by editing one of the rules it names, reading the example the line gives as a text, path or value one rule needs and the other bans
 check reports a clash only when no files can satisfy both rules, so no file edit can pass both
@@ -30,20 +30,20 @@ show lists every rule whose paths match those files, so a rule missed there is o
 Split a choice that differs by path into two rules, using a `!` pattern in `paths` to leave paths out, rather than one rule with mixed checks
 Every check in a rule applies to every path it governs, so a mixed rule clashes with itself
 
-Change a rule by editing it in place, adding each option it now turns down to its `rejected` list with why
+Change a rule by editing it in place, adding each option it now turns down to its `rejected` list as a `[[rule.rejected]]` table with `option` and a multi-line `why`
 The file holds only the rules that stand, so `rejected` is the one record of what a rule replaced
 
 Leave `[keys]` and `ignore` for the user to widen, showing the user each key, scope or pattern a rule needs added
 An agent widening any of them weakens what check requires without the user's sign-off
 
 Write a new file as `version = 3`, with `ignore`, `uses = []` and a `[keys]` table before the first `[[rule]]`, as the README's example shows
-canon refuses any other version and reads no other format
+Canon refuses any other version and reads no other format
 
 Follow the `next:` line canon prints after every run except a successful `canon show` and `canon help`, reading its `hint:` first
 The `hint:` line says what the result means, and the `next:` line names the one step to take
 
 Run `canon check` until it exits 0, fixing each problem it prints
-Exit 1 lists the problems, skipping clash, tree, and stale checks until all schema errors are fixed; exit 2 is a refusal whose `next:` line names the fix
+Exit 1 lists the problems, skipping clash, tree, and stale checks until all schema errors are fixed; exit 2 is a refusal whose `next:` line names the fix (including `canon show` on a file with schema errors)
 
-Show the user every rule you add, change or remove in canon.toml before running canon check on it
-canon checks the rules as written, so a rule loosened until the files pass passes unless a person reads the change
+Show the user every rule you add, change or remove in `canon.toml` before running `canon check` on it
+Canon checks the rules as written, so a rule loosened until the files pass passes unless a person reads the change
