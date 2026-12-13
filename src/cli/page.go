@@ -10,8 +10,7 @@ SYNOPSIS
 
 DESCRIPTION
     Canon reads canon.toml in the current folder and reports problems
-    with the rules and the files. Every run ends with a hint: line and
-    a next: line for an agent.
+    with the rules and the files.
 
 COMMANDS
     check
