@@ -102,11 +102,12 @@ Panics crash the CLI without printing the exit code or guidance lines.
 - `why` is required prose explaining the rule, printed indented beneath every problem its rule causes, every clash (labeled by each rule's title), and every `canon show` match; write it as a multi-line string, one sentence per line.
 - `kind` is `"file"` or `"dir"`, and limits `paths` to files or to folders; without it `paths` matches both.
 - `claims` is a list of Text checks, each `{ op, value }`, as [Text](#text) describes.
+- `sync` compares text captured in different files, as [Cross-file Text](#cross-file-text) describes.
 - `rules` is a list of Value checks, each `{ key, op, value }`, on a key in `[keys]`, as [Value](#value) describes.
 - `forbidden`, `exists`, `absent`, `if` and `unless` are the Path checks, as [Path](#path) describes.
 - `rejected` optionally lists options the rule turned down, each a `[[rule.rejected]]` table of `option` and `why`, kept when the rule is edited and printed by `canon show` beneath the rule's `why`; `why` is a multi-line string, one sentence per line.
 
-A rule holds at least one check: a claim, a value rule, `forbidden`, `exists` or `absent`.
+A rule holds at least one check: a claim, a `sync` comparison, a value rule, `forbidden`, `exists` or `absent`.
 A rule with none states nothing canon can check, and `canon check` reports it.
 `canon check` reports a problem for any other key, a value of the wrong type, or a missing `title`, `paths`, or `why`.
 A TOML syntax error names the line number, and a schema problem names the key and, when known, the rule's quoted title.
@@ -128,9 +129,9 @@ A claim is a TOML table of `op` and `value`, stating what the governed files hol
 | op | value | holds when |
 | --- | --- | --- |
 | `contains` | text | some governed file contains it |
-| <code>not&nbsp;contains</code> | text | no governed file contains it |
+| `not contains` | text | no governed file contains it |
 | `matches` | regular&nbsp;expression | some governed file matches it, where `^` and `$` match at every line boundary |
-| <code>not&nbsp;matches</code> | regular&nbsp;expression | no governed file matches it |
+| `not matches` | regular&nbsp;expression | no governed file matches it |
 
 A rule's claims are tested against the regular files its `paths` match.
 Folders are ignored, regular expressions use Go's RE2 syntax, a `contains` or `matches` claim passes once any governed file holds it, and a `not contains` or `not matches` claim fails naming every governed file that holds it:
@@ -142,6 +143,27 @@ Folders are ignored, regular expressions use Go's RE2 syntax, a `contains` or `m
 
 A required claim whose pattern no text can match, such as `matches "^a^"`, is reported on its own as `"No empty match": matches "^a^" can hold on no file`.
 
+#### Cross-file Text
+
+A `sync` entry compares captures from one source file with captures from each regular file governed by the rule. Use `relation = "subset"` to require every source value in each target. Use `relation = "equal"` to also reject extra target values.
+
+```toml
+[[rule]]
+title = "The reference documents the current rule format"
+paths = ["REFERENCE.md"]
+sync = [{ path = "src/rules/rules.go", source = '^const Version = ([0-9]+)$', target = '^version = ([0-9]+)$', relation = "equal" }]
+why = """
+The example uses the format version Canon accepts.
+"""
+```
+
+- `path` names a literal regular file under the project root. The source must be visible after applying ignore patterns and skipping symlinks.
+- `source` and `target` are regexes with exactly one capture group. Optional `source_within` and `target_within` regexes also take one capture group. Each captured region is a separate input to the item pattern, with its own start and end anchors.
+- Captures compare byte for byte. Duplicate values count once. A source with no items or a supplied region pattern with no matches fails. A target with no items is an empty set. An unmatched capture fails. Each side allows up to 1,024 regions and 1,024 item matches per file before deduplication.
+- A rule with `sync` needs a regular-file match for each positive path pattern after exclusions. Gates can skip the comparison for a matched file. A rule with `sync` cannot use `kind = "dir"` or `forbidden = true`.
+
+Canon v0.3.0 adds `sync` to format version 3. Canon compares the captured contents during `check`. The `sync` check does not take part in rule clash analysis. Older binaries report it as an unknown field.
+
 ### Value
 
 A value rule reads no file: it declares a constraint on a named setting in `[keys]`, and canon checks only that the rules governing the same project or path can all agree on a value.
@@ -151,9 +173,12 @@ Each value rule is a TOML table of `key`, `op` and `value` that allows a set of 
 | --- | --- | --- |
 | `=` | text,&nbsp;number&nbsp;or&nbsp;bool | exactly that value |
 | `!=` | text,&nbsp;number&nbsp;or&nbsp;bool | every value but that one |
-| `<`,&nbsp;`<=`,&nbsp;`>`,&nbsp;`>=` | number | numbers below, at or below, above, or at or above it |
+| `<` | number | numbers below that value |
+| `<=` | number | numbers at or below that value |
+| `>` | number | numbers above that value |
+| `>=` | number | numbers at or above that value |
 | `in` | non&#8209;empty&nbsp;list&nbsp;of&nbsp;one&nbsp;type | one of the listed values |
-| <code>not&nbsp;in</code> | non&#8209;empty&nbsp;list&nbsp;of&nbsp;one&nbsp;type | none of the listed values |
+| `not in` | non&#8209;empty&nbsp;list&nbsp;of&nbsp;one&nbsp;type | none of the listed values |
 
 When the key lists `values`, each rule is first narrowed to those values.
 For example, on a `db.engine` key that allows only `sqlite` and `postgres`, the rules `!= "sqlite"` and `!= "postgres"` clash.
@@ -320,6 +345,7 @@ Only a pair that test leaves open is searched in full.
 - two rules that clash, as [Clashes](#clashes) describes;
 - a `matches` claim whose pattern no text can match;
 - a claim the governed files break;
+- a `sync` comparison that cannot extract its inputs or whose captured values differ under its relation;
 - a Path check the tree breaks.
 
 While any schema problem remains (invalid TOML, unknown keys, bad types, invalid regexes, or unbound captures), `canon check` stops after reporting those and skips clash, stale, and file checks.

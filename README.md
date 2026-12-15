@@ -137,7 +137,7 @@ FILES
 Canon needs no version control. It checks the tree under the folder containing `canon.toml`, skips ignored paths and symlinks, and reports invalid rules, conflicts, stale patterns, and file violations.
 
 - [Rules file](REFERENCE.md#the-rules-file) covers required fields, project keys, and rejected alternatives.
-- [Text](REFERENCE.md#text) checks file contents. Required claims need a match in at least one governed file.
+- [Text](REFERENCE.md#text) checks file contents. Required claims need a match in at least one governed file. [Cross-file checks](REFERENCE.md#cross-file-text) compare captured values.
 - [Value](REFERENCE.md#value) checks whether declared constraints agree at project or file scope.
 - [Path](REFERENCE.md#path) checks file and folder presence, gates, and targets derived from captures.
 - [Path matching](REFERENCE.md#which-paths-a-pattern-matches) covers globs, exclusions, and stale rules.

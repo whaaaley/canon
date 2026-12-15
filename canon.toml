@@ -28,15 +28,13 @@ Shared rule sets pulled in through uses would collide on numeric ids, so rules a
 """
 
 [[rule]]
-title = "The rules file is format version 3"
-paths = ["README.md", "REFERENCE.md", "src/rules/rules.go"]
-claims = [
-  { op = "contains", value = "version = 3" },
-  { op = "contains", value = "const Version = 3" },
-  { op = "contains", value = "Canon refuses a file with any other version" },
-]
+title = "Examples and project rules use the format version Canon accepts"
+paths = ["README.md", "REFERENCE.md", "canon.toml"]
+sync = [{ path = "src/rules/rules.go", source = '^const Version = ([0-9]+)$', target = '(?:^|`)version = ([0-9]+)(?:$|`)', relation = "equal" }]
+claims = [{ op = "contains", value = "Canon refuses a file with any other version" }]
 why = """
-canon.toml opens with version = 3, and canon refuses a file with a missing or different version.
+The README, reference examples, and this project's rules use the version accepted by rules.Load.
+Canon refuses a file with a missing or different version.
 """
 
 [[rule]]
@@ -64,16 +62,22 @@ One file is the whole of what canon reads, so nothing about a project's rules hi
 
 [[rule]]
 title = "The reference documents the rule fields and operators"
-paths = ["REFERENCE.md", "src/rules/rules.go"]
+paths = ["REFERENCE.md"]
 claims = [
   { op = "contains", value = "`rules` is a list of Value checks, each `{ key, op, value }`" },
-  { op = "contains", value = "| <code>not&nbsp;in</code> | non&#8209;empty&nbsp;list&nbsp;of&nbsp;one&nbsp;type | none of the listed values |" },
+  { op = "matches", value = '^\|[^|\n]*`not in`[^|\n]*\|[^|\n]*\|[^\n]*none of the listed values' },
   { op = "contains", value = "a pattern starting with `!` removes paths" },
   { op = "contains", value = "`claims` is a list of Text checks, each `{ op, value }`" },
-  { op = "contains", value = "| <code>not&nbsp;matches</code> | regular&nbsp;expression | no governed file matches it |" },
+  { op = "matches", value = '^\|[^|\n]*`not matches`[^|\n]*\|[^|\n]*\|[^\n]*no governed file matches it' },
+]
+sync = [
+  { path = "src/rules/rules.go", source_within = '(?s)var fields = map\[string\]bool\{(.*?)\n\}', source = '"([a-z][a-z0-9_]*)": true', target_within = '(?s)(\n- `title`.*?)\n\n', target = '(?:^- |, | and )`([a-z][a-z0-9_]*)`', relation = "equal" },
+  { path = "src/rules/rules.go", source_within = 'var claimOps = map\[string\]bool\{([^}]*)\}', source = '"([^"\n]+)"[ \t]*:[ \t]*true', target_within = '(?ms)^### Text\n(.*?)^### Value\n', target = '^\|[ \t]*`([^`\n]+)`[ \t]*\|', relation = "equal" },
+  { path = "src/rules/rules.go", source_within = '(?s)var ruleOps = map\[string\]string\{(.*?)\n\}', source = '"([^"\n]+)"[ \t]*:[ \t]*"', target_within = '(?ms)^### Value\n(.*?)^### Path\n', target = '^\|[ \t]*`([^`\n]+)`[ \t]*\|', relation = "equal" },
 ]
 why = """
-A rule states settings as rules, each a TOML table of key, op and value with the operators =, !=, <, <=, >, >=, in and not in, and file contents as claims, each a table of op and value with contains, not contains, matches and not matches, so TOML parses both and canon needs no parser.
+A rule states settings as rules, each a TOML table of key, op and value, and file contents as claims, each a table of op and value.
+The reference documents every accepted rule field and operator, and lists no retired ones.
 """
 
 [[rule.rejected]]
@@ -89,16 +93,17 @@ It needed override rules instead of splitting into separate rules.
 """
 
 [[rule]]
-title = "canon.toml uses inline keys, claims and rules syntax"
+title = "canon.toml uses inline keys and check arrays"
 paths = ["canon.toml"]
 claims = [
   { op = "not matches", value = "^\\[keys\\." },
-  { op = "not matches", value = "^\\[\\[rule\\.(claims|rules)\\]\\]" },
+  { op = "not matches", value = "^\\[\\[rule\\.(claims|rules|sync)\\]\\]" },
   { op = "matches", value = "^claims = \\[" },
   { op = "matches", value = "^rules = \\[" },
+  { op = "matches", value = "^sync = \\[" },
 ]
 why = """
-canon.toml uses inline entries under [keys] and inline claims and rules arrays on [[rule]], keeping array-of-tables headers for [[rule]] and [[rule.rejected]] as README.md shows.
+canon.toml uses inline entries under [keys] and inline claims, rules and sync arrays on [[rule]], keeping array-of-tables headers for [[rule]] and [[rule.rejected]] as REFERENCE.md shows.
 Inline arrays keep every rule's checks together above its why instead of scattering subtable headers across the file.
 """
 

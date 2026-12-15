@@ -82,6 +82,9 @@ func Run(file rules.File, paths []string, read func(string) ([]byte, error)) ([]
 				}
 			}
 		}
+		if len(r.Sync) > 0 {
+			problems = append(problems, syncStale(name, positive, negative, tree.fileAll, hit)...)
+		}
 		problems = append(problems, ruleProblems(r, engineKeys)...)
 	}
 
@@ -120,7 +123,7 @@ func Run(file rules.File, paths []string, read func(string) ([]byte, error)) ([]
 	problems = append(problems, conflicts...)
 	problems = append(problems, engine.TreeValueClashes(engineRules, engineKeys, tree.all)...)
 	problems = append(problems, pathProblems...)
-	problems = append(problems, fileProblems(file.Rules, compiled, governedText, read)...)
+	problems = append(problems, fileProblems(file.Rules, compiled, governedText, tree.files, read)...)
 	return problems, warnings
 }
 
@@ -198,8 +201,8 @@ func (t fileTree) gatePasses(r rules.Rule, captures map[string]string) bool {
 	return t.targetsMatch(r.If, captures, true) && t.targetsMatch(r.Unless, captures, false)
 }
 
-// Each file is read once, in the order the claims first reach it, its text tested against every claim governing it and then dropped, so no run holds every file's text at once.
-func fileProblems(active []rules.Rule, compiled [][]*text.Claim, governed [][]string, read func(string) ([]byte, error)) []string {
+// Each file is read once for all its claims and comparisons, then its buffer can be reused.
+func fileProblems(active []rules.Rule, compiled [][]*text.Claim, governed [][]string, files map[string]bool, read func(string) ([]byte, error)) []string {
 	var order []string
 	readers := map[string][]*text.Claim{}
 	for i := range active {
@@ -212,6 +215,12 @@ func fileProblems(active []rules.Rule, compiled [][]*text.Claim, governed [][]st
 			}
 		}
 	}
+	comparisons, syncReads := planSync(active, governed, files, func(p string) {
+		if _, known := readers[p]; !known {
+			order = append(order, p)
+			readers[p] = nil
+		}
+	})
 	type result struct {
 		claim *text.Claim
 		path  string
@@ -227,6 +236,11 @@ func fileProblems(active []rules.Rule, compiled [][]*text.Claim, governed [][]st
 		for _, claim := range readers[p] {
 			if claim.HoldsBytes(content) {
 				held[result{claim, p}] = true
+			}
+		}
+		if len(syncReads) > 0 {
+			for _, input := range syncReads[p] {
+				*input.result = extractSync(content, input.pattern, input.side)
 			}
 		}
 	}
@@ -257,7 +271,7 @@ func fileProblems(active []rules.Rule, compiled [][]*text.Claim, governed [][]st
 			}
 		}
 	}
-	return problems
+	return append(problems, syncProblems(comparisons, failures)...)
 }
 
 func ruleProblems(r rules.Rule, keys map[string]value.Key) []string {

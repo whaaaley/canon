@@ -56,6 +56,7 @@ type Rule struct {
 	Unless    []string
 	Values    []ValueRule
 	Claims    []Claim
+	Sync      []Sync
 	Rejected  []Rejected
 }
 
@@ -72,7 +73,7 @@ var topLevel = map[string]bool{"version": true, "keys": true, "ignore": true, "u
 var fields = map[string]bool{
 	"title": true, "paths": true, "kind": true,
 	"forbidden": true, "exists": true, "absent": true, "if": true, "unless": true,
-	"rules": true, "claims": true, "why": true, "rejected": true,
+	"rules": true, "claims": true, "sync": true, "why": true, "rejected": true,
 }
 
 var ruleOps = map[string]string{
@@ -235,8 +236,17 @@ func readRule(index int, table map[string]any, problems *[]string) Rule {
 	validatePathsAndTargets(rule, report)
 	rule.Values = readValues(tables(table, "rules", report), report)
 	rule.Claims = readClaims(tables(table, "claims", report), report)
+	if _, present := table["sync"]; present {
+		rule.Sync = readSync(tables(table, "sync", report), report)
+		if rule.Kind == "dir" {
+			report("sync requires regular files")
+		}
+		if rule.Forbidden {
+			report("sync cannot be used with forbidden")
+		}
+	}
 	rule.Rejected = readRejected(tables(table, "rejected", report), report)
-	if !rule.Forbidden && len(rule.Exists) == 0 && len(rule.Absent) == 0 && len(rule.Values) == 0 && len(rule.Claims) == 0 {
+	if !rule.Forbidden && len(rule.Exists) == 0 && len(rule.Absent) == 0 && len(rule.Values) == 0 && len(rule.Claims) == 0 && len(rule.Sync) == 0 {
 		report("states no check")
 	}
 	return rule
