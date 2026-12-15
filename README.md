@@ -176,7 +176,7 @@ Each tool gets those checks in its own format: `canon.toml` for canon, `.alint.y
 `results.json` holds every median with the fastest and slowest run.
 
 [konsistent](https://github.com/vercel-labs/konsistent) is omitted from the chart because it checks repository layout rather than plain file text and does not target low latency; see [Prior art](#prior-art) for how canon's Path checks relate to konsistent.
-Canon's Value checks, `sync` comparisons and clashes between rules have no counterpart in alint or Archgate, so the chart does not time them.
+The chart covers the nine shared checks above. It omits Canon's Value checks, `sync` comparisons, and rule clash analysis.
 
 To run it, install alint and Archgate, run `archgate init` in any folder to get the `rules.d.ts` its rules files reference, then from this repository's root:
 
