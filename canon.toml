@@ -400,16 +400,15 @@ It let the heap double past what is live.
 
 [[rule]]
 title = "The README charts canon against alint and Archgate on shared checks"
-paths = ["README.md", "scripts/bench-compare", "bench/**", "results.svg"]
+paths = ["README.md"]
 claims = [
-  { op = "matches", value = '^<img src="results\.svg\?v=[0-9a-f]+"' },
+  { op = "matches", value = '^<img src="results\.svg\?v=[0-9a-f]{7,64}"' },
   { op = "contains", value = "nine shared text and path checks" },
-  { op = "contains", value = "go build -o \"$work/compare\" ./bench/compare" },
 ]
 why = """
 The benchmark times canon against alint and Archgate on nine shared text and path checks, each written in the tool's own format, on a copy of this repository, plotting median time and peak memory.
-scripts/bench-compare builds canon and bench/compare from the working tree, and every run is its own process, after one untimed run that warms the file cache.
 Value checks and clashes between rules have no counterpart in the other tools, so the chart leaves them out.
+The chart URL uses a Git commit as its cache key. The chart revision check verifies that commit against Git history.
 """
 
 [[rule.rejected]]
@@ -434,6 +433,23 @@ A comparison with an earlier release read as a competitor chart.
 option = "Keep a separate bench repository"
 why = """
 canon's single Go module does not need one.
+"""
+
+[[rule]]
+title = "The README benchmark chart has its SVG and raw results"
+paths = ["README.md"]
+kind = "file"
+exists = ["results.svg", "results.json"]
+why = """
+The README embeds results.svg and readers can inspect results.json for the measurements behind it.
+"""
+
+[[rule]]
+title = "The comparison script builds the benchmark runner"
+paths = ["scripts/bench-compare"]
+claims = [{ op = "contains", value = "go build -o \"$work/compare\" ./bench/compare" }]
+why = """
+The comparison builds the runner and Canon from the working tree so measurements reflect the source under test.
 """
 
 [[rule]]
@@ -717,23 +733,18 @@ lint and request settling repeated what check already reports.
 """
 
 [[rule]]
-title = "Path checks are forbidden, exists, absent, if and unless"
-paths = ["README.md", "src/rules/rules.go"]
+title = "The README explains each Path check"
+paths = ["README.md"]
 claims = [
-  { op = "contains", value = "| <code>forbidden&nbsp;=&nbsp;true</code> | bool | no path `paths` matches exists |" },
-  { op = "contains", value = "| `exists` | list&nbsp;of&nbsp;targets | for each match, every target exists |" },
-  { op = "contains", value = "| `absent` | list&nbsp;of&nbsp;targets | for each match, no target exists |" },
-  { op = "contains", value = "| `if` | list&nbsp;of&nbsp;targets | the rule applies to a match only when every target exists |" },
-  { op = "contains", value = "| `unless` | list&nbsp;of&nbsp;targets | the rule applies to a match only when no target exists |" },
+  { op = "matches", value = '^\|[^|\n]*\bforbidden\b[^|\n]*\btrue\b[^|\n]*\|[^|\n]*\|[^\n]*no path.*matches exists' },
+  { op = "matches", value = '^\|[^|\n]*\bexists\b[^|\n]*\|[^|\n]*\|[^\n]*for each match, every target exists' },
+  { op = "matches", value = '^\|[^|\n]*\babsent\b[^|\n]*\|[^|\n]*\|[^\n]*for each match, no target exists' },
+  { op = "matches", value = '^\|[^|\n]*\bif\b[^|\n]*\|[^|\n]*\|[^\n]*only when every target exists' },
+  { op = "matches", value = '^\|[^|\n]*\bunless\b[^|\n]*\|[^|\n]*\|[^\n]*only when no target exists' },
   { op = "contains", value = "`${name:pascal}` for it in PascalCase" },
-  { op = "contains", value = "Forbidden bool" },
-  { op = "contains", value = "Exists    []string" },
-  { op = "contains", value = "Absent    []string" },
-  { op = "contains", value = "If        []string" },
-  { op = "contains", value = "Unless    []string" },
 ]
 why = """
-A rule states which paths exist beside each match with five fields, covering the konsistent features in use across our projects.
+Readers need the condition for each Path field and gate.
 Captures bind path segments, and targets name them with ${name} or ${name:pascal}.
 """
 

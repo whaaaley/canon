@@ -494,6 +494,8 @@ scripts/bench-compare "$(command -v alint)" "$(command -v archgate)" <folder>/.a
 `bench/compare` copies tracked files, writes each tool's rules into the copy, warms the file cache with one untimed run, and times `BENCH_RUNS` runs (15 by default).
 Each run is its own process, so memory is the whole peak, including each tool's runtime.
 
+When the chart changes, commit `results.json` and `results.svg` first. Then run `git log -1 --abbrev=7 --format=%h -- results.svg`, use the returned commit hash as the README image's `v` parameter, and commit the README change separately. Run `scripts/check chart` to verify the URL before pushing both commits.
+
 What keeps it fast:
 
 - **Each step worked out once.** The pattern search numbers every set of pattern states it reaches and keeps each step between them, since a search reaches the same set again and again.
@@ -568,6 +570,7 @@ Run each check from the repository's root:
 - `scripts/check test` runs `go test ./...`.
   Tests that need files build them in their own temporary folders, and the Path checks also run every case in `testdata/fixtures` and every vector in `testdata/glob`.
 - `scripts/check decisions` runs `canon check` on canon's own rules.
+- `scripts/check chart` checks the README image URL against the latest commit that changed `results.svg`. It needs full Git history.
 
 ## Code style
 

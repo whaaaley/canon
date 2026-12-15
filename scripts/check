@@ -17,8 +17,37 @@ case "${1:-}" in
   decisions)
     go run . check
     ;;
+  chart)
+    chart_src=$(sed -nE 's@^<img src="(results\.svg[^"]*)".*@\1@p' README.md)
+    if [[ ! "$chart_src" =~ ^results\.svg\?v=([0-9a-f]{7,64})$ ]]; then
+      echo "README.md must have one results.svg image with a Git commit in its v parameter." >&2
+      exit 1
+    fi
+    chart_version=${BASH_REMATCH[1]}
+
+    if [[ "$(git rev-parse --is-shallow-repository)" != false ]]; then
+      echo "Check out the repository with full Git history to verify the chart revision." >&2
+      exit 1
+    fi
+    if ! git diff --quiet HEAD -- results.svg; then
+      echo "Commit results.svg before updating the README chart URL." >&2
+      exit 1
+    fi
+    latest_chart_commit=$(git log -1 --format=%H HEAD -- results.svg)
+    if [[ -z "$latest_chart_commit" ]]; then
+      echo "Cannot find the latest results.svg commit. Check out the repository with full Git history." >&2
+      exit 1
+    fi
+
+    readme_commit=$(git rev-parse --verify --quiet "${chart_version}^{commit}") || readme_commit=
+    if [[ "$readme_commit" != "$latest_chart_commit" ]]; then
+      expected_version=$(git rev-parse --short=7 "$latest_chart_commit")
+      echo "README.md chart version is $chart_version. Use results.svg?v=$expected_version." >&2
+      exit 1
+    fi
+    ;;
   *)
-    echo "usage: scripts/check lint|test|decisions" >&2
+    echo "usage: scripts/check lint|test|decisions|chart" >&2
     exit 2
     ;;
 esac
