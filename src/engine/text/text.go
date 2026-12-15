@@ -158,7 +158,13 @@ func (c *Claim) Required() bool {
 }
 
 func (c *Claim) Holds(text string) bool {
-	return c.HoldsBytes([]byte(text))
+	if c.literal {
+		return strings.Contains(text, c.Value)
+	}
+	if c.fold && !containsFold([]byte(text), c.need, c.skips) || !c.fold && !strings.Contains(text, c.need) {
+		return false
+	}
+	return c.matcher().MatchString(text)
 }
 
 // HoldsBytes tests file content without copying it.
