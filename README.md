@@ -204,8 +204,10 @@ What keeps it fast:
 
 ## Prior art
 
-- [konsistent](https://github.com/vercel-labs/konsistent) shaped Canon's Path checks, including captures, file and folder constraints, and gates based on path presence.
-- [minimatch](https://github.com/isaacs/minimatch) and [picomatch](https://github.com/micromatch/picomatch) informed the [glob test vectors](fixtures/glob/vectors.tsv), including `src/**` matching `src` itself.
+- [konsistent](https://github.com/vercel-labs/konsistent) states a repository's layout as conventions over path patterns with captures, such as "every component has a test beside it".
+  Canon's Path checks cover its layout features, including captures, file and folder constraints, and gates based on path presence, while adding text checks, value checks, and static clash detection.
+- [minimatch](https://github.com/isaacs/minimatch) and [picomatch](https://github.com/micromatch/picomatch) set what a glob means.
+  Canon's [glob test vectors](fixtures/glob/vectors.tsv) are cases both agree on, including `src/**` matching `src` itself.
 
 ## Project structure
 
