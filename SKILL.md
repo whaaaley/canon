@@ -5,7 +5,7 @@ description: Write, revise, or troubleshoot rules in canon.toml. Use for checkab
 
 # Canon rules
 
-Run commands from the directory containing `canon.toml`. Before editing governed files, run `canon show <path>...` and read each matching rule's `why` and rejected alternatives. For syntax, see **The rules file**, **Text**, **Value**, **Path**, and **Clashes** in the [Canon README](README.md).
+Run commands from the directory containing `canon.toml`. Before editing governed files, run `canon show <path>...` and read each matching rule's `why` and rejected alternatives. For syntax, see **The rules file**, **Text**, **Value**, **Path**, and **Clashes** in the [Canon reference](REFERENCE.md).
 
 ## Choose a check
 
