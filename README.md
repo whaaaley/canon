@@ -256,9 +256,9 @@ A claim is a TOML table of `op` and `value`, stating what the governed files hol
 | op | value | holds when |
 | --- | --- | --- |
 | `contains` | text | some governed file contains it |
-| `not contains` | text | no governed file contains it |
-| `matches` | regular expression | some governed file matches it, where `^` and `$` match at every line boundary |
-| `not matches` | regular expression | no governed file matches it |
+| <code>not&nbsp;contains</code> | text | no governed file contains it |
+| `matches` | regular&nbsp;expression | some governed file matches it, where `^` and `$` match at every line boundary |
+| <code>not&nbsp;matches</code> | regular&nbsp;expression | no governed file matches it |
 
 A rule's claims are tested against the regular files its `paths` match.
 Folders are ignored, regular expressions use Go's RE2 syntax, a `contains` or `matches` claim passes once any governed file holds it, and a `not contains` or `not matches` claim fails naming every governed file that holds it:
@@ -277,11 +277,11 @@ Each value rule is a TOML table of `key`, `op` and `value` that allows a set of 
 
 | op | value | allows |
 | --- | --- | --- |
-| `=` | text, number or bool | exactly that value |
-| `!=` | text, number or bool | every value but that one |
-| `<`, `<=`, `>`, `>=` | number | numbers below, at or below, above, or at or above it |
-| `in` | non-empty list of one type | one of the listed values |
-| `not in` | non-empty list of one type | none of the listed values |
+| `=` | text,&nbsp;number&nbsp;or&nbsp;bool | exactly that value |
+| `!=` | text,&nbsp;number&nbsp;or&nbsp;bool | every value but that one |
+| `<`,&nbsp;`<=`,&nbsp;`>`,&nbsp;`>=` | number | numbers below, at or below, above, or at or above it |
+| `in` | non&#8209;empty&nbsp;list&nbsp;of&nbsp;one&nbsp;type | one of the listed values |
+| <code>not&nbsp;in</code> | non&#8209;empty&nbsp;list&nbsp;of&nbsp;one&nbsp;type | none of the listed values |
 
 When the key lists `values`, each rule is first narrowed to those values.
 For example, on a `db.engine` key that allows only `sqlite` and `postgres`, the rules `!= "sqlite"` and `!= "postgres"` clash.
@@ -305,11 +305,11 @@ When a rule lists multiple positive `paths` patterns, every positive pattern mus
 
 | field | value | holds when |
 | --- | --- | --- |
-| `forbidden = true` | bool | no path `paths` matches exists |
-| `exists` | list of targets | for each match, every target exists |
-| `absent` | list of targets | for each match, no target exists |
-| `if` | list of targets | the rule applies to a match only when every target exists |
-| `unless` | list of targets | the rule applies to a match only when no target exists |
+| <code>forbidden&nbsp;=&nbsp;true</code> | bool | no path `paths` matches exists |
+| `exists` | list&nbsp;of&nbsp;targets | for each match, every target exists |
+| `absent` | list&nbsp;of&nbsp;targets | for each match, no target exists |
+| `if` | list&nbsp;of&nbsp;targets | the rule applies to a match only when every target exists |
+| `unless` | list&nbsp;of&nbsp;targets | the rule applies to a match only when no target exists |
 
 For example, this rule needs a test beside every component except an area's index:
 
