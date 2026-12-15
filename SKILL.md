@@ -1,55 +1,41 @@
 ---
 name: canon
-description: "Keeps a project's rules in canon.toml checkable through the canon CLI: writes each rule with the paths it applies to, its why, and checks in Text, Value, or Path domains, and runs canon check until no rules clash, the files follow them, and none is stale. Use when adding, changing, or rewriting a rule, running canon show before editing, running or reading canon check, or setting up canon.toml."
+description: Write, revise, or troubleshoot rules in canon.toml. Use for checkable file, text, or declared-value constraints, or to diagnose Canon schema errors, stale patterns, conflicts, and failed checks.
 ---
 
-Run every `canon` command from the folder holding `canon.toml`, as `canon check`
-Canon reads `canon.toml` from the working directory, so another directory reads another rules file or none
+# Canon rules
 
-Run `canon show <path>...` before changing files, reading each rule's quoted title, `why`, and `rejected` options as constraints the change must follow
-`canon show` prints every rule whose paths match those files and exits 2 if `canon.toml` has schema problems, so running it first prevents breaking an existing rule or reviving a rejected option
+Run commands from the directory containing `canon.toml`. Before editing governed files, run `canon show <path>...` and read each matching rule's `why` and rejected alternatives. For syntax, see **The rules file**, **Text**, **Value**, **Path**, and **Clashes** in the [Canon README](README.md).
 
-Read [README.md](README.md) for the full schema, operators, and problem formats before writing a rule
-`canon check` reports any unknown key, wrong type, or missing field as a schema problem
+## Choose a check
 
-Add each rule the work makes as a new `[[rule]]` table, with a unique `title`, its `paths`, a non-empty `why` explaining the rule, and at least one check: a claim, a value rule, `forbidden`, `exists`, or `absent`
-`canon check` reports any rule missing `title`, `paths`, a non-empty `why`, or a check, and prints `why` indented beneath every problem its rule causes
+- **Text** uses `claims`. Positive `contains` and `matches` need a match in at least one governed file. Negative claims fail if any governed file matches. Regex claims use Go's RE2 syntax, with `^` and `$` matching at line boundaries. A broad positive claim cannot enforce a condition in every file.
+- **Path** uses `forbidden`, `exists`, or `absent`. Use captures in targets such as `src/${name}.test.go` to require a companion per match. `if` and `unless` gate checks but do not define checks themselves.
+- **Value** uses `rules` and keys declared in `[keys]` to compare declared constraints at project or file scope. Use Text claims to check config file contents.
 
-Pick `claims` for regular file contents, `rules` for declared settings checked only against other rules on `[keys]`, and `forbidden`, `exists`, or `absent` (with optional `kind`, `if`, and `unless`) for file and non-empty folder presence
-Value `rules` read no files, `claims` ignore folders, and Path checks count a folder only when at least one file sits under it
+A trailing `/**` also matches its base folder. Use `kind = "file"` or `kind = "dir"` to narrow scope. Negative path patterns remove matches from the rule's scope. When requirements differ by path, split them into separate rules with their own scopes. Canon skips ignored paths and symlinks.
 
-Write each check as the rule itself, holding exactly when the rule is followed
-A check that holds whatever the code does passes every run while the rule is broken
+## Write and verify
 
-Split a choice that differs by path into two rules, using a `!` pattern in `paths` to leave paths out, rather than one rule with mixed checks
-Every check in a rule applies to every path the rule matches, so a mixed rule clashes with itself
+Start a new config with `version = 3`, `ignore`, `uses = []`, and `[keys]` before the first `[[rule]]`. Each rule needs a unique `title`, at least one `paths` pattern, a multiline `why`, and a check. Edit changed rules in place. Record meaningful alternatives with `[[rule.rejected]]`, giving each an `option` and a multiline `why`.
 
-Change a rule by editing it in place, updating its `why`, and adding each turned-down option to its `rejected` list as a `[[rule.rejected]]` table with `option` and a multi-line `why`
-The file holds only the rules that stand, `canon check` prints `why` under every problem it causes, and `canon show` prints both `why` and `rejected` so turned-down options stay visible
+Prefer a check on the actual requirement over an exact quotation of surrounding documentation. Try a passing and a failing case for each new check. Use a temporary fixture if testing a failure would change unrelated files.
 
-Show the user every rule you add, change, or remove in `canon.toml` before running `canon check` on it
-Canon checks the rules as written, so a rule loosened until the files pass goes unnoticed unless a person reads the change
+```toml
+[[rule]]
+title = "Each migration has a rollback"
+paths = ["migrations/{name}.up.sql"]
+kind = "file"
+exists = ["migrations/${name}.down.sql"]
+why = """
+Each migration ships with a rollback for operators.
+"""
+```
 
-Leave `[keys]` and `ignore` for the user to widen, showing each key, scope, or ignore pattern a rule needs added
-An agent widening either weakens what `canon check` requires without the user's sign-off
+Run `canon check` and use the output to decide what to fix.
 
-Write a new `canon.toml` starting with `version = 3`, `ignore`, `uses = []`, and a `[keys]` table before the first `[[rule]]`, as [README.md](README.md) shows
-Canon refuses any other version or a non-empty `uses` list with exit 2
+- **Exit 2:** Canon could not run. Check the directory, config version, and error message.
+- **Exit 1:** Fix schema errors first, since they stop the tree check. For a stale pattern, check the path spelling, kind, and ignore list. Empty folders do not count, and `forbidden` and `absent` rules are exempt. For conflicts, reconcile the named rules' overlapping requirements. For failed checks, fix the files or revise the rule if the requirement changed.
+- **Exit 0:** No problems, but there may be warnings. Inspect pairs manually when a search reaches its limit or Canon skips a comparison because of `!` patterns. Simplify regexes only if they still match the same texts.
 
-Run `canon check` until it exits 0, fixing each problem it prints
-Exit 1 lists schema errors first and skips clash, stale, and file checks until they pass; exit 2 is a refusal whose `next:` line names the fix
-
-Follow the `next:` line canon prints after every run, reading its `hint:` first
-`hint:` summarizes the result and `next:` names the single step to take
-
-Fix a broken check by changing the files to follow it, or by editing its rule with the user's acceptance, never by loosening the check
-`canon check` tests every Text and Path check against the tree, so loosening a check hides a broken rule
-
-Fix a clash by editing one of the rules it names, reading the example or allowed values on the `Conflict:` line alongside each rule's printed `why`
-`canon check` reports a clash only when no files can satisfy all named rules together, so no file edit can clear it
-
-Fix a stale rule (`matches no file` or `matches no folder`) by updating its `paths` to the moved files or removing the obsolete rule with the user's acceptance
-A `forbidden` or `absent` rule is never stale, and empty folders do not count for `kind = "dir"`
-
-When `canon check` prints `warning: ... were not decided within the search limit`, rewrite those patterns into simpler regexes matching the same texts; when it prints `warning: ... was/were not compared, since ... has ! patterns`, check that pair by hand
-Either warning marks a pair canon could not prove clash-free, so leaving it unchecked can hide a real clash
+Avoid making a check pass by adding an ignore or loosening a rule unless that change reflects the intended requirement.
