@@ -1,105 +1,10 @@
 version = 3
-ignore = [".git/**", ".saga/**", ".agents/**", ".claude/**", "scripts/agent-hooks/**", "poc/**", "PLAN.md", "TODO.md"]
+ignore = [".git/**", ".saga/**", ".agents/**", ".claude/**", "poc/**", "PLAN.md", "TODO.md"]
 uses = []
 
 [keys]
 "chapter.loop" = { scope = "file" }
 "code.language" = { scope = "project" }
-
-[[rule]]
-title = "Opus 5.5 Low reviews and Neon High builds, each in its own session"
-paths = ["tools.config.json"]
-claims = [
-  { op = "matches", value = "\"agent_review\":.*sh scripts/review.*--model claude-opus-5-5-low" },
-  { op = "matches", value = "\"agent_build\":.*sh scripts/build.*--model gemini-4-neon-high" },
-]
-why = """
-Claude Opus 5.5 Low reviews through scripts/review and Gemini 4 Neon High builds through scripts/build, both run directly through agy.
-The builder and the reviewer each keep their own separate session, so the reviewer never reads the builder's reasoning.
-"""
-
-[[rule.rejected]]
-option = "Gemini 4 Hydrogen as the builder"
-why = """
-Switched build to Gemini 4 Neon High for stronger implementation output.
-"""
-
-[[rule.rejected]]
-option = "Gemini 4 Neon High as the reviewer"
-why = """
-The user switched review to Claude Opus 5.5 Low on 2026-12-13.
-"""
-
-[[rule.rejected]]
-option = "Hydrogen as the reviewer"
-why = """
-The user moved review to Gemini 4 Neon High on 2026-12-12 for stronger review findings.
-"""
-
-[[rule.rejected]]
-option = "Run Hydrogen at high effort through acpx"
-why = """
-Direct agy invocation in one-line scripts replaced the acpx wrapper after acpx sessions stopped answering cleanly.
-"""
-
-[[rule.rejected]]
-option = "Codex as the only reviewer, with no builder agent"
-why = """
-The user moved review and build to Hydrogen, which scores level with Codex at lower cost per task.
-"""
-
-[[rule]]
-title = "The working agent writes each test-driven step"
-paths = ["chapters/tdd.toml"]
-claims = [
-  { op = "matches", value = "gate = \"command_succeed\", run = \"scripts/check lint && scripts/check test\"" },
-  { op = "not contains", value = "agent_build" },
-]
-why = """
-The test-driven chapter matches saga's library tdd.toml and runs its test-writing and implementation steps as command_succeed gates, so the working agent writes each step directly while the reviewer agent still reviews every step.
-"""
-
-[[rule.rejected]]
-option = "Keep a custom tdd.toml that also runs scripts/check decisions"
-why = """
-Keeping chapters/tdd.toml identical to saga's library chapter avoids drifting from saga's primitives, while chapters/decisions.toml and chapters/final-check.toml run the rules check.
-"""
-
-[[rule.rejected]]
-option = "The builder writes each test-driven step"
-why = """
-The user converted every builder gate in canon to a command gate on 2026-12-12 so the working agent does each goal directly.
-"""
-
-[[rule]]
-title = "The user widens keys and ignore"
-paths = ["chapters/decisions.toml"]
-claims = [{ op = "matches", value = "ignore list or to the keys table.*\\n.*\\ncheck = \\{ gate = \"user_review\" \\}" }]
-why = """
-Every decisions chapter run holds for the user to sign off on each entry added to the ignore list or to the keys table at the top of canon.toml.
-An agent adding its own key or ignore glob weakens what canon check requires, so only the user widens either list.
-"""
-
-[[rule.rejected]]
-option = "The user widens keys and unclaimed decisions"
-why = """
-Format version 3 dropped the unclaimed list, keeping only keys and ignore for the user to widen.
-"""
-
-[[rule]]
-title = "One commit per piece of work"
-paths = ["chapters/commit.toml"]
-claims = [{ op = "contains", value = "together as one commit" }]
-why = """
-Each piece of work lands as one commit of its docs, tests and code, using saga's library commit.toml so another saga's unfinished files in the same tree stay theirs to commit.
-A docs, test or code commit alone records a step nobody can use apart from the others.
-"""
-
-[[rule.rejected]]
-option = "Keep a custom commit.toml requiring a clean working tree and git commit -o"
-why = """
-Replacing chapters/commit.toml with saga's library copy avoids failing on unrelated local edits in the same tree while keeping the one-commit rule.
-"""
 
 [[rule]]
 title = "The rules file is TOML, with unique rule titles"
@@ -183,31 +88,20 @@ Reading git tied canon to one version control system for no gain when ignore ski
 
 [[rule]]
 title = "An agent skill beside the README"
-paths = ["SKILL.md", "chapters/docs.toml"]
+paths = ["SKILL.md"]
 claims = [
   { op = "contains", value = "name: canon" },
   { op = "contains", value = "Run `canon check` until it exits 0" },
   { op = "contains", value = "Add each rule the work makes as a new `[[rule]]` table" },
-  { op = "contains", value = "test README.md -nt \\\"$SAGA_STATE\\\" && test SKILL.md -nt \\\"$SAGA_STATE\\\" && test PLAN.md -nt" },
 ]
 why = """
 canon ships SKILL.md, the agent skill for writing rules and running canon check, written as rules with their reasons and pointing at README.md for the schema rather than restating it.
-Every feature's docs step updates README.md, SKILL.md and PLAN.md together, so the skill never lags the contract.
 """
 
 [[rule.rejected]]
 option = "Log each decision the work makes as a new [[decision]] table"
 why = """
 Format version 3 uses [[rule]] tables for current rules edited in place.
-"""
-
-[[rule]]
-title = "canon is developed with saga"
-paths = ["README.md"]
-exists = ["sagas", "chapters"]
-claims = [{ op = "contains", value = "https://github.com/whaaaley/saga" }]
-why = """
-canon is developed with the saga harness, its sagas and chapters committed in sagas/ and chapters/, and README.md links saga where it introduces the agent loop.
 """
 
 [[rule]]
@@ -245,27 +139,6 @@ It grows canon into a structural checker one claim kind at a time.
 option = "Run or read konsistent from canon"
 why = """
 It ties canon to another tool and a second config file against the single-file rule.
-"""
-
-[[rule]]
-title = "One feature loop"
-paths = ["chapters/feature.toml"]
-rules = [{ key = "chapter.loop", op = "=", value = "docs-decisions-tests-implementation-commit" }]
-claims = [{ op = "matches", value = "^saga = \"docs\"\\n\\n\\[\\[step\\]\\]\\nsaga = \"decisions\"\\n\\n\\[\\[step\\]\\]\\nsaga = \"tdd\"\\n\\n\\[\\[step\\]\\]\\nsaga = \"commit\"$" }]
-why = """
-A feature runs docs, decisions, tests and implementation, then the commit, with no separate konsistent layout step now that canon checks its own layout in canon.toml.
-"""
-
-[[rule.rejected]]
-option = "One feature loop logging decisions"
-why = """
-The append-only decision log was replaced by editing rules in canon.toml.
-"""
-
-[[rule.rejected]]
-option = "The feature loop keeps the layout check current"
-why = """
-canon checks its own layout in canon.toml, so chapters/konsistent.toml and the konsistent step in chapters/feature.toml were removed.
 """
 
 [[rule]]
@@ -370,21 +243,6 @@ Version 3 replaced [[decision]] logs with [[rule]], Path checks, and rejected li
 option = "The log is format version 2 without migration hints"
 why = """
 Version 3 replaced version 2 for rules, paths and rejected lists.
-"""
-
-[[rule]]
-title = "No UI"
-paths = ["chapters/*.toml", "sagas/*.toml"]
-claims = [{ op = "not matches", value = "(?i)\\b(playwright|tailwind|vue|screenshots?|screens?|pen|frames?)\\b" }]
-why = """
-canon is a command-line tool with no user interface, so its chapters and sagas carry no UI, screen or style steps.
-It commits only the sagas and chapters canon itself runs again, since no other project installs them, and no one-shot or temporary saga for a single piece of work, which leaves its record in git history instead.
-"""
-
-[[rule.rejected]]
-option = "Carry parity's UI chapters for parity alone"
-why = """
-canon is a command-line tool with no UI and commits only chapters it runs itself.
 """
 
 [[rule]]
@@ -851,24 +709,6 @@ Files under src/ are Go source and test files only, keeping stray scripts, notes
 """
 
 [[rule]]
-title = "chapters holds only TOML files"
-paths = ["chapters/**", "!chapters/*.toml"]
-kind = "file"
-forbidden = true
-why = """
-chapters/ holds only top-level .toml chapter files, keeping stray notes and nested folders out of the chapter list.
-"""
-
-[[rule]]
-title = "sagas holds only TOML files"
-paths = ["sagas/**", "!sagas/*.toml"]
-kind = "file"
-forbidden = true
-why = """
-sagas/ holds only top-level .toml saga files, keeping stray notes and nested folders out of the saga list.
-"""
-
-[[rule]]
 title = "testdata holds only glob and fixtures"
 paths = ["testdata/**", "!testdata/glob/**", "!testdata/fixtures/**"]
 kind = "file"
@@ -1020,21 +860,20 @@ scripts/bench stopped calling measure and chart once bench/compare replaced the 
 
 [[rule]]
 title = "Root holds only canon's allowed folders"
-paths = ["*", "!.github", "!bench", "!chapters", "!logos", "!sagas", "!scripts", "!src", "!testdata"]
+paths = ["*", "!.github", "!logos", "!bench", "!scripts", "!src", "!testdata"]
 kind = "dir"
 forbidden = true
 why = """
-The repository root holds only the eight tracked folders (.github, bench, chapters, logos, sagas, scripts, src and testdata) beside ignored local tool state.
-Stray top-level folders such as build/, dist/, node_modules/ or a per-repository .notes/ folder are caught immediately.
+The repository root holds only the six tracked folders (.github, logos, bench, scripts, src and testdata) beside ignored local tool state.
 """
 
 [[rule]]
 title = "Root holds only canon's allowed files"
-paths = ["*", "!.gitignore", "!LICENSE", "!README.md", "!SKILL.md", "!canon.toml", "!go.mod", "!go.sum", "!main.go", "!results.json", "!results.svg", "!tools.config.json"]
+paths = ["*", "!.gitignore", "!LICENSE", "!README.md", "!SKILL.md", "!canon.toml", "!go.mod", "!go.sum", "!main.go", "!results.json", "!results.svg"]
 kind = "file"
 forbidden = true
 why = """
-The repository root holds only canon's eleven tracked files beside the AGENTS.md and CLAUDE.md symlinks and ignored PLAN.md and TODO.md.
+The repository root holds only canon's ten allowed files beside the AGENTS.md and CLAUDE.md symlinks and ignored PLAN.md and TODO.md.
 Stray root files such as compiled binaries, notes or removed JS, konsistent, parity or acpx manifests are caught immediately.
 """
 
@@ -1063,12 +902,18 @@ logos/ holds only top-level SVG assets, keeping raster exports and stray files o
 """
 
 [[rule]]
-title = "scripts holds only the project's active scripts"
-paths = ["scripts/**", "!scripts/bench", "!scripts/build", "!scripts/check", "!scripts/issues", "!scripts/review", "!scripts/ci/create-release.sh"]
+title = "scripts holds only canon's own scripts"
+paths = ["scripts/**", "!scripts/bench", "!scripts/check", "!scripts/ci/create-release.sh"]
 kind = "file"
 forbidden = true
 why = """
-Files under scripts/ are restricted to the five active scripts (bench, build, check, issues and review) and scripts/ci/create-release.sh, so dead or ad-hoc scripts are caught immediately.
+Files under scripts/ are restricted to scripts/check, scripts/bench, and scripts/ci/create-release.sh, keeping workflow wrappers and ad-hoc helpers out of canon.
+"""
+
+[[rule.rejected]]
+option = "Keep scripts/build and scripts/issues inside scripts/"
+why = """
+Canon's checks and release workflow run without build or issue wrappers.
 """
 
 [[rule]]
@@ -1100,7 +945,7 @@ Each case under testdata/fixtures/ holds only rules.toml, pass.txt, broken.txt a
 
 [[rule]]
 title = "The tool is named canon and reads canon.toml"
-paths = ["go.mod", "README.md", "SKILL.md", "src/**", "scripts/**", "sagas/**", "chapters/decisions.toml"]
+paths = ["go.mod", "README.md", "SKILL.md", "src/**", "scripts/**"]
 claims = [
   { op = "contains", value = "github.com/whaaaley/canon" },
   { op = "contains", value = "canon.toml" },

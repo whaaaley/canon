@@ -61,7 +61,7 @@ next: fix each problem printed above, then run canon check again
 Canon runs with no LLM.
 `canon check` evaluates rules deterministically, so the same rules and files always produce the same output.
 
-Canon is meant to be run by an AI agent in a loop, such as from [saga](https://github.com/whaaaley/saga).
+Canon is meant to be run by an AI agent in a loop.
 Canon checks `canon.toml` as written, so review edits to `canon.toml` to make sure an agent did not loosen a rule to pass.
 
 ## Background
@@ -531,9 +531,7 @@ canon/
     fixtures/                   passing and breaking trees for Path checks
   bench/compare/                benchmark comparing canon against alint and Archgate
   results.json, results.svg     benchmark measurements and chart
-  scripts/                      check, bench, review, build, issues, and ci/create-release.sh
-  chapters/, sagas/             saga workflow chapters and sagas
-  tools.config.json             saga reviewer, builder, and window settings
+  scripts/                      check, bench, and ci/create-release.sh
   .github/workflows/            check.yaml and release.yaml
 ```
 
