@@ -16,6 +16,15 @@ import (
 )
 
 func Run(file rules.File, paths []string, read func(string) (string, error)) ([]string, []string) {
+	return run(file, paths, read, (*text.Claim).Holds)
+}
+
+// RunBytes consumes each read buffer before calling read again, so read can reuse its storage.
+func RunBytes(file rules.File, paths []string, read func(string) ([]byte, error)) ([]string, []string) {
+	return run(file, paths, read, (*text.Claim).HoldsBytes)
+}
+
+func run[Content string | []byte](file rules.File, paths []string, read func(string) (Content, error), holds func(*text.Claim, Content) bool) ([]string, []string) {
 	var problems []string
 	count := map[string]int{}
 	for _, r := range file.Rules {
@@ -141,7 +150,7 @@ func Run(file rules.File, paths []string, read func(string) (string, error)) ([]
 	problems = append(problems, conflicts...)
 	problems = append(problems, engine.TreeValueClashes(engineRules, engineKeys, tree.all)...)
 	problems = append(problems, pathProblems...)
-	problems = append(problems, fileProblems(file.Rules, compiled, governedText, read)...)
+	problems = append(problems, fileProblems(file.Rules, compiled, governedText, read, holds)...)
 	return problems, warnings
 }
 
@@ -245,7 +254,7 @@ func anyMatches(patterns []*path.Template, p string) bool {
 }
 
 // Each file is read once, in the order the claims first reach it, its text tested against every claim governing it and then dropped, so no run holds every file's text at once.
-func fileProblems(active []rules.Rule, compiled [][]*text.Claim, governed [][]string, read func(string) (string, error)) []string {
+func fileProblems[Content string | []byte](active []rules.Rule, compiled [][]*text.Claim, governed [][]string, read func(string) (Content, error), holds func(*text.Claim, Content) bool) []string {
 	var order []string
 	readers := map[string][]*text.Claim{}
 	for i := range active {
@@ -271,7 +280,7 @@ func fileProblems(active []rules.Rule, compiled [][]*text.Claim, governed [][]st
 			continue
 		}
 		for _, claim := range readers[p] {
-			if claim.Holds(content) {
+			if holds(claim, content) {
 				held[result{claim, p}] = true
 			}
 		}

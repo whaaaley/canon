@@ -219,10 +219,27 @@ func readFrom(t *testing.T, root, path string) (string, error) {
 		t.Fatal(err)
 	}
 	defer dir.Close()
-	return readGovernedAt(int(dir.Fd()), path, make([]byte, 32<<10))
+	var buffer bytes.Buffer
+	content, err := readGovernedAt(int(dir.Fd()), path, &buffer)
+	return string(content), err
 }
 
 func TestCheckReads(t *testing.T) {
+	t.Run("checks multiple claims before reusing each file buffer", func(t *testing.T) {
+		files := rulesWith(rule("Rule one", `["src/**"]`, `claims = [{ op = "contains", value = "required" }, { op = "not matches", value = "(?i)pastry" }, { op = "not contains", value = "stale tail" }]`))
+		files["src/a.txt"] = "required Paſtry stale tail"
+		files["src/b.txt"] = "short"
+
+		code, out := run(t, files, "check")
+
+		expect(t, code, out, 1)
+		expectLine(t, out, `"Rule one": not matches "(?i)pastry" is held by src/a.txt`)
+		expectLine(t, out, `"Rule one": not contains "stale tail" is held by src/a.txt`)
+		if strings.Contains(out, "held by no governed file") || strings.Contains(out, "src/b.txt") {
+			t.Fatal(out)
+		}
+	})
+
 	t.Run("reports a governed file larger than the file limit without reading it", func(t *testing.T) {
 		// The check runs in a child test process capped at 4 GiB, so reading the whole sparse terabyte fails that child alone.
 		if os.Getenv("CANON_SPARSE_CHILD") == "" {

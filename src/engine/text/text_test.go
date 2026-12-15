@@ -1,6 +1,7 @@
 package text
 
 import (
+	"regexp"
 	"strings"
 	"testing"
 	"time"
@@ -211,5 +212,23 @@ func TestExactSubset(t *testing.T) {
 	}
 	if empty.Subset(b) || empty.Subset(empty) {
 		t.Fatal("empty exact language reported subset")
+	}
+}
+
+func TestFoldedPrefilterMatchesRegexp(t *testing.T) {
+	for _, pattern := range []string{"(?i)pastry", "(?i)kelvin", "(?i)ſide", "(?i)prévious", "(?i)abc�def"} {
+		rx := regexp.MustCompile("(?m)" + pattern)
+		claim, err := Compile("not matches", pattern)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, input := range []string{"Paſtry", "KELVIN", "SIDE", "PRÉVIOUS", "abc\xffdef", "script", "elvin", "previous", "", "abcdefgh"} {
+			if got, want := claim.Holds(input), rx.MatchString(input); got != want {
+				t.Errorf("%q on %q: got %v, want %v", pattern, input, got, want)
+			}
+			if got, want := claim.HoldsBytes([]byte(input)), rx.MatchString(input); got != want {
+				t.Errorf("%q on bytes %q: got %v, want %v", pattern, input, got, want)
+			}
+		}
 	}
 }

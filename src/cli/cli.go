@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"io"
@@ -48,9 +49,9 @@ func Run(args []string, dir string, stdout io.Writer) int {
 		}
 		defer rootDir.Close()
 		var warnings []string
-		buffer := make([]byte, 32<<10)
-		problems, warnings = check.Run(file, paths, func(path string) (string, error) {
-			return readGovernedAt(int(rootDir.Fd()), path, buffer)
+		var buffer bytes.Buffer
+		problems, warnings = check.RunBytes(file, paths, func(path string) ([]byte, error) {
+			return readGovernedAt(int(rootDir.Fd()), path, &buffer)
 		})
 		for _, warning := range warnings {
 			fmt.Fprintln(stdout, warning)
@@ -122,31 +123,29 @@ func runShow(dir string, paths []string, stdout io.Writer) int {
 	return 0
 }
 
-// Reads at most fileLimit bytes of a regular file under rootFD through buffer, refusing a symlink at any step of the path, so a link swapped in after listing is never followed.
-func readGovernedAt(rootFD int, path string, buffer []byte) (string, error) {
+// Reads regular files below rootFD without following symlinks. The returned bytes are valid until the buffer is reused.
+func readGovernedAt(rootFD int, path string, buffer *bytes.Buffer) ([]byte, error) {
 	file, err := openNoFollowAt(rootFD, path)
 	if err != nil {
-		return "", bare(err)
+		return nil, bare(err)
 	}
 	defer file.Close()
 	info, err := file.Stat()
 	if err != nil {
-		return "", bare(err)
+		return nil, bare(err)
 	}
 	if !info.Mode().IsRegular() {
-		return "", errors.New("not a regular file")
+		return nil, errors.New("not a regular file")
 	}
-	// The text is read straight into a string sized from the file's own size, so each file is copied once rather than grown in steps and copied again.
-	size := min(info.Size(), fileLimit) + 1
-	var text strings.Builder
-	text.Grow(int(size))
-	if _, err := io.CopyBuffer(&text, io.LimitReader(file, fileLimit+1), buffer); err != nil {
-		return "", bare(err)
+	buffer.Reset()
+	buffer.Grow(int(min(info.Size(), fileLimit)) + 1 + bytes.MinRead)
+	if _, err := buffer.ReadFrom(io.LimitReader(file, fileLimit+1)); err != nil {
+		return nil, bare(err)
 	}
-	if text.Len() > fileLimit {
-		return "", errors.New("larger than the file limit")
+	if buffer.Len() > fileLimit {
+		return nil, errors.New("larger than the file limit")
 	}
-	return text.String(), nil
+	return buffer.Bytes(), nil
 }
 
 // Opens each folder and then the file with O_NOFOLLOW from the one before, so no symlink anywhere in path is followed, and O_NONBLOCK, so a FIFO swapped in opens without waiting for a writer.

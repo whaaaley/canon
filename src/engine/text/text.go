@@ -1,6 +1,7 @@
 package text
 
 import (
+	"bytes"
 	"regexp"
 	"regexp/syntax"
 	"strings"
@@ -56,7 +57,7 @@ func Compile(op, value string) (*Claim, error) {
 	return claim, nil
 }
 
-// Non-ASCII case folds reach k and s, so folded literals count only when ASCII without those letters.
+// For folded literals, use an ASCII span without k or s, which fold to non-ASCII runes.
 // Go regexp decodes invalid bytes as U+FFFD, so literals holding U+FFFD are skipped.
 func needed(re *syntax.Regexp) (string, bool) {
 	switch re.Op {
@@ -68,12 +69,20 @@ func needed(re *syntax.Regexp) (string, bool) {
 		if re.Flags&syntax.FoldCase == 0 {
 			return text, false
 		}
-		for _, r := range re.Rune {
+		var longest []rune
+		start := 0
+		for i, r := range re.Rune {
 			if r >= utf8.RuneSelf || strings.ContainsRune("kKsS", r) {
-				return "", false
+				if i-start > len(longest) {
+					longest = re.Rune[start:i]
+				}
+				start = i + 1
 			}
 		}
-		return strings.ToLower(text), true
+		if len(re.Rune)-start > len(longest) {
+			longest = re.Rune[start:]
+		}
+		return strings.ToLower(string(longest)), len(longest) != 0
 	case syntax.OpCapture:
 		return needed(re.Sub[0])
 	case syntax.OpConcat:
@@ -103,7 +112,7 @@ func failures(need string) []int {
 	return skips
 }
 
-func containsFold(text, need string, skips []int) bool {
+func containsFold[Content string | []byte](text Content, need string, skips []int) bool {
 	k := 0
 	for i := 0; i < len(text); i++ {
 		b := text[i]
@@ -151,6 +160,17 @@ func (c *Claim) Holds(text string) bool {
 		return false
 	}
 	return c.matcher().MatchString(text)
+}
+
+// HoldsBytes tests file content without copying it.
+func (c *Claim) HoldsBytes(text []byte) bool {
+	if c.literal {
+		return bytes.Contains(text, []byte(c.Value))
+	}
+	if c.fold && !containsFold(text, c.need, c.skips) || !c.fold && !bytes.Contains(text, []byte(c.need)) {
+		return false
+	}
+	return c.matcher().Match(text)
 }
 
 func (c *Claim) shortestMatch() (string, bool, bool) {
