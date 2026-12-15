@@ -402,7 +402,7 @@ It let the heap double past what is live.
 title = "The README charts canon against alint and Archgate on shared checks"
 paths = ["README.md", "scripts/bench-compare", "bench/**", "results.svg"]
 claims = [
-  { op = "contains", value = "<img src=\"results.svg\"" },
+  { op = "matches", value = '^<img src="results\.svg\?v=[0-9a-f]+"' },
   { op = "contains", value = "nine shared text and path checks" },
   { op = "contains", value = "go build -o \"$work/compare\" ./bench/compare" },
 ]
