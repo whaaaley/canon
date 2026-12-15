@@ -1,8 +1,9 @@
 #!/bin/bash
 set -euo pipefail
 
-# Cuts a release once the checks pass, incrementing the v0.2.<patch> tag from existing tags.
+# Cuts a release once the checks pass, incrementing the patch within the release series.
 # Tags are never moved or reused, since a module proxy or registry caches each version for good.
+SERIES=v0.3
 
 if [ -z "${GITHUB_SHA:-}" ]; then
   echo "GITHUB_SHA is not set" >&2
@@ -10,13 +11,15 @@ if [ -z "${GITHUB_SHA:-}" ]; then
 fi
 
 PREV_TAG=$(git describe --tags --match 'v*' --abbrev=0 2>/dev/null || true)
-LAST_V02=$(git tag -l 'v0.2.*' --sort=-version:refname | awk 'NR==1 { print }')
-if [ -n "$LAST_V02" ]; then
-  PATCH=$(( ${LAST_V02#v0.2.} + 1 ))
+LAST_TAG=$(git tag -l "$SERIES.*" --sort=-version:refname | awk -v prefix="$SERIES." '
+  !found && substr($0, length(prefix) + 1) ~ /^(0|[1-9][0-9]*)$/ { print; found = 1 }
+')
+if [ -n "$LAST_TAG" ]; then
+  PATCH=$(( ${LAST_TAG#"$SERIES."} + 1 ))
 else
   PATCH=0
 fi
-TAG="v0.2.$PATCH"
+TAG="$SERIES.$PATCH"
 
 RANGE="${PREV_TAG:+$PREV_TAG..HEAD}"
 NOTES=$(git log ${RANGE:-HEAD} --oneline)
