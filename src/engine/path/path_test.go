@@ -71,8 +71,8 @@ func TestTemplateMatchesFastPaths(t *testing.T) {
 		{"src/*.go", "src/sub/a.go", false},
 		{"*.go", "main.go", true},
 		{"*.go", "src/main.go", false},
-		{"testdata/*/rules.toml", "testdata/case1/rules.toml", true},
-		{"testdata/*/rules.toml", "testdata/a/b/rules.toml", false},
+		{"fixtures/*/rules.toml", "fixtures/case1/rules.toml", true},
+		{"fixtures/*/rules.toml", "fixtures/a/b/rules.toml", false},
 		{"**/x.go", "x.go", true},
 		{"**/x.go", "a/x.go", true},
 		{"**/x.go", "ax.go", false},
@@ -152,7 +152,7 @@ func TestHasNegationAndGoverns(t *testing.T) {
 }
 
 func TestGlobVectors(t *testing.T) {
-	raw, err := os.ReadFile(filepath.FromSlash("../../../testdata/glob/vectors.tsv"))
+	raw, err := os.ReadFile(filepath.FromSlash("../../../fixtures/glob/vectors.tsv"))
 	if err != nil {
 		t.Fatal(err)
 	}

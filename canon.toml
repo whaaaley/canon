@@ -631,11 +631,11 @@ Each rule requires a non-empty why instead of an unread body, so canon check pri
 title = "Tests name each corpus by its literal path"
 paths = ["src/**/*_test.go"]
 claims = [
-  { op = "contains", value = "testdata/glob/vectors.tsv" },
-  { op = "contains", value = "testdata/fixtures/" },
+  { op = "contains", value = "fixtures/glob/vectors.tsv" },
+  { op = "contains", value = "fixtures/path/" },
 ]
 why = """
-The glob vectors and the Path fixtures are read by tests that write each corpus path out in one piece, as testdata/glob/vectors.tsv and testdata/fixtures, so a search for the path finds the test that reads it.
+The glob vectors and the Path fixtures are read by tests that write each corpus path out in one piece, as fixtures/glob/vectors.tsv and fixtures/path, so a search for the path finds the test that reads it.
 """
 
 [[rule.rejected]]
@@ -680,12 +680,12 @@ Files under src/ are Go source and test files only, keeping stray scripts, notes
 """
 
 [[rule]]
-title = "testdata holds only glob and fixtures"
-paths = ["testdata/**", "!testdata/glob/**", "!testdata/fixtures/**"]
+title = "fixtures holds only glob and path"
+paths = ["fixtures/**", "!fixtures/glob/**", "!fixtures/path/**"]
 kind = "file"
 forbidden = true
 why = """
-testdata/ holds only the glob vector corpus under testdata/glob/ and the Path check fixtures under testdata/fixtures/.
+fixtures/ holds only the glob vector corpus under fixtures/glob/ and the Path check fixtures under fixtures/path/.
 """
 
 [[rule]]
@@ -708,9 +708,9 @@ Each category folder under src/engine/ holds a Go file matching its folder name,
 
 [[rule]]
 title = "Each Path fixture holds its rules, trees and wanted output"
-paths = ["testdata/fixtures/{case}"]
+paths = ["fixtures/path/{case}"]
 kind = "dir"
-exists = ["testdata/fixtures/${case}/rules.toml", "testdata/fixtures/${case}/pass.txt", "testdata/fixtures/${case}/broken.txt", "testdata/fixtures/${case}/want.txt"]
+exists = ["fixtures/path/${case}/rules.toml", "fixtures/path/${case}/pass.txt", "fixtures/path/${case}/broken.txt", "fixtures/path/${case}/want.txt"]
 why = """
 Each case is a rules file, a tree that passes it, a tree that breaks it, and the problems the broken tree must print.
 A case missing any of the four proves less than it claims.
@@ -826,11 +826,11 @@ bench/compare replaced the old measure and chart programs for the cross-tool com
 
 [[rule]]
 title = "Root holds only canon's allowed folders"
-paths = ["*", "!.github", "!assets", "!bench", "!scripts", "!src", "!testdata"]
+paths = ["*", "!.github", "!assets", "!bench", "!scripts", "!src", "!fixtures"]
 kind = "dir"
 forbidden = true
 why = """
-The repository root holds only the six tracked folders (.github, assets, bench, scripts, src and testdata) beside ignored local tool state.
+The repository root holds only the six tracked folders (.github, assets, bench, scripts, src and fixtures) beside ignored local tool state.
 """
 
 [[rule]]
@@ -892,21 +892,21 @@ Files under .github/ are limited to .yaml workflows under .github/workflows/, pr
 """
 
 [[rule]]
-title = "testdata/glob holds only vectors.tsv"
-paths = ["testdata/glob/**", "!testdata/glob/vectors.tsv"]
+title = "fixtures/glob holds only vectors.tsv"
+paths = ["fixtures/glob/**", "!fixtures/glob/vectors.tsv"]
 kind = "file"
 forbidden = true
 why = """
-testdata/glob/ holds only the glob vector corpus vectors.tsv, keeping scratch files out of the corpus.
+fixtures/glob/ holds only the glob vector corpus vectors.tsv, keeping scratch files out of the corpus.
 """
 
 [[rule]]
-title = "testdata/fixtures holds only the four fixture files per case"
-paths = ["testdata/fixtures/**", "!testdata/fixtures/*/rules.toml", "!testdata/fixtures/*/pass.txt", "!testdata/fixtures/*/broken.txt", "!testdata/fixtures/*/want.txt"]
+title = "fixtures/path holds only the four fixture files per case"
+paths = ["fixtures/path/**", "!fixtures/path/*/rules.toml", "!fixtures/path/*/pass.txt", "!fixtures/path/*/broken.txt", "!fixtures/path/*/want.txt"]
 kind = "file"
 forbidden = true
 why = """
-Each case under testdata/fixtures/ holds only rules.toml, pass.txt, broken.txt and want.txt, preventing stray files or extra nesting inside fixtures.
+Each case under fixtures/path/ holds only rules.toml, pass.txt, broken.txt and want.txt, preventing stray files or extra nesting inside fixtures.
 """
 
 [[rule]]

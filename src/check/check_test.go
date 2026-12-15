@@ -471,7 +471,7 @@ func readLines(t *testing.T, path string) []string {
 }
 
 func TestFixtures(t *testing.T) {
-	cases, err := filepath.Glob(filepath.FromSlash("../../testdata/fixtures/*/rules.toml"))
+	cases, err := filepath.Glob(filepath.FromSlash("../../fixtures/path/*/rules.toml"))
 	if err != nil || len(cases) < 11 {
 		t.Fatalf("got %d fixtures (err %v), want at least 11", len(cases), err)
 	}

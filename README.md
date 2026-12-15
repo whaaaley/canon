@@ -504,7 +504,7 @@ What keeps it fast:
 - **A pattern skipped when it cannot match.** A file lacking the literal every match of a pattern needs is never run through the pattern.
 - **Each pattern compiled on first use.** A claim's regular expression and search machine are built only once a file or a search needs them.
 - **Fast path matching and containment.** Common capture-free globs match directly without compiling regular expressions, ignored `/**` folders are skipped without descending, and clash detection compares only rules with opposing claims using literal and witness checks before building automata.
-- **Each file read once.** One open handle on the project root opens each governed file into a pre-sized string, tests it against every claim, and drops it.
+- **Each file read once.** One open handle on the project root reads each governed file into one reused buffer, tests it against every claim, and then reads the next file over it.
 - **A small runtime.** Canon runs once and exits, so `main.go` triggers garbage collection sooner than Go's default.
   It also caps Go at two processors because the check runs on one goroutine and extra processors add only garbage-collection thread memory.
 
@@ -524,7 +524,7 @@ Tools and ideas that shaped canon's design:
 ### Pattern matching
 
 - [minimatch](https://github.com/isaacs/minimatch) and [picomatch](https://github.com/micromatch/picomatch) set what a glob means.
-  Canon's `testdata/glob` vectors are cases both agree on, including `src/**` matching `src` itself.
+  Canon's `fixtures/glob` vectors are cases both agree on, including `src/**` matching `src` itself.
 - Regular-expression intersection decides whether two patterns can both hold.
   Canon builds each pattern as a state machine and searches two machines together for a text one accepts and the other rejects, the same search for text claims and path targets alike.
 - [oxlint](https://oxc.rs/docs/guide/usage/linter.html) overrides apply a rule only to the files a glob matches, the same scoping a rule's `paths` gives.
@@ -552,9 +552,9 @@ canon/
     check/                      evaluates rules against the tree
     cli/                        check, show, and help commands
     testtree/                   temporary-folder helpers for tests
-  testdata/
+  fixtures/
     glob/                       glob matching vectors
-    fixtures/                   passing and breaking trees for Path checks
+    path/                       passing and breaking trees for Path checks
   bench/compare/                benchmark comparing canon against alint and Archgate
   results.json, results.svg     benchmark measurements and chart
   assets/                       README header graphic
@@ -568,7 +568,7 @@ Run each check from the repository's root:
 
 - `scripts/check lint` checks formatting with `gofmt` and runs `go vet`.
 - `scripts/check test` runs `go test ./...`.
-  Tests that need files build them in their own temporary folders, and the Path checks also run every case in `testdata/fixtures` and every vector in `testdata/glob`.
+  Tests that need files build them in their own temporary folders, and the Path checks also run every case in `fixtures/path` and every vector in `fixtures/glob`.
 - `scripts/check decisions` runs `canon check` on canon's own rules.
 - `scripts/check chart` checks the README image URL against the latest commit that changed `results.svg`. It needs full Git history.
 
