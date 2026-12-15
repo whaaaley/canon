@@ -6,7 +6,7 @@ import (
 	"testing"
 )
 
-func With(t *testing.T, files map[string]string) string {
+func With(t testing.TB, files map[string]string) string {
 	t.Helper()
 	root := t.TempDir()
 	for name, content := range files {

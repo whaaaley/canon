@@ -1,0 +1,59 @@
+package cli
+
+import (
+	"bytes"
+	"fmt"
+	"io"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/whaaaley/canon/src/testtree"
+)
+
+func BenchmarkCheck(b *testing.B) {
+	b.Run("Self", func(b *testing.B) {
+		benchmarkCheck(b, filepath.Join("..", ".."))
+	})
+
+	b.Run("Wide", func(b *testing.B) {
+		const packages = 20
+		const filesPerPackage = 500
+		files := make(map[string]string, packages*filesPerPackage+1)
+		body := "package sample\n" + strings.Repeat("// Example text without the prohibited token.\n", 40)
+		var config strings.Builder
+		config.WriteString(header)
+		for i := range packages {
+			folder := fmt.Sprintf("src/pkg%02d", i)
+			config.WriteString(rule(
+				fmt.Sprintf("Package %d", i),
+				fmt.Sprintf("[%q]", folder+"/*.go"),
+				`claims = [{op = "not contains", value = "fmt.Println("}]`,
+			))
+			for j := range filesPerPackage {
+				files[fmt.Sprintf("%s/file%04d.go", folder, j)] = body
+			}
+		}
+		config.WriteString(rule("No debug calls", `["src/**/*.go"]`,
+			`claims = [{op = "not contains", value = "debug("}]`))
+		files["canon.toml"] = config.String()
+
+		benchmarkCheck(b, testtree.With(b, files))
+	})
+}
+
+func benchmarkCheck(b *testing.B, root string) {
+	b.Helper()
+	args := []string{"check"}
+	var output bytes.Buffer
+	if code := Run(args, root, &output); code != 0 {
+		b.Fatalf("check returned %d:\n%s", code, output.String())
+	}
+
+	b.ReportAllocs()
+	for b.Loop() {
+		if code := Run(args, root, io.Discard); code != 0 {
+			b.Fatalf("check returned %d", code)
+		}
+	}
+}

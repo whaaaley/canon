@@ -452,6 +452,30 @@ While any schema problem remains (invalid TOML, unknown keys, bad types, invalid
 
 ## Performance
 
+### Benchmark Canon
+
+Run the Go benchmarks from the repository root:
+
+```sh
+go test ./src/cli -run '^$' -bench '^BenchmarkCheck$' -benchmem
+```
+
+`Self` checks this checkout with its own rules. `Wide` checks a generated tree of 10,000 Go files with 21 rules. Fixture creation and an untimed check happen before measurement. These benchmarks measure a check in a running process.
+
+For a before-and-after comparison, run the same command with `-count=10` on both revisions and save the results to separate files. Compare them with `benchstat before.txt after.txt`. Use `-bench '^BenchmarkCheck/Wide$'` for a fixed workload across revisions.
+
+To profile one workload:
+
+```sh
+profile_dir=$(mktemp -d)
+go test ./src/cli -run '^$' -bench '^BenchmarkCheck/Wide$' -benchtime=5s \
+  -o "$profile_dir/cli.test" -cpuprofile "$profile_dir/cpu.out" -memprofile "$profile_dir/heap.out"
+go tool pprof -top "$profile_dir/cli.test" "$profile_dir/cpu.out"
+go tool pprof -top -alloc_space "$profile_dir/cli.test" "$profile_dir/heap.out"
+```
+
+### Compare command-line tools
+
 The chart at the top times canon against [alint](https://github.com/asamarts/alint) and [Archgate](https://cli.archgate.dev), two other tools that check a repository's files and layout against its rules, and records each run's peak memory.
 All three run the same nine shared text and path checks (five forbidden-text checks, two required-text checks, and two file-existence checks) on a copy of this repository.
 Each tool gets those checks in its own format: `canon.toml` for canon, `.alint.yml` for alint, and for Archgate one ADR whose rules file states each check as the plain test a user would write.
@@ -463,10 +487,10 @@ Canon's Value checks and its clashes between rules have no counterpart in alint 
 To run it, install alint and Archgate, run `archgate init` in any folder to get the `rules.d.ts` its rules files reference, then from this repository's root:
 
 ```sh
-scripts/bench "$(command -v alint)" "$(command -v archgate)" <folder>/.archgate/rules.d.ts
+scripts/bench-compare "$(command -v alint)" "$(command -v archgate)" <folder>/.archgate/rules.d.ts
 ```
 
-`scripts/bench` builds canon and `bench/compare` from the working tree.
+`scripts/bench-compare` builds canon and `bench/compare` from the working tree. The comparison uses `rsync` and GNU `/usr/bin/time`, and rewrites `results.json` and `results.svg`.
 `bench/compare` copies tracked files, writes each tool's rules into the copy, warms the file cache with one untimed run, and times `BENCH_RUNS` runs (15 by default).
 Each run is its own process, so memory is the whole peak, including each tool's runtime.
 
@@ -531,7 +555,7 @@ canon/
     fixtures/                   passing and breaking trees for Path checks
   bench/compare/                benchmark comparing canon against alint and Archgate
   results.json, results.svg     benchmark measurements and chart
-  scripts/                      check, bench, and ci/create-release.sh
+  scripts/                      check, bench-compare, and ci/create-release.sh
   .github/workflows/            check.yaml and release.yaml
 ```
 

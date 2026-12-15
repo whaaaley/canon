@@ -2,7 +2,7 @@
 set -euo pipefail
 
 if [ "$#" -lt 3 ] || [ "$#" -gt 4 ]; then
-  echo "usage: scripts/bench <alint> <archgate> <rules.d.ts> [project]" >&2
+  echo "usage: scripts/bench-compare <alint> <archgate> <rules.d.ts> [project]" >&2
   exit 2
 fi
 runs=${BENCH_RUNS:-15}

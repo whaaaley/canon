@@ -426,7 +426,7 @@ It let the heap double past what is live.
 
 [[rule]]
 title = "The README charts canon against alint and Archgate on shared checks"
-paths = ["README.md", "scripts/bench", "bench/**", "results.svg"]
+paths = ["README.md", "scripts/bench-compare", "bench/**", "results.svg"]
 claims = [
   { op = "contains", value = "<img src=\"results.svg\"" },
   { op = "contains", value = "nine shared text and path checks" },
@@ -434,7 +434,7 @@ claims = [
 ]
 why = """
 The benchmark times canon against alint and Archgate on nine shared text and path checks, each written in the tool's own format, on a copy of this repository, plotting median time and peak memory.
-scripts/bench builds canon and bench/compare from the working tree, and every run is its own process, after one untimed run that warms the file cache.
+scripts/bench-compare builds canon and bench/compare from the working tree, and every run is its own process, after one untimed run that warms the file cache.
 Value checks and clashes between rules have no counterpart in the other tools, so the chart leaves them out.
 """
 
@@ -848,14 +848,14 @@ paths = ["bench/*", "!bench/compare"]
 kind = "dir"
 forbidden = true
 why = """
-bench/ holds only bench/compare, which scripts/bench builds to time canon against alint and Archgate.
+bench/ holds only bench/compare, which scripts/bench-compare builds to time canon against alint and Archgate.
 Unused benchmark programs beside it add code nobody runs or tests.
 """
 
 [[rule.rejected]]
 option = "Keep bench/measure and bench/chart beside bench/compare"
 why = """
-scripts/bench stopped calling measure and chart once bench/compare replaced the single-tool benchmark.
+bench/compare replaced the old measure and chart programs for the cross-tool comparison.
 """
 
 [[rule]]
@@ -903,11 +903,11 @@ logos/ holds only top-level SVG assets, keeping raster exports and stray files o
 
 [[rule]]
 title = "scripts holds only canon's own scripts"
-paths = ["scripts/**", "!scripts/bench", "!scripts/check", "!scripts/ci/create-release.sh"]
+paths = ["scripts/**", "!scripts/bench-compare", "!scripts/check", "!scripts/ci/create-release.sh"]
 kind = "file"
 forbidden = true
 why = """
-Files under scripts/ are restricted to scripts/check, scripts/bench, and scripts/ci/create-release.sh, keeping workflow wrappers and ad-hoc helpers out of canon.
+Files under scripts/ are restricted to scripts/check, scripts/bench-compare, and scripts/ci/create-release.sh, keeping workflow wrappers and ad-hoc helpers out of canon.
 """
 
 [[rule.rejected]]

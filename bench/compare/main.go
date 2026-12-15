@@ -151,22 +151,29 @@ func timeWall(dir string, args []string) float64 {
 	cmd := exec.Command(args[0], args[1:]...)
 	cmd.Dir = dir
 	start := time.Now()
-	_ = cmd.Run()
+	runMeasured(cmd, args[0])
 	return time.Since(start).Seconds()
 }
 
 // Linux fork inherits the parent process's high-water RSS, so measuring memory through /usr/bin/time avoids inflating smaller children with compare's own Go heap.
 func measureRSS(dir, scratch string, args []string) float64 {
 	rssFile := filepath.Join(scratch, "rss.txt")
+	must(os.WriteFile(rssFile, nil, 0o600))
 	timeArgs := append([]string{"-q", "-o", rssFile, "-f", "%M", "--"}, args...)
 	cmd := exec.Command("/usr/bin/time", timeArgs...)
 	cmd.Dir = dir
-	_ = cmd.Run()
+	runMeasured(cmd, args[0])
 	raw, err := os.ReadFile(rssFile)
 	must(err)
 	kb, err := strconv.ParseFloat(strings.TrimSpace(string(raw)), 64)
 	must(err)
 	return kb / 1024
+}
+
+func runMeasured(cmd *exec.Cmd, tool string) {
+	if err := cmd.Run(); err != nil && cmd.ProcessState.ExitCode() != 1 {
+		fail(fmt.Sprintf("compare: measuring %s: %v", tool, err))
+	}
 }
 
 func countFiles(dir string) int {
