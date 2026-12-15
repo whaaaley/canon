@@ -3,7 +3,6 @@ ignore = [".git/**", ".saga/**", ".agents/**", ".claude/**", "poc/**", "PLAN.md"
 uses = []
 
 [keys]
-"chapter.loop" = { scope = "file" }
 "code.language" = { scope = "project" }
 
 [[rule]]
@@ -84,24 +83,6 @@ Reading git tied canon to one version control system for no gain, since the igno
 option = "Globs match the files git lists"
 why = """
 Reading git tied canon to one version control system for no gain when ignore skips paths directly.
-"""
-
-[[rule]]
-title = "An agent skill beside the README"
-paths = ["SKILL.md"]
-claims = [
-  { op = "contains", value = "name: canon" },
-  { op = "contains", value = "Run `canon check` until it exits 0" },
-  { op = "contains", value = "Add each rule the work makes as a new `[[rule]]` table" },
-]
-why = """
-canon ships SKILL.md, the agent skill for writing rules and running canon check, written as rules with their reasons and pointing at README.md for the schema rather than restating it.
-"""
-
-[[rule.rejected]]
-option = "Log each decision the work makes as a new [[decision]] table"
-why = """
-Format version 3 uses [[rule]] tables for current rules edited in place.
 """
 
 [[rule]]
@@ -346,7 +327,6 @@ claims = [
 ]
 why = """
 canon's usage is one man page in man(7) section order, NAME, SYNOPSIS, DESCRIPTION, COMMANDS, EXIT STATUS and FILES, held as the single fenced block under the README's Usage heading.
-A first run sits before Usage, and Refusals and Guidance for agents live under What it does, since they explain rather than list.
 """
 
 [[rule]]
@@ -374,19 +354,13 @@ claims = [
 ]
 why = """
 canon exits 0 when done, 1 when the rules have problems, and 2 when it refuses to run, ending every run (check, show, help, and refusals) with a hint: line and a next: line.
-It prints no don't: line, since naming a forbidden shortcut can prime an agent toward it.
+The output ends with those two guidance lines.
 """
 
 [[rule.rejected]]
 option = "Omit hint and next from canon show and canon help"
 why = """
-Every CLI call prints hint: and next: so agents always get uniform guidance regardless of subcommand.
-"""
-
-[[rule.rejected]]
-option = "Exit codes and guidance lines"
-why = """
-Naming a forbidden shortcut in a don't: line can prime an agent toward it.
+Every subcommand uses the same guidance format.
 """
 
 [[rule.rejected]]
@@ -445,7 +419,7 @@ konsistent does not check plain file text and does not target low latency, so it
 """
 
 [[rule.rejected]]
-option = "The README charts canon's current speed alone, on canon's, parity's and saga's real rules files"
+option = "The README charts only Canon on real rules files from several projects"
 why = """
 A chart of canon alone cannot show how it compares with the tools a project would otherwise pick.
 """
@@ -500,19 +474,6 @@ claims = [
 ]
 why = """
 canon checks the rules as written and keeps no state, files no request and has no seal or lint command.
-A seal on the rules, if one comes back, belongs in saga or another tool, not in each checker.
-"""
-
-[[rule.rejected]]
-option = "A tamper-proof seal copied from parity's trust, skipped by lint"
-why = """
-The user ruled on 2026-12-12 that a seal belongs in saga or another tool rather than in each checker, since an agent running as the user could read the keys and settle its own requests.
-"""
-
-[[rule.rejected]]
-option = "Requests live in saga's unlock folder"
-why = """
-canon no longer files requests, since the seal left canon.
 """
 
 [[rule.rejected]]
@@ -554,12 +515,6 @@ Searching every non-literal pair hit workLimit on long literals that one shortes
 option = "Raise workLimit"
 why = """
 It costs time on every undecided pair.
-"""
-
-[[rule.rejected]]
-option = "Keep the four warnings byte-identical"
-why = """
-It kept saga's rules at 1.5 s for pairs with a one-line answer.
 """
 
 [[rule.rejected]]
@@ -653,7 +608,7 @@ claims = [
   { op = "contains", value = "printWhy(stdout, \"rejected \"+strconv.Quote(rejected.Option), rejected.Why)" },
 ]
 why = """
-Each rule requires a non-empty why instead of an unread body, so canon check prints the rationale under every problem and clash and canon show prints both why and rejected options before an agent edits governed files.
+Each rule requires a non-empty why instead of an unread body, so canon check prints the rationale under every problem and clash and canon show prints both why and rejected options.
 """
 
 [[rule]]
@@ -873,7 +828,7 @@ paths = ["*", "!.gitignore", "!LICENSE", "!README.md", "!SKILL.md", "!canon.toml
 kind = "file"
 forbidden = true
 why = """
-The repository root holds only canon's ten allowed files beside the AGENTS.md and CLAUDE.md symlinks and ignored PLAN.md and TODO.md.
+The repository root holds only canon's ten allowed files beside ignored local files.
 Stray root files such as compiled binaries, notes or removed JS, konsistent, parity or acpx manifests are caught immediately.
 """
 
@@ -953,7 +908,7 @@ claims = [
   { op = "not contains", value = "whaaaley/decide" },
 ]
 why = """
-Once the prose decision log moved to saga and the tool became a rule checker, the tool, module, command, skill and rules file renamed from decide and decisions.toml to canon and canon.toml.
+The tool, module, and command use the name canon, and the command reads canon.toml.
 """
 
 [[rule.rejected]]
