@@ -26,7 +26,9 @@ type Claim struct {
 	need string
 	fold bool
 	// skips is need's KMP failure table, built once so a folded search runs in linear time without copying the text.
-	skips            []int
+	skips []int
+	// search is the literal value, or need when unfolded, as bytes, so HoldsBytes converts it once rather than per file.
+	search           []byte
 	shortestChecked  bool
 	shortestText     string
 	shortestFound    bool
@@ -43,6 +45,7 @@ func Compile(op, value string) (*Claim, error) {
 	claim.literal = strings.HasSuffix(op, "contains") && !strings.ContainsRune(value, utf8.RuneError)
 	// A literal is tested with strings.Contains and searched only against a pattern, so its machine waits until a search needs it.
 	if claim.literal {
+		claim.search = []byte(value)
 		return claim, nil
 	}
 	// Parsing refuses every pattern regexp.Compile refuses, so the regexp and the machine wait until a file or a search needs them.
@@ -53,6 +56,8 @@ func Compile(op, value string) (*Claim, error) {
 	claim.need, claim.fold = needed(parsed.Simplify())
 	if claim.fold {
 		claim.skips = failures(claim.need)
+	} else {
+		claim.search = []byte(claim.need)
 	}
 	return claim, nil
 }
@@ -165,9 +170,9 @@ func (c *Claim) Holds(text string) bool {
 // HoldsBytes tests file content without copying it.
 func (c *Claim) HoldsBytes(text []byte) bool {
 	if c.literal {
-		return bytes.Contains(text, []byte(c.Value))
+		return bytes.Contains(text, c.search)
 	}
-	if c.fold && !containsFold(text, c.need, c.skips) || !c.fold && !bytes.Contains(text, []byte(c.need)) {
+	if c.fold && !containsFold(text, c.need, c.skips) || !c.fold && !bytes.Contains(text, c.search) {
 		return false
 	}
 	return c.matcher().Match(text)
