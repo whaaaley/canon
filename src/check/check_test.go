@@ -16,17 +16,17 @@ func rule(key, op string, value any) rules.ValueRule {
 	return rules.ValueRule{Key: key, Op: op, Value: value}
 }
 
-func none(path string) (string, error) {
-	return "", errors.New("no such file")
+func none(path string) ([]byte, error) {
+	return nil, errors.New("no such file")
 }
 
-func holding(contents map[string]string) func(string) (string, error) {
-	return func(path string) (string, error) {
+func holding(contents map[string]string) func(string) ([]byte, error) {
+	return func(path string) ([]byte, error) {
 		text, ok := contents[path]
 		if !ok {
-			return "", errors.New("no such file")
+			return nil, errors.New("no such file")
 		}
-		return text, nil
+		return []byte(text), nil
 	}
 }
 

@@ -320,7 +320,7 @@ func TestLanguages(t *testing.T) {
 	})
 
 	t.Run("a target with plain captures names one segment per capture, exactly", func(t *testing.T) {
-		lang, exact, err := TargetLanguage("src/${area}/${name}.test.ts")
+		lang, exact, err := TargetLanguage("src/${area}/${name}.test.ts", nil)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -333,7 +333,7 @@ func TestLanguages(t *testing.T) {
 	})
 
 	t.Run("a target with a pascal capture is widened to any segment, not exactly", func(t *testing.T) {
-		lang, exact, err := TargetLanguage("src/nav/${name:pascal}Nav.tsx")
+		lang, exact, err := TargetLanguage("src/nav/${name:pascal}Nav.tsx", nil)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -344,10 +344,11 @@ func TestLanguages(t *testing.T) {
 	})
 
 	t.Run("a scope's language unions its positive patterns and reports a ! pattern", func(t *testing.T) {
-		lang, negated, _, err := ScopeLanguage([]string{"src/*.go", "lib/**", "!src/gen.go"})
+		scope, err := ParseScope([]string{"src/*.go", "lib/**", "!src/gen.go"})
 		if err != nil {
 			t.Fatal(err)
 		}
+		lang, negated := scope.Language, scope.Negated
 
 		re := language(t, lang)
 
@@ -357,10 +358,10 @@ func TestLanguages(t *testing.T) {
 	})
 
 	t.Run("a scope with no ! pattern and plain globs is exact", func(t *testing.T) {
-		_, negated, exact, err := ScopeLanguage([]string{"src/*.go"})
+		scope, err := ParseScope([]string{"src/*.go"})
 
-		if err != nil || negated || !exact {
-			t.Fatalf("negated %v exact %v err %v", negated, exact, err)
+		if err != nil || scope.Negated || !scope.Exact {
+			t.Fatalf("scope %+v err %v", scope, err)
 		}
 	})
 
@@ -372,9 +373,9 @@ func TestLanguages(t *testing.T) {
 			{"src/a?.ts", "src/a?.ts", "src/ab.ts"},
 			{"src/**/a.ts", "src/**/a.ts", "src/x/a.ts"},
 		} {
-			lang, exact, err := TargetLanguage(c.target)
+			lang, exact, err := TargetLanguage(c.target, nil)
 			if err != nil {
-				t.Fatalf("TargetLanguage(%q): %v", c.target, err)
+				t.Fatalf("TargetLanguage(%q, nil): %v", c.target, err)
 			}
 			re := language(t, lang)
 			if !exact || !re.MatchString(c.match) || re.MatchString(c.reject) {

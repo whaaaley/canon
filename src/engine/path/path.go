@@ -1,6 +1,7 @@
 package path
 
 import (
+	"cmp"
 	"fmt"
 	"regexp"
 	"slices"
@@ -333,11 +334,8 @@ func Expand(target string, captures map[string]string) (string, error) {
 	return out, nil
 }
 
-func TargetLanguage(target string) (string, bool, error) {
-	return TargetLanguageWith(target, nil)
-}
-
-func TargetLanguageWith(target string, markers map[string]string) (string, bool, error) {
+// TargetLanguage writes target as a regexp language, a bound capture as its marker from markers or as any capture value.
+func TargetLanguage(target string, markers map[string]string) (string, bool, error) {
 	if _, err := TargetCaptures(target); err != nil {
 		return "", false, err
 	}
@@ -372,32 +370,8 @@ func TargetLanguageWith(target string, markers map[string]string) (string, bool,
 	return lang.String(), exact, nil
 }
 
-func ScopeLanguage(patterns []string) (lang string, hasNegation bool, exact bool, err error) {
-	var alts []string
-	exact = true
-	for _, p := range patterns {
-		raw, negated := strings.CutPrefix(p, "!")
-		tmpl, err := Parse(raw)
-		if err != nil {
-			return "", false, false, err
-		}
-		if negated {
-			hasNegation = true
-			exact = false
-			continue
-		}
-		alts = append(alts, tmpl.Language())
-		if !tmpl.Exact() {
-			exact = false
-		}
-	}
-	return strings.Join(alts, "|"), hasNegation, exact, nil
-}
-
+// Compile matches glob with captures and ${ read as plain text, for an ignore glob Parse refuses.
 func Compile(glob string) *regexp.Regexp {
-	if tmpl, err := Parse(glob); err == nil {
-		return tmpl.matcher()
-	}
 	var out strings.Builder
 	out.WriteString("(?s)^")
 	for i := 0; i < len(glob); {
@@ -413,23 +387,31 @@ func Compile(glob string) *regexp.Regexp {
 	return regexp.MustCompile(out.String())
 }
 
-func Governs(patterns, paths []string) bool {
-	var kept, removed []*Template
-	for _, pattern := range patterns {
-		raw, negated := strings.CutPrefix(pattern, "!")
-		tmpl, err := Parse(raw)
-		if err != nil {
-			continue
+// Split parses each pattern, a leading ! putting it in negative, skipping a pattern that does not parse and returning the first such error.
+func Split(patterns []string) (positive, negative []*Template, err error) {
+	for _, p := range patterns {
+		raw, negated := strings.CutPrefix(p, "!")
+		tmpl, perr := Parse(raw)
+		switch {
+		case perr != nil:
+			err = cmp.Or(err, perr)
+		case negated:
+			negative = append(negative, tmpl)
+		default:
+			positive = append(positive, tmpl)
 		}
-		if negated {
-			removed = append(removed, tmpl)
-			continue
-		}
-		kept = append(kept, tmpl)
 	}
+	return positive, negative, err
+}
+
+func AnyMatches(patterns []*Template, p string) bool {
+	return slices.ContainsFunc(patterns, func(t *Template) bool { return t.Matches(p) })
+}
+
+func Governs(patterns, paths []string) bool {
+	kept, removed, _ := Split(patterns)
 	return slices.ContainsFunc(paths, func(p string) bool {
-		hit := func(t *Template) bool { return t.Matches(p) }
-		return slices.ContainsFunc(kept, hit) && !slices.ContainsFunc(removed, hit)
+		return AnyMatches(kept, p) && !AnyMatches(removed, p)
 	})
 }
 
@@ -437,57 +419,38 @@ func HasNegation(patterns []string) bool {
 	return slices.ContainsFunc(patterns, func(p string) bool { return strings.HasPrefix(p, "!") })
 }
 
+// Scope is a rule's paths as one language: the union of its positive patterns, exact when no pattern has a ! or a constraint the language leaves out.
 type Scope struct {
-	patterns    []string
-	positive    []*Template
-	hasNegation bool
-	exact       bool
-	allLiteral  bool
-	language    string
-	compiled    bool
-	machine     *text.Exact
+	Language   string
+	Negated    bool
+	Exact      bool
+	patterns   []string
+	positive   []*Template
+	allLiteral bool
+	compiled   bool
+	machine    *text.Exact
 }
 
 func ParseScope(patterns []string) (*Scope, error) {
-	s := &Scope{patterns: patterns, exact: true, allLiteral: true}
+	positive, negative, err := Split(patterns)
+	if err != nil {
+		return nil, err
+	}
+	s := &Scope{patterns: patterns, positive: positive, Negated: len(negative) > 0, Exact: len(negative) == 0, allLiteral: true}
 	var alts []string
-	for _, p := range patterns {
-		raw, negated := strings.CutPrefix(p, "!")
-		tmpl, err := Parse(raw)
-		if err != nil {
-			return nil, err
-		}
-		if negated {
-			s.hasNegation = true
-			s.exact = false
-			continue
-		}
-		s.positive = append(s.positive, tmpl)
-		alts = append(alts, tmpl.Language())
-		if !tmpl.Exact() {
-			s.exact = false
-		}
-		if tmpl.kind != matchLiteral {
-			s.allLiteral = false
-		}
+	for _, t := range positive {
+		alts = append(alts, t.language)
+		s.Exact = s.Exact && t.exact
+		s.allLiteral = s.allLiteral && t.kind == matchLiteral
 	}
-	s.language = strings.Join(alts, "|")
+	s.Language = strings.Join(alts, "|")
 	return s, nil
-}
-
-func (s *Scope) matchesPositive(p string) bool {
-	for _, t := range s.positive {
-		if t.Matches(p) {
-			return true
-		}
-	}
-	return false
 }
 
 func (s *Scope) exactMachine() *text.Exact {
 	if !s.compiled {
 		s.compiled = true
-		s.machine, _ = text.CompileExact(s.language)
+		s.machine, _ = text.CompileExact(s.Language)
 	}
 	return s.machine
 }
@@ -505,25 +468,25 @@ func (t *Template) sample() (string, bool) {
 }
 
 func (s *Scope) Contains(other *Scope) bool {
-	if s == nil || other == nil || len(s.patterns) == 0 || len(other.patterns) == 0 || s.hasNegation || other.hasNegation {
+	if s == nil || other == nil || len(s.patterns) == 0 || len(other.patterns) == 0 || s.Negated || other.Negated {
 		return false
 	}
 	if s == other || slices.Equal(s.patterns, other.patterns) {
 		return true
 	}
-	if !other.exact || s.language == "" || other.language == "" {
+	if !other.Exact || s.Language == "" || other.Language == "" {
 		return false
 	}
 	if s.allLiteral {
 		for _, t := range s.positive {
-			if !other.matchesPositive(t.Source) {
+			if !AnyMatches(other.positive, t.Source) {
 				return false
 			}
 		}
 		return true
 	}
 	for _, t := range s.positive {
-		if sample, ok := t.sample(); ok && !other.matchesPositive(sample) {
+		if sample, ok := t.sample(); ok && !AnyMatches(other.positive, sample) {
 			return false
 		}
 	}

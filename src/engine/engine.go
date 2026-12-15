@@ -43,20 +43,16 @@ func pathClashes(rules []Rule) ([]string, []string) {
 	var problems, warnings []string
 	type forbiddenScope struct {
 		rule  Rule
-		lang  string
-		neg   bool
-		exact bool
+		scope *path.Scope
 	}
 	var forbidden []forbiddenScope
 	for _, b := range rules {
 		if b.Gated || !b.Forbidden || b.Kind != "" {
 			continue
 		}
-		forbLang, forbNeg, forbExact, err := path.ScopeLanguage(b.Paths)
-		if err != nil {
-			continue
+		if scope, err := path.ParseScope(b.Paths); err == nil {
+			forbidden = append(forbidden, forbiddenScope{b, scope})
 		}
-		forbidden = append(forbidden, forbiddenScope{rule: b, lang: forbLang, neg: forbNeg, exact: forbExact})
 	}
 	for _, a := range rules {
 		if a.Gated || len(a.Exists) == 0 {
@@ -64,8 +60,8 @@ func pathClashes(rules []Rule) ([]string, []string) {
 		}
 		for _, f := range forbidden {
 			b := f.rule
-			forbLang, forbNeg, forbExact := f.lang, f.neg, f.exact
-			if forbNeg {
+			forbLang, forbExact := f.scope.Language, f.scope.Exact
+			if f.scope.Negated {
 				warnings = append(warnings, fmt.Sprintf("warning: %s and %s were not compared, since %s has ! patterns", a.Name, b.Name, b.Name))
 				continue
 			}
@@ -73,7 +69,7 @@ func pathClashes(rules []Rule) ([]string, []string) {
 				continue
 			}
 			for _, target := range a.Exists {
-				reqLang, _, err := path.TargetLanguage(target)
+				reqLang, _, err := path.TargetLanguage(target, nil)
 				if err != nil {
 					continue
 				}
@@ -95,12 +91,12 @@ func pathClashes(rules []Rule) ([]string, []string) {
 		}
 		markers := captureMarkers(a)
 		for _, target := range a.Exists {
-			reqLang, _, err := path.TargetLanguageWith(target, markers)
+			reqLang, _, err := path.TargetLanguage(target, markers)
 			if err != nil {
 				continue
 			}
 			for _, absent := range a.Absent {
-				forbLang, exact, err := path.TargetLanguageWith(absent, markers)
+				forbLang, exact, err := path.TargetLanguage(absent, markers)
 				if err != nil || !exact {
 					continue
 				}
@@ -119,13 +115,9 @@ func pathClashes(rules []Rule) ([]string, []string) {
 
 func captureMarkers(r Rule) map[string]string {
 	markers := map[string]string{}
+	positive, negative, _ := path.Split(r.Paths)
 	idx := 0
-	for _, p := range r.Paths {
-		raw := strings.TrimPrefix(p, "!")
-		tmpl, err := path.Parse(raw)
-		if err != nil {
-			continue
-		}
+	for _, tmpl := range slices.Concat(positive, negative) {
 		for _, name := range tmpl.Captures() {
 			if _, ok := markers[name]; !ok {
 				markers[name] = string(rune(0xE000+idx)) + "+"
@@ -197,10 +189,7 @@ func textClashes(rules []Rule) ([]string, []string) {
 		}
 	}
 	for _, a := range reqRules {
-		target := a.rule.Governed
-		if len(target) == 0 {
-			target = a.rule.Paths
-		}
+		target := scopeOf(a.rule)
 		for _, b := range forbRules {
 			if !a.scope.Contains(b.scope) {
 				continue
@@ -222,10 +211,7 @@ func textClashes(rules []Rule) ([]string, []string) {
 }
 
 func clashHead(a, b string) string {
-	if a == b {
-		return a + " cannot hold"
-	}
-	return fmt.Sprintf("%s and %s cannot both hold", a, b)
+	return value.CannotHold(slices.Compact([]string{a, b}))
 }
 
 func keyParticipants(rules []Rule, name string, key value.Key, includeGated bool) ([]Rule, []value.Entry, bool) {
@@ -252,11 +238,20 @@ func keyParticipants(rules []Rule, name string, key value.Key, includeGated bool
 }
 
 func valueClashes(rules []Rule, keys map[string]value.Key, paths []string) []string {
+	return keyClashes(rules, keys, paths, false)
+}
+
+// TreeValueClashes compares the keys a gated rule takes part in, on the tree, which Clashes leaves out since a gate depends on the files.
+func TreeValueClashes(rules []Rule, keys map[string]value.Key, paths []string) []string {
+	return keyClashes(rules, keys, paths, true)
+}
+
+func keyClashes(rules []Rule, keys map[string]value.Key, paths []string, gated bool) []string {
 	var problems []string
 	for _, name := range slices.Sorted(maps.Keys(keys)) {
 		key := keys[name]
-		participants, entries, _ := keyParticipants(rules, name, key, false)
-		if len(entries) == 0 {
+		participants, entries, hasActiveGated := keyParticipants(rules, name, key, gated)
+		if len(entries) == 0 || gated && !hasActiveGated {
 			continue
 		}
 		if msg := value.MixedType(name, entries); msg != "" {
@@ -264,30 +259,32 @@ func valueClashes(rules []Rule, keys map[string]value.Key, paths []string) []str
 			continue
 		}
 		if key.Scope == "project" {
-			if ids := value.Conflicting(entries, key.Values); ids != nil {
+			if ids := value.Conflicting(entries, key.Values); ids != nil && (!gated || anyGated(participants, ids)) {
 				problems = append(problems, fmt.Sprintf("Conflict: %s for %s across the project: %s", value.CannotHold(ids), name, value.Allows(entries, ids)))
 			}
 			continue
 		}
-		if staticRule, ok := innermostRule(participants); ok {
+		if staticRule, ok := innermostRule(participants); !gated && ok {
 			if names := value.Conflicting(entries, key.Values); names != nil {
 				targetRule := staticRule
-				if subset := rulesByName(participants, names); len(subset) > 0 {
-					if inner, ok := innermostRule(subset); ok {
-						targetRule = inner
-					}
+				if inner, ok := innermostRule(rulesByName(participants, names)); ok {
+					targetRule = inner
 				}
-				target := targetRule.Governed
-				if len(target) == 0 {
-					target = targetRule.Paths
-				}
-				problems = append(problems, fmt.Sprintf("Conflict: %s for %s on %s: %s", value.CannotHold(names), name, ShownPaths(target), value.Allows(entries, names)))
+				problems = append(problems, fmt.Sprintf("Conflict: %s for %s on %s: %s", value.CannotHold(names), name, ShownPaths(scopeOf(targetRule)), value.Allows(entries, names)))
 			}
 			continue
 		}
-		problems = append(problems, fileTreeClashes(name, key, participants, entries, paths, false)...)
+		problems = append(problems, fileTreeClashes(name, key, participants, entries, paths, gated)...)
 	}
 	return problems
+}
+
+// scopeOf is the paths a rule governs in the tree, or its patterns when it governs none.
+func scopeOf(r Rule) []string {
+	if len(r.Governed) == 0 {
+		return r.Paths
+	}
+	return r.Governed
 }
 
 func fileTreeClashes(name string, key value.Key, participants []Rule, entries []value.Entry, paths []string, requireGated bool) []string {
@@ -322,29 +319,6 @@ func fileTreeClashes(name string, key value.Key, participants []Rule, entries []
 	}
 	for _, lineKey := range order {
 		problems = append(problems, fmt.Sprintf("Conflict: %s for %s on %s: %s", cannotOf[lineKey], name, ShownPaths(filesOf[lineKey]), allowsOf[lineKey]))
-	}
-	return problems
-}
-
-func TreeValueClashes(rules []Rule, keys map[string]value.Key, paths []string) []string {
-	var problems []string
-	for _, name := range slices.Sorted(maps.Keys(keys)) {
-		key := keys[name]
-		participants, entries, hasActiveGated := keyParticipants(rules, name, key, true)
-		if !hasActiveGated {
-			continue
-		}
-		if msg := value.MixedType(name, entries); msg != "" {
-			problems = append(problems, msg)
-			continue
-		}
-		if key.Scope == "project" {
-			if ids := value.Conflicting(entries, key.Values); ids != nil && anyGated(participants, ids) {
-				problems = append(problems, fmt.Sprintf("Conflict: %s for %s across the project: %s", value.CannotHold(ids), name, value.Allows(entries, ids)))
-			}
-			continue
-		}
-		problems = append(problems, fileTreeClashes(name, key, participants, entries, paths, true)...)
 	}
 	return problems
 }

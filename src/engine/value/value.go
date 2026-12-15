@@ -122,13 +122,7 @@ func CannotHold(names []string) string {
 func formatValue(val any) string {
 	switch v := val.(type) {
 	case string:
-		return fmt.Sprintf("%q", v)
-	case int64:
-		return strconv.FormatInt(v, 10)
-	case float64:
-		return strconv.FormatFloat(v, 'g', -1, 64)
-	case bool:
-		return strconv.FormatBool(v)
+		return strconv.Quote(v)
 	case []any:
 		items := make([]string, len(v))
 		for i, item := range v {

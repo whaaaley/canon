@@ -28,16 +28,10 @@ type File struct {
 	Rules  []Rule
 }
 
-type Key struct {
-	Scope  string
-	Values []any
-}
+// Key and ValueRule are the engine's own types, so a loaded file passes to it unconverted.
+type Key = value.Key
 
-type ValueRule struct {
-	Key   string
-	Op    string
-	Value any
-}
+type ValueRule = value.Rule
 
 type Claim struct {
 	Op    string
@@ -86,10 +80,6 @@ var ruleOps = map[string]string{
 }
 
 var claimOps = map[string]bool{"contains": true, "not contains": true, "matches": true, "not matches": true}
-
-var keyScopes = map[string]bool{"file": true, "project": true}
-
-var kinds = map[string]bool{"file": true, "dir": true}
 
 var required = []string{"title", "paths", "why"}
 
@@ -199,11 +189,8 @@ func readRule(index int, table map[string]any, problems *[]string) Rule {
 	}
 	text := func(key string) string {
 		value, present := table[key]
-		if !present {
-			return ""
-		}
 		s, ok := value.(string)
-		if !ok {
+		if present && !ok {
 			report(key + " must be a string")
 		}
 		return s
@@ -233,16 +220,14 @@ func readRule(index int, table map[string]any, problems *[]string) Rule {
 		}
 		rule.Paths = paths
 	}
-	if kind, isText := table["kind"].(string); isText && !kinds[kind] {
+	if kind, isText := table["kind"].(string); isText && kind != "file" && kind != "dir" {
 		report("kind must be file or dir")
 	}
-	if value, present := table["forbidden"]; present {
-		b, ok := value.(bool)
-		if !ok {
-			report("forbidden must be a bool")
-		}
-		rule.Forbidden = b
+	forbidden, isBool := table["forbidden"].(bool)
+	if _, present := table["forbidden"]; present && !isBool {
+		report("forbidden must be a bool")
 	}
+	rule.Forbidden = forbidden
 	rule.Exists, _ = readStrings("exists")
 	rule.Absent, _ = readStrings("absent")
 	rule.If, _ = readStrings("if")
@@ -329,7 +314,7 @@ func readKeys(raw map[string]any, problems *[]string) map[string]Key {
 		}
 		key := Key{}
 		key.Scope, _ = entry["scope"].(string)
-		if !keyScopes[key.Scope] {
+		if key.Scope != "file" && key.Scope != "project" {
 			report("scope must be file or project")
 		}
 		if values, present := entry["values"]; present {

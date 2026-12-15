@@ -117,7 +117,7 @@ func failures(need string) []int {
 	return skips
 }
 
-func containsFold[Content string | []byte](text Content, need string, skips []int) bool {
+func containsFold(text []byte, need string, skips []int) bool {
 	k := 0
 	for i := 0; i < len(text); i++ {
 		b := text[i]
@@ -158,13 +158,7 @@ func (c *Claim) Required() bool {
 }
 
 func (c *Claim) Holds(text string) bool {
-	if c.literal {
-		return strings.Contains(text, c.Value)
-	}
-	if c.fold && !containsFold(text, c.need, c.skips) || !c.fold && !strings.Contains(text, c.need) {
-		return false
-	}
-	return c.matcher().MatchString(text)
+	return c.HoldsBytes([]byte(text))
 }
 
 // HoldsBytes tests file content without copying it.
@@ -257,11 +251,6 @@ func (e *Exact) hasMatch() bool {
 		e.checked = true
 	}
 	return e.nonEmpty
-}
-
-func Subset(a, b string) bool {
-	verdict, _ := SubsetWitness(a, b)
-	return verdict == Clashes
 }
 
 func SubsetWitness(a, b string) (Verdict, string) {

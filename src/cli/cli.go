@@ -40,17 +40,17 @@ func Run(args []string, dir string, stdout io.Writer) int {
 	var whyByName map[string]string
 	if len(problems) == 0 {
 		paths, err := files.List(dir, file.Ignore)
-		if err != nil {
-			return refusal(stdout, "canon: "+err.Error(), "canon could not list the project's files", "fix what the line above names, then run canon check again")
+		var rootDir *os.File
+		if err == nil {
+			rootDir, err = os.Open(dir)
 		}
-		rootDir, err := os.Open(dir)
 		if err != nil {
 			return refusal(stdout, "canon: "+err.Error(), "canon could not list the project's files", "fix what the line above names, then run canon check again")
 		}
 		defer rootDir.Close()
 		var warnings []string
 		var buffer bytes.Buffer
-		problems, warnings = check.RunBytes(file, paths, func(path string) ([]byte, error) {
+		problems, warnings = check.Run(file, paths, func(path string) ([]byte, error) {
 			return readGovernedAt(int(rootDir.Fd()), path, &buffer)
 		})
 		for _, warning := range warnings {
@@ -82,12 +82,11 @@ func loadRefusal(stdout io.Writer, err error) (int, bool) {
 	if err == nil {
 		return 0, false
 	}
-	next := "fix what the line above names, then run canon check again"
-	var refused rules.Refusal
-	if !errors.As(err, &refused) {
-		return refusal(stdout, "canon: "+err.Error(), "canon could not read the rules", next), true
+	message := "canon: " + err.Error()
+	if refused, ok := errors.AsType[rules.Refusal](err); ok {
+		message = refused.Message
 	}
-	return refusal(stdout, refused.Message, "canon could not read the rules", next), true
+	return refusal(stdout, message, "canon could not read the rules", "fix what the line above names, then run canon check again"), true
 }
 
 func runShow(dir string, paths []string, stdout io.Writer) int {
@@ -236,30 +235,19 @@ func conflictRuleNames(s string) []string {
 			return names
 		}
 		names = append(names, name)
-		if next, found := strings.CutPrefix(rest, ", "); found {
-			s = next
-			continue
+		next, found := strings.CutPrefix(rest, ", ")
+		if !found {
+			next, found = strings.CutPrefix(rest, " and ")
 		}
-		if next, found := strings.CutPrefix(rest, " and "); found {
-			s = next
-			continue
+		if !found {
+			return names
 		}
-		return names
+		s = next
 	}
 }
 
+// Splits off a leading rule name, which strconv.Quote wrote.
 func leadingQuote(s string) (quoted, rest string, ok bool) {
-	if len(s) == 0 || s[0] != '"' {
-		return "", s, false
-	}
-	for i := 1; i < len(s); i++ {
-		if s[i] == '\\' && i+1 < len(s) {
-			i++
-			continue
-		}
-		if s[i] == '"' {
-			return s[:i+1], s[i+1:], true
-		}
-	}
-	return "", s, false
+	quoted, err := strconv.QuotedPrefix(s)
+	return quoted, s[len(quoted):], err == nil
 }

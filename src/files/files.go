@@ -3,34 +3,28 @@ package files
 import (
 	"io/fs"
 	"path/filepath"
-	"regexp"
 	"strings"
 
 	"github.com/whaaaley/canon/src/engine/path"
 )
 
 type ignorePattern struct {
-	tmpl    *path.Template
-	re      *regexp.Regexp
+	matches func(string) bool
 	skipDir bool
-}
-
-func (g ignorePattern) matches(p string) bool {
-	if g.tmpl != nil {
-		return g.tmpl.Matches(p)
-	}
-	return g.re.MatchString(p)
 }
 
 func List(root string, ignore []string) ([]string, error) {
 	ignored := make([]ignorePattern, 0, len(ignore))
 	for _, glob := range ignore {
 		skipDir := glob == "**" || strings.HasSuffix(glob, "/**")
+		// A glob that parses as a template keeps its fast matchers, and any other is matched as a plain glob.
+		var matches func(string) bool
 		if tmpl, err := path.Parse(glob); err == nil {
-			ignored = append(ignored, ignorePattern{tmpl: tmpl, skipDir: skipDir})
-			continue
+			matches = tmpl.Matches
+		} else {
+			matches = path.Compile(glob).MatchString
 		}
-		ignored = append(ignored, ignorePattern{re: path.Compile(glob), skipDir: skipDir})
+		ignored = append(ignored, ignorePattern{matches, skipDir})
 	}
 	var paths []string
 	err := filepath.WalkDir(root, func(full string, entry fs.DirEntry, err error) error {
