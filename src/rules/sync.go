@@ -2,16 +2,16 @@ package rules
 
 import (
 	"fmt"
+	"github.com/whaaaley/canon/src/engine/text"
 	"maps"
 	"path/filepath"
-	"regexp"
 	"slices"
 	"strings"
 )
 
 type SyncPattern struct {
-	Item   *regexp.Regexp
-	Within *regexp.Regexp
+	Item   *text.Finder
+	Within *text.Finder
 }
 
 type Sync struct {
@@ -60,7 +60,7 @@ func readSync(entries []map[string]any, report func(string)) []Sync {
 	return comparisons
 }
 
-func readSyncPattern(entry map[string]any, field string, optional bool, report func(string)) *regexp.Regexp {
+func readSyncPattern(entry map[string]any, field string, optional bool, report func(string)) *text.Finder {
 	value, present := entry[field]
 	if optional && !present {
 		return nil
@@ -70,12 +70,12 @@ func readSyncPattern(entry map[string]any, field string, optional bool, report f
 		report(field + " must be a string")
 		return nil
 	}
-	compiled, err := regexp.Compile("(?m)" + pattern)
+	compiled, err := text.CompileFinder("(?m)" + pattern)
 	if err != nil {
 		report(fmt.Sprintf("%s does not compile: %v", field, err))
 		return nil
 	}
-	if compiled.NumSubexp() != 1 {
+	if compiled.Captures() != 1 {
 		report(field + " must have exactly one capture group")
 		return nil
 	}

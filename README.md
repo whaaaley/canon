@@ -176,7 +176,7 @@ Each tool gets those checks in its own format: `canon.toml` for canon, `.alint.y
 `results.json` holds every median with the fastest and slowest run.
 
 [konsistent](https://github.com/vercel-labs/konsistent) is omitted from the chart because it checks repository layout rather than plain file text and does not target low latency; see [Prior art](#prior-art) for how canon's Path checks relate to konsistent.
-Canon's Value checks and its clashes between rules have no counterpart in alint or Archgate, so the chart does not time them.
+Canon's Value checks, `sync` comparisons and clashes between rules have no counterpart in alint or Archgate, so the chart does not time them.
 
 To run it, install alint and Archgate, run `archgate init` in any folder to get the `rules.d.ts` its rules files reference, then from this repository's root:
 
@@ -196,6 +196,7 @@ What keeps it fast:
 - **Small tables.** Steps sit in rows made only when a step reads them, and a set is stored once, found by a hash of its contents.
 - **No search where none is needed.** Two `contains` claims are compared directly, a `contains` claim is never searched for whether some text can hold it, and a pair whose required claim's shortest text escapes the forbidden claim is settled by that text alone.
 - **A pattern skipped when it cannot match.** A file lacking the literal every match of a pattern needs is never run through the pattern.
+  A `sync` pattern jumps to that literal too: one starting a line with a literal is tried only at lines starting with it, and one that never spans lines runs only on the lines holding its literal.
 - **Each pattern compiled on first use.** A claim's regular expression and search machine are built only once a file or a search needs them.
 - **Fast path matching and containment.** Common capture-free globs match directly without compiling regular expressions, ignored `/**` folders are skipped without descending, and clash detection compares only rules with opposing claims using literal and witness checks before building automata.
 - **Each file read once.** One open handle on the project root reads each governed file into one reused buffer, tests it against every claim, and then reads the next file over it.

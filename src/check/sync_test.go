@@ -3,7 +3,7 @@ package check
 import (
 	"errors"
 	"fmt"
-	"regexp"
+	"github.com/whaaaley/canon/src/engine/text"
 	"slices"
 	"strings"
 	"testing"
@@ -12,7 +12,7 @@ import (
 )
 
 func TestSyncReportsReadErrorsAndStalePatterns(t *testing.T) {
-	pattern := rules.SyncPattern{Item: regexp.MustCompile(`^(.+)$`)}
+	pattern := rules.SyncPattern{Item: text.MustCompileFinder("(?m)^(.+)$")}
 	rule := rules.Rule{
 		Name:  `"Docs agree"`,
 		Paths: []string{"docs.txt", "missing.txt"},
@@ -35,7 +35,7 @@ func TestSyncReportsReadErrorsAndStalePatterns(t *testing.T) {
 }
 
 func TestSyncReusesReadsAndPreservesCaptures(t *testing.T) {
-	pattern := rules.SyncPattern{Item: regexp.MustCompile(`^(.+)$`)}
+	pattern := rules.SyncPattern{Item: text.MustCompileFinder("(?m)^(.+)$")}
 	rule := rules.Rule{
 		Name:   `"Docs agree"`,
 		Paths:  []string{"docs/**"},
