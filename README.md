@@ -1,4 +1,4 @@
-<h1 align="center"><img src="logos/canon-header-even.svg" alt="canon (n.): the body of rules a house writes for itself and is held to."></h1>
+<h1 align="center"><img src="assets/canon-header-even.svg" alt="canon (n.): the body of rules a house writes for itself and is held to."></h1>
 
 <p align="center">
   <a href="https://github.com/whaaaley/canon/actions/workflows/release.yaml"><img src="https://github.com/whaaaley/canon/actions/workflows/release.yaml/badge.svg" alt="Release"></a>
@@ -555,6 +555,7 @@ canon/
     fixtures/                   passing and breaking trees for Path checks
   bench/compare/                benchmark comparing canon against alint and Archgate
   results.json, results.svg     benchmark measurements and chart
+  assets/                       README header graphic
   scripts/                      check, bench-compare, and ci/create-release.sh
   .github/workflows/            check.yaml and release.yaml
 ```

@@ -860,11 +860,11 @@ bench/compare replaced the old measure and chart programs for the cross-tool com
 
 [[rule]]
 title = "Root holds only canon's allowed folders"
-paths = ["*", "!.github", "!logos", "!bench", "!scripts", "!src", "!testdata"]
+paths = ["*", "!.github", "!assets", "!bench", "!scripts", "!src", "!testdata"]
 kind = "dir"
 forbidden = true
 why = """
-The repository root holds only the six tracked folders (.github, logos, bench, scripts, src and testdata) beside ignored local tool state.
+The repository root holds only the six tracked folders (.github, assets, bench, scripts, src and testdata) beside ignored local tool state.
 """
 
 [[rule]]
@@ -893,12 +893,12 @@ Files under bench/ are limited to Go source files in bench/compare/, keeping str
 """
 
 [[rule]]
-title = "logos holds only SVG files"
-paths = ["logos/**", "!logos/*.svg"]
+title = "assets holds only SVG files"
+paths = ["assets/**", "!assets/*.svg"]
 kind = "file"
 forbidden = true
 why = """
-logos/ holds only top-level SVG assets, keeping raster exports and stray files out of logos/.
+assets/ holds only top-level SVG assets, keeping raster exports and stray files out of assets/.
 """
 
 [[rule]]
