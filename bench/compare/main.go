@@ -39,9 +39,10 @@ type spread struct {
 }
 
 type row struct {
-	Tool   string `json:"tool"`
-	Time   spread `json:"time"`
-	Memory spread `json:"memory"`
+	Tool    string `json:"tool"`
+	Version string `json:"version"`
+	Time    spread `json:"time"`
+	Memory  spread `json:"memory"`
 }
 
 type results struct {
@@ -129,7 +130,7 @@ func main() {
 			mib = append(mib, measureRSS(dir, scratch, t.run))
 		}
 		// The first run warms the file cache for the others, so it is dropped.
-		out.Rows = append(out.Rows, row{t.name, spreadOf(seconds[1:]), spreadOf(mib[1:])})
+		out.Rows = append(out.Rows, row{t.name, versionOf(t), spreadOf(seconds[1:]), spreadOf(mib[1:])})
 		fmt.Fprintf(os.Stderr, "%s %.1f ms %.1f MiB\n", t.name, out.Rows[len(out.Rows)-1].Time.Median, out.Rows[len(out.Rows)-1].Memory.Median)
 	}
 
@@ -138,6 +139,28 @@ func main() {
 	must(os.WriteFile("results.json", append(text, '\n'), 0o644))
 	must(os.WriteFile("results.svg", []byte(draw(out)), 0o644))
 	fmt.Printf("wrote results.json and results.svg for %s (%d files)\n", project, out.Files)
+}
+
+var versionPattern = regexp.MustCompile(`v?[0-9]+\.[0-9]+\.[0-9]+[^\s,)]*`)
+
+// canon is built from the working tree, so its version is the checkout's; alint and Archgate report their own.
+func versionOf(t tool) string {
+	cmd := exec.Command(t.run[0], "--version")
+	if t.name == "canon" {
+		cmd = exec.Command("git", "describe", "--tags", "--always", "--dirty")
+	}
+	text, err := cmd.Output()
+	if err != nil {
+		fail(fmt.Sprintf("compare: reading the %s version: %v", t.name, err))
+	}
+	if t.name == "canon" {
+		return strings.TrimSpace(string(text))
+	}
+	v := versionPattern.FindString(string(text))
+	if v == "" {
+		fail(fmt.Sprintf("compare: no version in %s --version output: %q", t.name, text))
+	}
+	return v
 }
 
 func cleanConfigs(dir string) {
@@ -263,11 +286,23 @@ func draw(out results) string {
 		`<style>.label, .value, .title, .heading { font: 13px ui-sans-serif, system-ui, sans-serif; fill: #6e7781 } .title { font-size: 14px; font-weight: 600 } .value { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px } .heading { font-weight: 600; fill: #8c959f } .theirs { fill: #8c959f; fill-opacity: 0.6 } .ours { fill: #2f81f7 }</style>`,
 		fmt.Sprintf(`<text x="0" y="16" class="title">%s</text>`, title),
 		fmt.Sprintf(`<text x="%d" y="16" text-anchor="end" class="label">%s</text>`, width, subtitle),
-		`<rect x="0" y="29" width="12" height="12" rx="2" class="ours"/>`,
-		`<text x="18" y="40" class="label">canon</text>`,
-		`<rect x="100" y="29" width="12" height="12" rx="2" class="theirs"/>`,
-		`<text x="118" y="40" class="label">alint, Archgate</text>`,
 	}
+	var ours string
+	var theirs []string
+	for _, r := range out.Rows {
+		if r.Tool == "canon" {
+			ours = "canon " + r.Version
+		} else {
+			theirs = append(theirs, r.Tool+" "+r.Version)
+		}
+	}
+	// The second key starts past the first label, at about 7px per character of the label font.
+	theirsX := 18 + 7*len(ours) + 24
+	lines = append(lines,
+		`<rect x="0" y="29" width="12" height="12" rx="2" class="ours"/>`,
+		fmt.Sprintf(`<text x="18" y="40" class="label">%s</text>`, ours),
+		fmt.Sprintf(`<rect x="%d" y="29" width="12" height="12" rx="2" class="theirs"/>`, theirsX),
+		fmt.Sprintf(`<text x="%d" y="40" class="label">%s</text>`, theirsX+18, strings.Join(theirs, ", ")))
 	metrics := []struct {
 		heading string
 		unit    string
