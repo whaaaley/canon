@@ -232,7 +232,7 @@ canon/
   bench/compare/                benchmark comparing canon against alint and Archgate
   results.json, results.svg     benchmark measurements and chart
   assets/                       README header graphic
-  scripts/                      check, bench-compare, and ci/create-release.sh
+  scripts/                      check, bench-compare, ci/create-release.sh, and hooks/post-commit
   .github/workflows/            check.yaml and release.yaml
 ```
 
@@ -245,6 +245,9 @@ Run each check from the repository's root:
   Tests that need files build them in their own temporary folders, and the Path checks also run every case in `fixtures/path` and every vector in `fixtures/glob`.
 - `scripts/check decisions` runs `canon check` on canon's own rules.
 - `scripts/check chart` checks the README image URL against the latest commit that changed `results.svg`. It needs full Git history.
+
+After each commit, `scripts/hooks/post-commit` runs `parity check --skip-missing` in `../via` and `../parity`, the checkouts that compare themselves with canon, and always exits 0.
+Run `git config core.hooksPath scripts/hooks` once per clone to turn it on.
 
 ## Code style
 

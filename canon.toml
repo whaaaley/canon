@@ -682,11 +682,11 @@ assets/ holds only top-level SVG assets, keeping raster exports and stray files 
 
 [[rule]]
 title = "scripts holds only canon's own scripts"
-paths = ["scripts/**", "!scripts/bench-compare", "!scripts/check", "!scripts/ci/create-release.sh"]
+paths = ["scripts/**", "!scripts/bench-compare", "!scripts/check", "!scripts/ci/create-release.sh", "!scripts/hooks/post-commit"]
 kind = "file"
 forbidden = true
 why = """
-Files under scripts/ are restricted to scripts/check, scripts/bench-compare, and scripts/ci/create-release.sh, keeping workflow wrappers and ad-hoc helpers out of canon.
+Files under scripts/ are restricted to scripts/check, scripts/bench-compare, scripts/ci/create-release.sh, and scripts/hooks/post-commit, which runs parity in the sibling checkouts that compare themselves with canon, keeping workflow wrappers and ad-hoc helpers out of canon.
 """
 
 [[rule.rejected]]
