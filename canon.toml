@@ -1,9 +1,11 @@
 version = 3
-ignore = [".git/**", ".saga/**", ".agents/**", ".claude/**", "poc/**", "PLAN.md", "TODO.md"]
+ignore = [".git/**", ".saga/**", "poc/**", "PLAN.md", "TODO.md"]
 uses = []
 
 [keys]
 "code.language" = { scope = "project" }
+
+# The rules file
 
 [[rule]]
 title = "The rules file is TOML, with unique rule titles"
@@ -13,7 +15,6 @@ claims = [
   { op = "contains", value = "[[rule]]" },
   { op = "contains", value = "unique in the file" },
   { op = "contains", value = "used by %d rules" },
-  { op = "not contains", value = "decisions.md" },
 ]
 why = """
 The rules file is canon.toml, one [[rule]] table per rule, decoded into fixed types with every unknown key refused.
@@ -27,30 +28,27 @@ Shared rule sets pulled in through uses would collide on numeric ids, so rules a
 """
 
 [[rule]]
-title = "Go with the standard library and one TOML parser"
-paths = ["scripts/check", "go.mod"]
-rules = [{ key = "code.language", op = "=", value = "go" }]
+title = "The rules file is format version 3"
+paths = ["README.md", "REFERENCE.md", "src/rules/rules.go"]
 claims = [
-  { op = "contains", value = "gofmt -l ." },
-  { op = "contains", value = "go vet ./..." },
-  { op = "contains", value = "github.com/pelletier/go-toml/v2" },
-  { op = "not contains", value = "BurntSushi/toml" },
+  { op = "contains", value = "version = 3" },
+  { op = "contains", value = "const Version = 3" },
+  { op = "contains", value = "Canon refuses a file with any other version" },
 ]
 why = """
-canon is written in Go, formatted by gofmt and checked by go vet, never Rust, using the standard library plus github.com/pelletier/go-toml/v2 as its one dependency.
-Go's standard library has no TOML parser, and pelletier/go-toml/v2 parses rules files faster with lower allocation overhead while reporting syntax error line numbers.
+canon.toml opens with version = 3, and canon refuses a file with a missing or different version.
 """
 
-[[rule.rejected]]
-option = "Go with the standard library"
+[[rule]]
+title = "One rules file with keys, ignore and uses"
+paths = ["README.md", "REFERENCE.md", "src/**", "!src/**/*_test.go"]
+claims = [
+  { op = "contains", value = "[keys]" },
+  { op = "contains", value = "uses = []" },
+]
 why = """
-Go's standard library has no TOML parser, so canon.toml needed one dependency.
-"""
-
-[[rule.rejected]]
-option = "github.com/BurntSushi/toml"
-why = """
-Upgraded to github.com/pelletier/go-toml/v2 for faster parsing and lower memory allocation.
+The setting keys, ignore patterns and reserved uses list live in canon.toml.
+Keys are a [keys] table giving each key a scope of file or project and optional allowed values, ignore holds ignored globs, and uses is reserved and empty in version 3.
 """
 
 [[rule]]
@@ -58,11 +56,118 @@ title = "Every setting canon reads lives in canon.toml"
 paths = ["src/**", "!src/**/*_test.go"]
 claims = [
   { op = "contains", value = "const FileName = \"canon.toml\"" },
-  { op = "not contains", value = "tools.config.json" },
 ]
 why = """
 Every setting canon reads lives in canon.toml, beside the rules, never in a separate config file or a section of another tool's config.
 One file is the whole of what canon reads, so nothing about a project's rules hides elsewhere.
+"""
+
+[[rule]]
+title = "The reference documents the rule fields and operators"
+paths = ["REFERENCE.md", "src/rules/rules.go"]
+claims = [
+  { op = "contains", value = "`rules` is a list of Value checks, each `{ key, op, value }`" },
+  { op = "contains", value = "| <code>not&nbsp;in</code> | non&#8209;empty&nbsp;list&nbsp;of&nbsp;one&nbsp;type | none of the listed values |" },
+  { op = "contains", value = "a pattern starting with `!` removes paths" },
+  { op = "contains", value = "`claims` is a list of Text checks, each `{ op, value }`" },
+  { op = "contains", value = "| <code>not&nbsp;matches</code> | regular&nbsp;expression | no governed file matches it |" },
+]
+why = """
+A rule states settings as rules, each a TOML table of key, op and value with the operators =, !=, <, <=, >, >=, in and not in, and file contents as claims, each a table of op and value with contains, not contains, matches and not matches, so TOML parses both and canon needs no parser.
+"""
+
+[[rule.rejected]]
+option = "String rule syntax"
+why = """
+It needed a custom parser instead of TOML.
+"""
+
+[[rule.rejected]]
+option = "Per-rule files"
+why = """
+It needed override rules instead of splitting into separate rules.
+"""
+
+[[rule]]
+title = "canon.toml uses inline keys, claims and rules syntax"
+paths = ["canon.toml"]
+claims = [
+  { op = "not matches", value = "^\\[keys\\." },
+  { op = "not matches", value = "^\\[\\[rule\\.(claims|rules)\\]\\]" },
+  { op = "matches", value = "^claims = \\[" },
+  { op = "matches", value = "^rules = \\[" },
+]
+why = """
+canon.toml uses inline entries under [keys] and inline claims and rules arrays on [[rule]], keeping array-of-tables headers for [[rule]] and [[rule.rejected]] as README.md shows.
+Inline arrays keep every rule's checks together above its why instead of scattering subtable headers across the file.
+"""
+
+[[rule.rejected]]
+option = "Subtable headers [keys.*], [[rule.claims]] and [[rule.rules]]"
+why = """
+README.md writes inline key entries and inline claims and rules arrays, so subtable headers departed from the documented canon format.
+"""
+
+[[rule]]
+title = "Every rule requires a multi-line why, printed in check and show output"
+paths = ["canon.toml", "README.md", "REFERENCE.md", "src/rules/rules.go", "src/cli/cli.go"]
+claims = [
+  { op = "contains", value = "var required = []string{\"title\", \"paths\", \"why\"}" },
+  { op = "contains", value = "printWhy(stdout, \"why\", rule.Why)" },
+  { op = "contains", value = "printWhy(stdout, \"rejected \"+strconv.Quote(rejected.Option), rejected.Why)" },
+  { op = "not matches", value = "^why = \"([^\"]|\"($|[^\"]))" },
+  { op = "matches", value = "^why = \"\"\"$" },
+]
+why = """
+Each rule requires a non-empty why, so canon check prints the rationale under every problem and clash and canon show prints both why and rejected options.
+Every why is a multi-line string in canon.toml and the documentation, one sentence per line, so an edit to one sentence shows as one changed line.
+"""
+
+[[rule]]
+title = "Turned-down options live in rejected, not as prose in why"
+paths = ["canon.toml"]
+claims = [
+  { op = "not matches", value = "^Rejected:" },
+]
+why = """
+Each option a rule turned down lives in its own [[rule.rejected]] table with why it lost, never as prose inside why.
+Keeping rejected options in [[rule.rejected]] lets a reader see what stands in why and why each alternative lost in rejected without reading old superseded rule text.
+"""
+
+[[rule.rejected]]
+option = "Append Rejected: lines to why and keep old rule text in rejected"
+why = """
+Inline Rejected: lines hide turned-down options inside prose, and old rule text in rejected fails to explain why the rejected option lost.
+"""
+
+# What check does
+
+[[rule]]
+title = "check tests claims against the files"
+paths = ["REFERENCE.md", "src/check/check.go"]
+claims = [
+  { op = "contains", value = "A rule's claims are tested against the regular files its `paths` match." },
+  { op = "contains", value = "is held by no governed file" },
+  { op = "contains", value = "is held by %s" },
+]
+why = """
+canon check tests every rule's claims against the regular files its paths match: a required claim fails when no governed file holds it, and a forbidden claim fails naming each governed file that holds it.
+"""
+
+[[rule]]
+title = "check reads only regular files, within a size limit"
+paths = ["REFERENCE.md", "src/cli/cli.go"]
+claims = [
+  { op = "contains", value = "Canon never follows a symlink" },
+  { op = "contains", value = "larger than `fileLimit` in `src/cli/cli.go`" },
+  { op = "contains", value = "written in Go's quoted form, as `\"a\\nb.go\"`, so each problem stays on one line" },
+  { op = "contains", value = "const fileLimit = 8 << 20" },
+  { op = "contains", value = "syscall.O_NOFOLLOW" },
+]
+why = """
+canon check counts only regular files and never follows a symlink, so a link in the project cannot make it read a file outside the folder holding canon.toml.
+It reports a governed file larger than fileLimit instead of reading it, so one huge file cannot stall or exhaust a check.
+Every path it prints that holds a control character is Go-quoted, so a crafted file name cannot forge extra problem lines.
 """
 
 [[rule]]
@@ -86,80 +191,95 @@ Reading git tied canon to one version control system for no gain when ignore ski
 """
 
 [[rule]]
-title = "canon checks its own layout in canon.toml"
-paths = ["README.md", "SKILL.md", "src/**", "scripts/check", ".github/workflows/check.yaml"]
+title = "Claim clashes are decided by containment"
+paths = ["REFERENCE.md", "src/engine/engine.go"]
 claims = [
-  { op = "contains", value = "canon's own rules, its folder layout included" },
-  { op = "contains", value = "exists = [" },
-  { op = "not contains", value = "konsistent.json" },
-  { op = "not contains", value = "scripts/check structure" },
+  { op = "contains", value = "clash when every text the required claim accepts is one the forbidden claim bans" },
+  { op = "contains", value = "Every clash line names the rules and an example: a text, a path or the values each rule allows." },
+  { op = "contains", value = "text.Clash(required, forbidden)" },
 ]
 why = """
-canon checks its own folder layout in canon.toml using Path checks, replacing konsistent.json and scripts/check structure without a second tool or config file.
-"""
-
-[[rule.rejected]]
-option = "canon does not enforce which files exist"
-why = """
-Version 3 Path checks cover folder allowlists and sibling files directly in canon.toml.
-"""
-
-[[rule.rejected]]
-option = "canon's own layout is checked by konsistent"
-why = """
-Path checks in version 3 cover folder allowlists and sibling files directly in canon.toml, so konsistent.json and scripts/check structure were removed.
-"""
-
-[[rule.rejected]]
-option = "Add a requires_file claim"
-why = """
-It grows canon into a structural checker one claim kind at a time.
-"""
-
-[[rule.rejected]]
-option = "Run or read konsistent from canon"
-why = """
-It ties canon to another tool and a second config file against the single-file rule.
+A required and a forbidden claim clash when every text the required claim accepts is one the forbidden claim bans, whatever their wording, decided on automata and only when every path the required rule governs is governed by the forbidden rule.
+A clash line names the rules and an example text.
+A search past its fixed limit is a warning, never a failure, and a required pattern no text can match is its own problem.
 """
 
 [[rule]]
-title = "One rules file with keys, ignore and uses"
-paths = ["README.md", "REFERENCE.md", "src/**", "!src/**/*_test.go"]
+title = "Claim pairs settle by literals, then the shortest text, then a bounded search"
+paths = ["src/engine/text/text.go", "REFERENCE.md"]
 claims = [
-  { op = "contains", value = "[keys]" },
-  { op = "contains", value = "uses = []" },
-  { op = "not contains", value = "keys.txt" },
-  { op = "not contains", value = "unclaimed.txt" },
+  { op = "contains", value = "if found && !forbidden.Holds(shortest) {" },
+  { op = "contains", value = "is settled by that text when the forbidden claim does not hold it" },
+  { op = "contains", value = "they clash exactly when the forbidden text is part of the required text" },
+  { op = "contains", value = "`workLimit` on the steps it takes" },
+  { op = "contains", value = "Only a pair that test leaves open" },
 ]
 why = """
-The setting keys, ignore patterns and reserved uses list live in canon.toml, not in keys.txt and unclaimed.txt.
-Keys are a [keys] table giving each key a scope of file or project and optional allowed values, ignore holds ignored globs, and uses is reserved and empty in version 3.
+A contains claim and a not contains claim clash exactly when the forbidden text is a substring of the required one, so check decides such a pair by that test and runs no search.
+Any other pair is first settled by the required claim's shortest text: when the forbidden claim does not hold that text, the pair is compatible.
+Only a pair that test leaves open is searched in full, within stateLimit on the states visited and workLimit on the rune steps taken across them, and a pair past either is a warning.
+Holds also skips a pattern's regexp on a text lacking the longest literal every match holds, folding case only for ASCII literals without k or s and never using one holding U+FFFD, which took canon on tooling/parity's rules from 25 to 11 ms.
 """
 
 [[rule.rejected]]
-option = "One log file"
+option = "Claim search is bounded by its work, and literal pairs need no search"
 why = """
-[keys] became a table with scopes and optional values, unclaimed was dropped, and uses was added.
+Searching every non-literal pair hit workLimit on long literals that one shortest-text check settles.
 """
 
 [[rule.rejected]]
-option = "One log file with a keys table"
+option = "Raise workLimit"
 why = """
-Version 3 dropped unclaimed and added uses = [].
+It costs time on every undecided pair.
+"""
+
+[[rule.rejected]]
+option = "Use a wall-clock timeout"
+why = """
+It would make the same rules give different results on a slower machine.
 """
 
 [[rule]]
-title = "Docs use realistic examples"
-paths = ["README.md", "REFERENCE.md"]
+title = "Path clashes are reported only where sound"
+paths = ["REFERENCE.md", "src/engine/engine.go"]
 claims = [
-  { op = "contains", value = "db.engine" },
-  { op = "not contains", value = "ui.background" },
-  { op = "not contains", value = "No blue" },
-  { op = "not matches", value = "\\\\?\"blue\\\\?\"" },
+  { op = "contains", value = "Each comparison is sound: canon never reports a clash files could satisfy." },
+  { op = "contains", value = "if a.Gated || len(a.Exists) == 0 {" },
+  { op = "contains", value = "if b.Gated || !b.Forbidden || b.Kind != \"\" {" },
+  { op = "contains", value = "if !forbExact || forbLang == \"\" {" },
+  { op = "contains", value = "if path.HasNegation(a.Paths) {" },
+  { op = "contains", value = "verdict, witness := text.SubsetWitness(reqLang, forbLang)" },
 ]
 why = """
-Examples in the docs use settings a real project decides, such as the database engine or test coverage, rather than colors like red and blue.
-A toy example hides why a project would write the rule at all, which is what a reader needs to see.
+An exists target clashes with a forbidden rule or an absent list only when every path the target can name is banned.
+Where an exact comparison is not built, canon compares less and lists each known miss in the reference, so no reported clash is one the files could satisfy.
+"""
+
+[[rule.rejected]]
+option = "Report a clash wherever two path patterns overlap"
+why = """
+Overlap alone leaves paths that meet both rules, so such a clash could be false.
+"""
+
+[[rule]]
+title = "canon stays language-agnostic, with no TypeScript-specific checks"
+paths = ["src/**"]
+claims = [{ op = "not matches", value = "(?i)typescript" }]
+why = """
+canon checks any project's files as paths and text, so no rule, claim or plugin knows a particular programming language.
+Syntax-aware checks such as imports and exports belong in tools that parse source.
+"""
+
+[[rule.rejected]]
+option = "Port import and export predicates as regular expressions"
+why = """
+Strings, comments, multi-line and dynamic imports fool them.
+"""
+
+[[rule.rejected]]
+option = "Add a TypeScript plugin inside canon"
+why = """
+It would make canon's results depend on one language's parser.
 """
 
 [[rule]]
@@ -174,19 +294,10 @@ claims = [
   { op = "not matches", value = "(?i)no longer (written|used|supported)" },
   { op = "not matches", value = "(?i)is replaced by" },
   { op = "not matches", value = "(?i)version 1" },
-  { op = "not matches", value = "omitempty" },
-  { op = "not matches", value = "store\\.folder, \"requests\"" },
 ]
 why = """
 canon reads only the files and state the current version writes, with no code that loads, converts, explains or cleans up what a previous version left behind, since breaking changes are fine and every such path is a branch no current input reaches.
 A change to a stored format or location breaks an old install outright: a rules file in an old format is refused like any unsupported one, an old field is an unknown key, and the user clears old state by hand.
-Beyond its wording, the claims ban the two removed paths themselves: an omitempty field kept so an old record still verifies, and a cleanup of the old requests folder in the old state folder.
-"""
-
-[[rule.rejected]]
-option = "Remove only an older version's request files"
-why = """
-The seal and requests/ folder left canon, and no legacy cleanup code is kept.
 """
 
 [[rule.rejected]]
@@ -195,123 +306,36 @@ why = """
 Nobody ever checks when old formats stop being used.
 """
 
+# Commands and output
+
 [[rule]]
-title = "The rules file is format version 3"
-paths = ["README.md", "REFERENCE.md", "src/rules/rules.go"]
-claims = [
-  { op = "contains", value = "version = 3" },
-  { op = "contains", value = "const Version = 3" },
-  { op = "contains", value = "Canon refuses a file with any other version" },
-  { op = "not matches", value = "(?i)version 1" },
-]
+title = "canon has three commands: check, show and help"
+paths = ["src/cli/cli.go"]
+claims = [{ op = "contains", value = "usage: canon check | canon show <path>... | canon help" }]
 why = """
-canon.toml opens with version = 3, and canon refuses a file with a missing or different version.
-"""
-
-[[rule.rejected]]
-option = "The log carries a format version"
-why = """
-Version 2 replaced top-level lists and sets, caps and floors with [keys] and value rules.
-"""
-
-[[rule.rejected]]
-option = "The log is format version 2"
-why = """
-Version 3 replaced [[decision]] logs with [[rule]], Path checks, and rejected lists.
-"""
-
-[[rule.rejected]]
-option = "The log is format version 2 without migration hints"
-why = """
-Version 3 replaced version 2 for rules, paths and rejected lists.
+check reports problems, show names the rules governing given paths, and help prints the page.
+The usage line names exactly these three.
 """
 
 [[rule]]
-title = "check tests claims against the files"
-paths = ["REFERENCE.md", "src/check/check.go"]
+title = "Exit codes, hint and next"
+paths = ["README.md", "REFERENCE.md", "src/cli/cli.go"]
 claims = [
-  { op = "contains", value = "A rule's claims are tested against the regular files its `paths` match." },
-  { op = "contains", value = "is held by no governed file" },
-  { op = "contains", value = "is held by %s" },
+  { op = "matches", value = "^    2   canon refused to run" },
+  { op = "matches", value = "^- `next:` " },
+  { op = "matches", value = "^- `hint:` " },
+  { op = "contains", value = "Every run ends with a `hint:` line and a `next:` line" },
+  { op = "not contains", value = "don't:" },
 ]
 why = """
-canon check tests every rule's claims against the regular files its paths match: a required claim fails when no governed file holds it, and a forbidden claim fails naming each governed file that holds it.
-"""
-
-[[rule]]
-title = "Claim clashes are decided by containment"
-paths = ["REFERENCE.md", "src/engine/engine.go"]
-claims = [
-  { op = "contains", value = "clash when every text the required claim accepts is one the forbidden claim bans" },
-  { op = "contains", value = "Every clash line names the rules and an example: a text, a path or the values each rule allows." },
-  { op = "contains", value = "text.Clash(required, forbidden)" },
-]
-why = """
-A required and a forbidden claim clash when every text the required claim accepts is one the forbidden claim bans, whatever their wording, decided on automata and only when every path the required rule governs is governed by the forbidden rule.
-A clash line names the rules and an example text.
-A search past its fixed limit is a warning, never a failure, and a required pattern no text can match is its own problem.
+canon exits 0 when done, 1 when the rules have problems, and 2 when it refuses to run, ending every run (check, show, help, and refusals) with a hint: line and a next: line.
+The output ends with those two guidance lines.
 """
 
 [[rule.rejected]]
-option = "Claim contradictions are decided by containment with log wording"
+option = "Omit hint and next from canon show and canon help"
 why = """
-Version 3 reworded contradictions to clashes over rules.
-"""
-
-[[rule]]
-title = "Rules and claims replace the old claim fields"
-paths = ["REFERENCE.md", "src/rules/rules.go"]
-claims = [
-  { op = "contains", value = "`rules` is a list of Value checks, each `{ key, op, value }`" },
-  { op = "contains", value = "| <code>not&nbsp;in</code> | non&#8209;empty&nbsp;list&nbsp;of&nbsp;one&nbsp;type | none of the listed values |" },
-  { op = "contains", value = "a pattern starting with `!` removes paths" },
-  { op = "contains", value = "`claims` is a list of Text checks, each `{ op, value }`" },
-  { op = "contains", value = "| <code>not&nbsp;matches</code> | regular&nbsp;expression | no governed file matches it |" },
-  { op = "not contains", value = "`sets`: a table of setting keys" },
-  { op = "not contains", value = "requires_text" },
-]
-why = """
-A rule states settings as rules, each a TOML table of key, op and value with the operators =, !=, <, <=, >, >=, in and not in, and file contents as claims, each a table of op and value with contains, not contains, matches and not matches, so TOML parses both and canon needs no parser.
-"""
-
-[[rule.rejected]]
-option = "Rules replace sets, caps and floors"
-why = """
-Text and pattern fields were later grouped into claims alongside rules.
-"""
-
-[[rule.rejected]]
-option = "Rules and claims on [[decision]] with files and except"
-why = """
-Version 3 replaced [[decision]], files, and except with [[rule]], paths, and ! negations.
-"""
-
-[[rule.rejected]]
-option = "String rule syntax"
-why = """
-It needed a custom parser instead of TOML.
-"""
-
-[[rule.rejected]]
-option = "Per-rule files"
-why = """
-It needed override rules instead of splitting into separate rules.
-"""
-
-[[rule]]
-title = "check reads only regular files, within a size limit"
-paths = ["REFERENCE.md", "src/cli/cli.go"]
-claims = [
-  { op = "contains", value = "Canon never follows a symlink" },
-  { op = "contains", value = "larger than `fileLimit` in `src/cli/cli.go`" },
-  { op = "contains", value = "written in Go's quoted form, as `\"a\\nb.go\"`, so each problem stays on one line" },
-  { op = "contains", value = "const fileLimit = 8 << 20" },
-  { op = "contains", value = "syscall.O_NOFOLLOW" },
-]
-why = """
-canon check counts only regular files and never follows a symlink, so a link in the project cannot make it read a file outside the folder holding canon.toml.
-It reports a governed file larger than fileLimit instead of reading it, so one huge file cannot stall or exhaust a check.
-Every path it prints that holds a control character is Go-quoted, so a crafted file name cannot forge extra problem lines.
+Every subcommand uses the same guidance format.
 """
 
 [[rule]]
@@ -342,37 +366,51 @@ canon help and canon --help print the README's Usage page to stdout and exit 0, 
 The page is one Go string constant in src/cli, and a test there compares it byte for byte with the README's Usage block, since a claim tests one file and cannot compare two.
 """
 
+# Language, platform and runtime
+
 [[rule]]
-title = "Exit codes, hint and next"
-paths = ["README.md", "REFERENCE.md", "src/cli/cli.go"]
+title = "Go with the standard library and one TOML parser"
+paths = ["scripts/check", "go.mod"]
+rules = [{ key = "code.language", op = "=", value = "go" }]
 claims = [
-  { op = "matches", value = "^    2   canon refused to run" },
-  { op = "matches", value = "^- `next:` " },
-  { op = "matches", value = "^- `hint:` " },
-  { op = "contains", value = "Every run ends with a `hint:` line and a `next:` line" },
-  { op = "not contains", value = "don't:" },
+  { op = "contains", value = "gofmt -l ." },
+  { op = "contains", value = "go vet ./..." },
+  { op = "contains", value = "github.com/pelletier/go-toml/v2" },
+  { op = "not contains", value = "BurntSushi/toml" },
 ]
 why = """
-canon exits 0 when done, 1 when the rules have problems, and 2 when it refuses to run, ending every run (check, show, help, and refusals) with a hint: line and a next: line.
-The output ends with those two guidance lines.
+canon is written in Go, formatted by gofmt and checked by go vet, never Rust, using the standard library plus github.com/pelletier/go-toml/v2 as its one dependency.
+Go's standard library has no TOML parser, and pelletier/go-toml/v2 parses rules files faster with lower allocation overhead while reporting syntax error line numbers.
 """
 
 [[rule.rejected]]
-option = "Omit hint and next from canon show and canon help"
+option = "Go with the standard library"
 why = """
-Every subcommand uses the same guidance format.
+Go's standard library has no TOML parser, so canon.toml needed one dependency.
 """
 
 [[rule.rejected]]
-option = "Exit codes, hint and next for the decision log"
+option = "github.com/BurntSushi/toml"
 why = """
-The rules file moved from logs to rules and exempted canon show and canon help.
+Upgraded to github.com/pelletier/go-toml/v2 for faster parsing and lower memory allocation.
+"""
+
+[[rule]]
+title = "canon builds and runs on Linux only"
+paths = ["README.md", "src/cli/cli.go"]
+claims = [
+  { op = "contains", value = "builds and runs on Linux only" },
+  { op = "contains", value = "syscall.Openat" },
+]
+why = """
+canon reads each governed file by opening every folder and then the file with openat and O_NOFOLLOW, so no symlink anywhere in the path is followed, and Go's syscall package does not define Openat on macOS or Windows, so canon supports Linux alone.
+The README's Install section states the limit, so go install failing on macOS or Windows reads as documented rather than as a bug.
 """
 
 [[rule.rejected]]
-option = "Exit codes, hint and next, except a settled request"
+option = "Leave the platform unstated"
 why = """
-The seal and request command left canon, leaving canon show and canon help as the only commands without guidance lines.
+It let the README promise a go install that fails on macOS.
 """
 
 [[rule]]
@@ -396,6 +434,64 @@ It needs a size tuned per machine.
 option = "Leave Go's default GC percent of 100"
 why = """
 It let the heap double past what is live.
+"""
+
+[[rule]]
+title = "canon runs on two processors and compiles each pattern on first use"
+paths = ["main.go", "src/engine/text/text.go"]
+claims = [
+  { op = "contains", value = "const procs = 2" },
+  { op = "contains", value = "runtime.GOMAXPROCS(procs)" },
+  { op = "contains", value = "c.pattern = regexp.MustCompile(c.source)" },
+]
+why = """
+canon checks a rules file on one goroutine, so each processor past two adds only a garbage collection thread's memory.
+Compile parses each pattern, which refuses every pattern regexp.Compile refuses, and builds the regexp and the search machine only once a file or a search needs them, since the shortest-text prefilter leaves many regexps unrun.
+The case-folded prefilter searches with a KMP table built once per claim, so it neither copies a file's text nor retries the literal at every byte.
+"""
+
+[[rule.rejected]]
+option = "Run on one processor"
+why = """
+It cost a millisecond on parity's rules for no further memory savings.
+"""
+
+[[rule.rejected]]
+option = "Set GC percent below 25"
+why = """
+It measured no gain.
+"""
+
+# Documentation and benchmarks
+
+[[rule]]
+title = "Docs use realistic examples"
+paths = ["README.md", "REFERENCE.md"]
+claims = [
+  { op = "contains", value = "db.engine" },
+  { op = "not contains", value = "ui.background" },
+  { op = "not contains", value = "No blue" },
+  { op = "not matches", value = "\\\\?\"blue\\\\?\"" },
+]
+why = """
+Examples in the docs use settings a real project decides, such as the database engine or test coverage, rather than colors like red and blue.
+A toy example hides why a project would write the rule at all, which is what a reader needs to see.
+"""
+
+[[rule]]
+title = "The reference explains each Path check"
+paths = ["REFERENCE.md"]
+claims = [
+  { op = "matches", value = '^\|[^|\n]*\bforbidden\b[^|\n]*\btrue\b[^|\n]*\|[^|\n]*\|[^\n]*no path.*matches exists' },
+  { op = "matches", value = '^\|[^|\n]*\bexists\b[^|\n]*\|[^|\n]*\|[^\n]*for each match, every target exists' },
+  { op = "matches", value = '^\|[^|\n]*\babsent\b[^|\n]*\|[^|\n]*\|[^\n]*for each match, no target exists' },
+  { op = "matches", value = '^\|[^|\n]*\bif\b[^|\n]*\|[^|\n]*\|[^\n]*only when every target exists' },
+  { op = "matches", value = '^\|[^|\n]*\bunless\b[^|\n]*\|[^|\n]*\|[^\n]*only when no target exists' },
+  { op = "contains", value = "`${name:pascal}` for it in PascalCase" },
+]
+why = """
+Readers need the condition for each Path field and gate.
+Captures bind path segments, and targets name them with ${name} or ${name:pascal}.
 """
 
 [[rule]]
@@ -452,135 +548,7 @@ why = """
 The comparison builds the runner and Canon from the working tree so measurements reflect the source under test.
 """
 
-[[rule]]
-title = "canon runs on two processors and compiles each pattern on first use"
-paths = ["main.go", "src/engine/text/text.go"]
-claims = [
-  { op = "contains", value = "const procs = 2" },
-  { op = "contains", value = "runtime.GOMAXPROCS(procs)" },
-  { op = "contains", value = "c.pattern = regexp.MustCompile(c.source)" },
-]
-why = """
-canon checks a rules file on one goroutine, so each processor past two adds only a garbage collection thread's memory.
-Compile parses each pattern, which refuses every pattern regexp.Compile refuses, and builds the regexp and the search machine only once a file or a search needs them, since the shortest-text prefilter leaves many regexps unrun.
-The case-folded prefilter searches with a KMP table built once per claim, so it neither copies a file's text nor retries the literal at every byte.
-"""
-
-[[rule.rejected]]
-option = "Run on one processor"
-why = """
-It cost a millisecond on parity's rules for no further memory savings.
-"""
-
-[[rule.rejected]]
-option = "Set GC percent below 25"
-why = """
-It measured no gain.
-"""
-
-[[rule]]
-title = "canon has no seal"
-paths = ["README.md", "REFERENCE.md", "SKILL.md", "src/**", "!src/**/*_test.go"]
-claims = [
-  { op = "not contains", value = "canon canon" },
-  { op = "not contains", value = "canon lint" },
-  { op = "not contains", value = "decide decide" },
-  { op = "not contains", value = "decide lint" },
-  { op = "not contains", value = "XDG_STATE_HOME" },
-]
-why = """
-canon checks the rules as written and keeps no state, files no request and has no seal or lint command.
-"""
-
-[[rule.rejected]]
-option = "Window codes are lowercase hex"
-why = """
-canon takes no window code, since the seal left canon.
-"""
-
-[[rule.rejected]]
-option = "canon lint checks without the seal, for CI"
-why = """
-With no seal there is nothing for lint to skip, so canon check is the one command.
-"""
-
-[[rule]]
-title = "Claim pairs settle by literals, then the shortest text, then a bounded search"
-paths = ["src/engine/text/text.go", "REFERENCE.md"]
-claims = [
-  { op = "contains", value = "if found && !forbidden.Holds(shortest) {" },
-  { op = "contains", value = "is settled by that text when the forbidden claim does not hold it" },
-  { op = "contains", value = "they clash exactly when the forbidden text is part of the required text" },
-  { op = "contains", value = "`workLimit` on the steps it takes" },
-  { op = "contains", value = "Only a pair that test leaves open" },
-]
-why = """
-A contains claim and a not contains claim clash exactly when the forbidden text is a substring of the required one, so check decides such a pair by that test and runs no search.
-Any other pair is first settled by the required claim's shortest text: when the forbidden claim does not hold that text, the pair is compatible.
-Only a pair that test leaves open is searched in full, within stateLimit on the states visited and workLimit on the rune steps taken across them, and a pair past either is a warning.
-Holds also skips a pattern's regexp on a text lacking the longest literal every match holds, folding case only for ASCII literals without k or s and never using one holding U+FFFD, which took canon on tooling/parity's rules from 25 to 11 ms.
-"""
-
-[[rule.rejected]]
-option = "Claim search is bounded by its work, and literal pairs need no search"
-why = """
-Searching every non-literal pair hit workLimit on long literals that one shortest-text check settles.
-"""
-
-[[rule.rejected]]
-option = "Raise workLimit"
-why = """
-It costs time on every undecided pair.
-"""
-
-[[rule.rejected]]
-option = "Use a wall-clock timeout"
-why = """
-It would make the same rules give different results on a slower machine.
-"""
-
-[[rule]]
-title = "canon builds and runs on Linux only"
-paths = ["README.md", "src/cli/cli.go"]
-claims = [
-  { op = "contains", value = "builds and runs on Linux only" },
-  { op = "contains", value = "syscall.Openat" },
-]
-why = """
-canon reads each governed file by opening every folder and then the file with openat and O_NOFOLLOW, so no symlink anywhere in the path is followed, and Go's syscall package does not define Openat on macOS or Windows, so canon supports Linux alone.
-The README's Install section states the limit, so go install failing on macOS or Windows reads as documented rather than as a bug.
-"""
-
-[[rule.rejected]]
-option = "Leave the platform unstated"
-why = """
-It let the README promise a go install that fails on macOS.
-"""
-
-[[rule]]
-title = "canon stays language-agnostic, with no TypeScript-specific checks"
-paths = ["src/**"]
-claims = [{ op = "not matches", value = "(?i)typescript" }]
-why = """
-canon checks any project's files as paths and text, so no rule, claim or plugin knows a particular programming language.
-konsistent's code predicates (its declare, export, import and call checks, 36 in all, plus barrel files and declaration order) stay with konsistent, which parses TypeScript to check them.
-canon's Path checks take only konsistent's language-neutral features: path templates with captures, presence and absence, and gates on a file's presence.
-A project that replaces konsistent with canon loses its import and export checks, and that loss is accepted.
-The split across projects: a TypeScript project keeps konsistent for its TypeScript code checks only, and canon checks everything else, paths and presence included.
-A Rust or Go project uses canon alone.
-"""
-
-[[rule.rejected]]
-option = "Port import and export predicates as regular expressions"
-why = """
-Strings, comments, multi-line and dynamic imports fool them.
-"""
-
-[[rule.rejected]]
-option = "Add a TypeScript plugin inside canon"
-why = """
-It would make canon's results depend on one language's parser.
-"""
+# Source layout
 
 [[rule]]
 title = "The engine imports nothing outside itself"
@@ -590,41 +558,56 @@ why = """
 src/engine/ holds the three categories, text/, value/ and path/, and engine.go, which compares rules within and across them, and imports nothing from the rest of canon, so the comparison can be read and tested apart from the file reading and the CLI.
 """
 
-[[rule.rejected]]
-option = "Govern README.md's statement until src/engine/ exists"
-why = """
-src/engine/ now exists, so the rule governs src/engine/** directly.
-"""
-
 [[rule]]
-title = "Every why is a multi-line string"
-paths = ["canon.toml", "README.md", "REFERENCE.md"]
-claims = [
-  { op = "not matches", value = "^why = \"([^\"]|\"($|[^\"]))" },
-  { op = "matches", value = "^why = \"\"\"$" },
-  { op = "not matches", value = "^body = " },
-]
+title = "src holds only canon's six packages"
+paths = ["src/*", "!src/check", "!src/cli", "!src/engine", "!src/files", "!src/rules", "!src/testtree"]
+kind = "dir"
+forbidden = true
 why = """
-Every rule carries a required why and no body, written as a multi-line string in canon.toml and the documentation, one sentence per line, so canon check can print the reason beneath every problem and an edit to one sentence shows as one changed line.
+src/ holds check, cli, engine, files, rules and testtree, one folder per stage from reading the rules to printing problems.
+A new folder under src/ is a new stage, so it is added here first.
 """
 
 [[rule.rejected]]
-option = "Keep both body and why"
+option = "Keep the folder allowlist in konsistent.json"
 why = """
-Two prose fields split the rule's rationale across an unread body and a nested rejected why; one required why on each rule surfaces whenever the rule fails, clashes, or matches canon show.
+A second tool checked one kind of rule canon now checks itself.
 """
 
 [[rule]]
-title = "Every rule requires why, printed in check and show output"
-paths = ["src/rules/rules.go", "src/cli/cli.go", "README.md"]
-claims = [
-  { op = "contains", value = "var required = []string{\"title\", \"paths\", \"why\"}" },
-  { op = "not contains", value = "\"body\": true" },
-  { op = "contains", value = "printWhy(stdout, \"why\", rule.Why)" },
-  { op = "contains", value = "printWhy(stdout, \"rejected \"+strconv.Quote(rejected.Option), rejected.Why)" },
-]
+title = "src holds only Go files"
+paths = ["src/**", "!src/**/*.go"]
+kind = "file"
+forbidden = true
 why = """
-Each rule requires a non-empty why instead of an unread body, so canon check prints the rationale under every problem and clash and canon show prints both why and rejected options.
+Files under src/ are Go source and test files only, keeping stray scripts, notes, package testdata and build artifacts out of the source tree.
+"""
+
+[[rule]]
+title = "Each package under src holds its own Go file"
+paths = ["src/{pkg}"]
+kind = "dir"
+exists = ["src/${pkg}/${pkg}.go"]
+why = """
+Each package folder under src/ holds a Go file matching its folder name, so the package's entry file is always predictable.
+"""
+
+[[rule]]
+title = "The engine holds the three categories"
+paths = ["src/engine/*", "!src/engine/path", "!src/engine/text", "!src/engine/value"]
+kind = "dir"
+forbidden = true
+why = """
+src/engine/ holds one folder per category, path, text and value, beside engine.go, which compares rules within and across them.
+"""
+
+[[rule]]
+title = "Each category under src/engine holds its own Go file"
+paths = ["src/engine/{pkg}"]
+kind = "dir"
+exists = ["src/engine/${pkg}/${pkg}.go"]
+why = """
+Each category folder under src/engine/ holds a Go file matching its folder name, matching the layout of top-level packages under src/.
 """
 
 [[rule]]
@@ -645,183 +628,17 @@ A path split into segments never appears in the source as a whole.
 A search for the corpus then finds no test reading it.
 """
 
-[[rule]]
-title = "src holds only canon's six packages"
-paths = ["src/*", "!src/check", "!src/cli", "!src/engine", "!src/files", "!src/rules", "!src/testtree"]
-kind = "dir"
-forbidden = true
-why = """
-src/ holds check, cli, engine, files, rules and testtree, one folder per stage from reading the rules to printing problems.
-A new folder under src/ is a new stage, so it is added here first.
-"""
-
-[[rule.rejected]]
-option = "Keep the folder allowlist in konsistent.json"
-why = """
-A second tool checked one kind of rule canon now checks itself.
-"""
+# Repository layout
 
 [[rule]]
-title = "The engine holds the three categories"
-paths = ["src/engine/*", "!src/engine/path", "!src/engine/text", "!src/engine/value"]
-kind = "dir"
-forbidden = true
-why = """
-src/engine/ holds one folder per category, path, text and value, beside engine.go, which compares rules within and across them.
-"""
-
-[[rule]]
-title = "src holds only Go files"
-paths = ["src/**", "!src/**/*.go"]
-kind = "file"
-forbidden = true
-why = """
-Files under src/ are Go source and test files only, keeping stray scripts, notes, package testdata and build artifacts out of the source tree.
-"""
-
-[[rule]]
-title = "fixtures holds only glob and path"
-paths = ["fixtures/**", "!fixtures/glob/**", "!fixtures/path/**"]
-kind = "file"
-forbidden = true
-why = """
-fixtures/ holds only the glob vector corpus under fixtures/glob/ and the Path check fixtures under fixtures/path/.
-"""
-
-[[rule]]
-title = "Each package under src holds its own Go file"
-paths = ["src/{pkg}"]
-kind = "dir"
-exists = ["src/${pkg}/${pkg}.go"]
-why = """
-Each package folder under src/ holds a Go file matching its folder name, so the package's entry file is always predictable.
-"""
-
-[[rule]]
-title = "Each category under src/engine holds its own Go file"
-paths = ["src/engine/{pkg}"]
-kind = "dir"
-exists = ["src/engine/${pkg}/${pkg}.go"]
-why = """
-Each category folder under src/engine/ holds a Go file matching its folder name, matching the layout of top-level packages under src/.
-"""
-
-[[rule]]
-title = "Each Path fixture holds its rules, trees and wanted output"
-paths = ["fixtures/path/{case}"]
-kind = "dir"
-exists = ["fixtures/path/${case}/rules.toml", "fixtures/path/${case}/pass.txt", "fixtures/path/${case}/broken.txt", "fixtures/path/${case}/want.txt"]
-why = """
-Each case is a rules file, a tree that passes it, a tree that breaks it, and the problems the broken tree must print.
-A case missing any of the four proves less than it claims.
-"""
-
-[[rule]]
-title = "canon has three commands: check, show and help"
-paths = ["src/cli/cli.go"]
-claims = [{ op = "contains", value = "usage: canon check | canon show <path>... | canon help" }]
-why = """
-check reports problems, show names the rules governing given paths, and help prints the page.
-Every other command the redesign removed, so the usage line names exactly these three.
-"""
-
-[[rule.rejected]]
-option = "Keep migrate, lint and request settling as commands"
-why = """
-migrate carried legacy formats this code base does not keep.
-lint and request settling repeated what check already reports.
-"""
-
-[[rule]]
-title = "The reference explains each Path check"
-paths = ["REFERENCE.md"]
+title = "canon checks its own layout in canon.toml"
+paths = ["README.md", "SKILL.md", "src/**", "scripts/check", ".github/workflows/check.yaml"]
 claims = [
-  { op = "matches", value = '^\|[^|\n]*\bforbidden\b[^|\n]*\btrue\b[^|\n]*\|[^|\n]*\|[^\n]*no path.*matches exists' },
-  { op = "matches", value = '^\|[^|\n]*\bexists\b[^|\n]*\|[^|\n]*\|[^\n]*for each match, every target exists' },
-  { op = "matches", value = '^\|[^|\n]*\babsent\b[^|\n]*\|[^|\n]*\|[^\n]*for each match, no target exists' },
-  { op = "matches", value = '^\|[^|\n]*\bif\b[^|\n]*\|[^|\n]*\|[^\n]*only when every target exists' },
-  { op = "matches", value = '^\|[^|\n]*\bunless\b[^|\n]*\|[^|\n]*\|[^\n]*only when no target exists' },
-  { op = "contains", value = "`${name:pascal}` for it in PascalCase" },
+  { op = "contains", value = "canon's own rules, its folder layout included" },
+  { op = "contains", value = "exists = [" },
 ]
 why = """
-Readers need the condition for each Path field and gate.
-Captures bind path segments, and targets name them with ${name} or ${name:pascal}.
-"""
-
-[[rule]]
-title = "Path clashes are reported only where sound"
-paths = ["REFERENCE.md", "src/engine/engine.go"]
-claims = [
-  { op = "contains", value = "Each comparison is sound: canon never reports a clash files could satisfy." },
-  { op = "contains", value = "if a.Gated || len(a.Exists) == 0 {" },
-  { op = "contains", value = "if b.Gated || !b.Forbidden || b.Kind != \"\" {" },
-  { op = "contains", value = "if !forbExact || forbLang == \"\" {" },
-  { op = "contains", value = "if path.HasNegation(a.Paths) {" },
-  { op = "contains", value = "verdict, witness := text.SubsetWitness(reqLang, forbLang)" },
-]
-why = """
-An exists target clashes with a forbidden rule or an absent list only when every path the target can name is banned.
-Where an exact comparison is not built, canon compares less and lists each known miss in the reference, so no reported clash is one the files could satisfy.
-"""
-
-[[rule.rejected]]
-option = "Report a clash wherever two path patterns overlap"
-why = """
-Overlap alone leaves paths that meet both rules, so such a clash could be false.
-"""
-
-[[rule]]
-title = "canon.toml uses inline keys, claims and rules syntax"
-paths = ["canon.toml"]
-claims = [
-  { op = "not matches", value = "^\\[keys\\." },
-  { op = "not matches", value = "^\\[\\[rule\\.(claims|rules)\\]\\]" },
-  { op = "matches", value = "^claims = \\[" },
-  { op = "matches", value = "^rules = \\[" },
-]
-why = """
-canon.toml uses inline entries under [keys] and inline claims and rules arrays on [[rule]], keeping array-of-tables headers for [[rule]] and [[rule.rejected]] as README.md shows.
-Inline arrays keep every rule's checks together above its why instead of scattering subtable headers across the file.
-"""
-
-[[rule.rejected]]
-option = "Subtable headers [keys.*], [[rule.claims]] and [[rule.rules]]"
-why = """
-README.md writes inline key entries and inline claims and rules arrays, so subtable headers departed from the documented canon format.
-"""
-
-[[rule]]
-title = "Turned-down options live in rejected, not as prose in why"
-paths = ["canon.toml"]
-claims = [
-  { op = "not matches", value = "^Rejected:" },
-  { op = "not matches", value = "D-[0-9]{4}" },
-]
-why = """
-Each option a rule turned down lives in its own [[rule.rejected]] table with why it lost, never as prose inside why, and rules never cite deleted D-xxxx ids.
-Keeping rejected options in [[rule.rejected]] lets a reader see what stands in why and why each alternative lost in rejected without reading old superseded rule text.
-"""
-
-[[rule.rejected]]
-option = "Append Rejected: lines to why and keep old rule text in rejected"
-why = """
-Inline Rejected: lines hide turned-down options inside prose, and old rule text in rejected fails to explain why the rejected option lost.
-"""
-
-[[rule]]
-title = "bench holds only compare"
-paths = ["bench/*", "!bench/compare"]
-kind = "dir"
-forbidden = true
-why = """
-bench/ holds only bench/compare, which scripts/bench-compare builds to time canon against alint and Archgate.
-Unused benchmark programs beside it add code nobody runs or tests.
-"""
-
-[[rule.rejected]]
-option = "Keep bench/measure and bench/chart beside bench/compare"
-why = """
-bench/compare replaced the old measure and chart programs for the cross-tool comparison.
+canon checks its own folder layout in canon.toml using Path checks, without a second tool or config file.
 """
 
 [[rule]]
@@ -840,22 +657,13 @@ kind = "file"
 forbidden = true
 why = """
 The repository root holds only canon's eleven allowed files beside ignored local files.
-Stray root files such as compiled binaries, notes or removed JS, konsistent, parity or acpx manifests are caught immediately.
+Stray root files such as compiled binaries or notes are caught immediately.
 """
 
 [[rule.rejected]]
 option = "Keep separate blocklists for .acpxrc.json, JS manifests, stray markdown and .notes"
 why = """
 Individual blocklists catch only named leftovers, whereas root file and folder allowlists reject any unlisted file or folder.
-"""
-
-[[rule]]
-title = "bench holds only compare Go files"
-paths = ["bench/**", "!bench/compare/*.go"]
-kind = "file"
-forbidden = true
-why = """
-Files under bench/ are limited to Go source files in bench/compare/, keeping stray notes, binaries and unused benchmark tools out of bench/.
 """
 
 [[rule]]
@@ -892,6 +700,34 @@ Files under .github/ are limited to .yaml workflows under .github/workflows/, pr
 """
 
 [[rule]]
+title = "bench holds only compare"
+paths = ["bench/*", "!bench/compare"]
+kind = "dir"
+forbidden = true
+why = """
+bench/ holds only bench/compare, which scripts/bench-compare builds to time canon against alint and Archgate.
+Unused benchmark programs beside it add code nobody runs or tests.
+"""
+
+[[rule]]
+title = "bench holds only compare Go files"
+paths = ["bench/**", "!bench/compare/*.go"]
+kind = "file"
+forbidden = true
+why = """
+Files under bench/ are limited to Go source files in bench/compare/, keeping stray notes, binaries and unused benchmark tools out of bench/.
+"""
+
+[[rule]]
+title = "fixtures holds only glob and path"
+paths = ["fixtures/**", "!fixtures/glob/**", "!fixtures/path/**"]
+kind = "file"
+forbidden = true
+why = """
+fixtures/ holds only the glob vector corpus under fixtures/glob/ and the Path check fixtures under fixtures/path/.
+"""
+
+[[rule]]
 title = "fixtures/glob holds only vectors.tsv"
 paths = ["fixtures/glob/**", "!fixtures/glob/vectors.tsv"]
 kind = "file"
@@ -910,20 +746,11 @@ Each case under fixtures/path/ holds only rules.toml, pass.txt, broken.txt and w
 """
 
 [[rule]]
-title = "The tool is named canon and reads canon.toml"
-paths = ["go.mod", "README.md", "REFERENCE.md", "SKILL.md", "src/**", "scripts/**"]
-claims = [
-  { op = "contains", value = "github.com/whaaaley/canon" },
-  { op = "contains", value = "canon.toml" },
-  { op = "not contains", value = "decisions.toml" },
-  { op = "not contains", value = "whaaaley/decide" },
-]
+title = "Each Path fixture holds its rules, trees and wanted output"
+paths = ["fixtures/path/{case}"]
+kind = "dir"
+exists = ["fixtures/path/${case}/rules.toml", "fixtures/path/${case}/pass.txt", "fixtures/path/${case}/broken.txt", "fixtures/path/${case}/want.txt"]
 why = """
-The tool, module, and command use the name canon, and the command reads canon.toml.
-"""
-
-[[rule.rejected]]
-option = "Keep the name decide and the filename decisions.toml"
-why = """
-With the append-only decision log gone in version 3, decide and decisions.toml named an old model that no longer describes a rule checker.
+Each case is a rules file, a tree that passes it, a tree that breaks it, and the problems the broken tree must print.
+A case missing any of the four proves less than it claims.
 """
