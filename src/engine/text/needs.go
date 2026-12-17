@@ -7,10 +7,8 @@ import (
 	"unicode/utf8"
 )
 
-// maxNeeds caps how many texts a set of needed texts may hold, so testing a line against the set stays cheap.
 const maxNeeds = 16
 
-// exactSet lists every text re can match when they are few and short enough to search for, or reports false.
 func exactSet(re *syntax.Regexp) ([]string, bool) {
 	switch re.Op {
 	case syntax.OpEmptyMatch:
@@ -66,7 +64,6 @@ func exactSet(re *syntax.Regexp) ([]string, bool) {
 	return nil, false
 }
 
-// product joins each text of a with each of b, or returns nil when that makes more than maxNeeds texts.
 func product(a, b []string) []string {
 	if len(a)*len(b) > maxNeeds {
 		return nil
@@ -80,8 +77,6 @@ func product(a, b []string) []string {
 	return out
 }
 
-// neededSet returns texts at least one of which every match of re holds, or nil when it finds none.
-// It prefers the set whose shortest text is longest, since a longer text appears on fewer lines.
 func neededSet(re *syntax.Regexp) []string {
 	if set, ok := exactSet(re); ok {
 		return withoutEmpty(set)
@@ -131,7 +126,6 @@ func neededSet(re *syntax.Regexp) []string {
 	return nil
 }
 
-// withoutEmpty returns set deduplicated, or nil when it holds the empty text, which every text holds.
 func withoutEmpty(set []string) []string {
 	if len(set) == 0 || slices.Contains(set, "") {
 		return nil

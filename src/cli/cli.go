@@ -185,7 +185,6 @@ func conflictRuleNames(s string) []string {
 	}
 }
 
-// Splits off a leading rule name, which strconv.Quote wrote.
 func leadingQuote(s string) (quoted, rest string, ok bool) {
 	quoted, err := strconv.QuotedPrefix(s)
 	return quoted, s[len(quoted):], err == nil

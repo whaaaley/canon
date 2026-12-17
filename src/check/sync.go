@@ -42,7 +42,7 @@ func syncStale(name string, positive, negative []*path.Template, files []string,
 	var problems []string
 	for i, pattern := range positive {
 		if len(hit) > 0 && !hit[i] {
-			continue // The ordinary stale check already reported this pattern.
+			continue
 		}
 		if !slices.ContainsFunc(files, func(p string) bool {
 			return pattern.Matches(p) && !path.AnyMatches(negative, p)

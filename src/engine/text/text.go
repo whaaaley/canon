@@ -9,22 +9,17 @@ import (
 )
 
 type Claim struct {
-	Op      Op
-	Value   string
-	source  string
-	pattern *regexp.Regexp
-	machine *machine
-	literal bool
-	// need is a text every match of the pattern holds, compared ignoring ASCII case when fold is set, so Holds skips the pattern on a text lacking it.
-	need string
-	fold bool
-	// skips is need's KMP failure table, built once so a folded search runs in linear time without copying the text.
-	skips []int
-	// search is the literal value, or need when unfolded, as bytes, so HoldsBytes converts it once rather than per file.
-	search []byte
-	// lines is set when no match can hold a newline, so HoldsBytes runs the pattern only on lines holding one of needs.
-	lines bool
-	// needs are texts at least one of which every match holds: need alone, or a set from neededSet whose shortest text is longer.
+	Op               Op
+	Value            string
+	source           string
+	pattern          *regexp.Regexp
+	machine          *machine
+	literal          bool
+	need             string
+	fold             bool
+	skips            []int
+	search           []byte
+	lines            bool
 	needs            [][]byte
 	shortestChecked  bool
 	shortestText     string
@@ -38,14 +33,11 @@ func Compile(op Op, value string) (*Claim, error) {
 		source = regexp.QuoteMeta(value)
 	}
 	claim := &Claim{Op: op, Value: value, source: source}
-	// Go regexp reads each invalid byte of a text as U+FFFD, so a value holding U+FFFD keeps the regexp to match the same texts.
 	claim.literal = op.literal() && !strings.ContainsRune(value, utf8.RuneError)
-	// A literal is tested with strings.Contains and searched only against a pattern, so its machine waits until a search needs it.
 	if claim.literal {
 		claim.search = []byte(value)
 		return claim, nil
 	}
-	// Parsing refuses every pattern regexp.Compile refuses, so the regexp and the machine wait until a file or a search needs them.
 	parsed, err := syntax.Parse(source, syntax.Perl)
 	if err != nil {
 		return nil, err
@@ -72,8 +64,6 @@ func Compile(op Op, value string) (*Claim, error) {
 	return claim, nil
 }
 
-// For folded literals, use an ASCII span without k or s, which fold to non-ASCII runes.
-// Go regexp decodes invalid bytes as U+FFFD, so literals holding U+FFFD are skipped.
 func needed(re *syntax.Regexp) (string, bool) {
 	switch re.Op {
 	case syntax.OpLiteral:
@@ -147,7 +137,6 @@ func containsFold(text []byte, need string, skips []int) bool {
 	return false
 }
 
-// Returns the claim's regexp, compiling it on first use, which cannot fail since Compile already parsed the source.
 func (c *Claim) matcher() *regexp.Regexp {
 	if c.pattern == nil {
 		c.pattern = regexp.MustCompile(c.source)
@@ -155,7 +144,6 @@ func (c *Claim) matcher() *regexp.Regexp {
 	return c.pattern
 }
 
-// Returns the claim's machine, compiling it on first use, which cannot fail since Compile already parsed the source or quoted the literal.
 func (c *Claim) states() *machine {
 	if c.machine == nil {
 		c.machine, _ = compileMachine(c.source)
@@ -177,7 +165,6 @@ func (c *Claim) Holds(text string) bool {
 	return c.matcher().MatchString(text)
 }
 
-// HoldsBytes tests file content without copying it.
 func (c *Claim) HoldsBytes(text []byte) bool {
 	if c.literal {
 		return bytes.Contains(text, c.search)
@@ -191,9 +178,6 @@ func (c *Claim) HoldsBytes(text []byte) bool {
 	return c.matcher().Match(text)
 }
 
-// holdsOnLines runs the pattern on each line holding one of needs, since no match spans lines.
-// A line slice keeps ^, $ and \b meaning what they mean in the whole text, as the pattern is multiline and a newline is no word character.
-// next keeps where each need next occurs, so each need is searched through the text once.
 func (c *Claim) holdsOnLines(text []byte) bool {
 	re := c.matcher()
 	var next [maxNeeds]int
@@ -249,7 +233,6 @@ func (c *Claim) shortestMatch() (string, bool, bool) {
 }
 
 func (c *Claim) Empty() bool {
-	// A literal is held by its own text, so it needs no search.
 	if c.literal {
 		return false
 	}
@@ -258,14 +241,12 @@ func (c *Claim) Empty() bool {
 }
 
 func Clash(required, forbidden *Claim) (Verdict, string) {
-	// Every text holding the required text holds the forbidden one exactly when the forbidden text is part of the required one, so two literals need no search.
 	if required.literal && forbidden.literal {
 		if strings.Contains(required.Value, forbidden.Value) {
 			return Clashes, required.Value
 		}
 		return Escapes, ""
 	}
-	// The required claim's own shortest text, when the forbidden claim does not hold it, already escapes, which a breadth-first search over a long literal may not reach within its limits.
 	shortest, found, _ := required.shortestMatch()
 	if found && !forbidden.Holds(shortest) {
 		return Escapes, ""

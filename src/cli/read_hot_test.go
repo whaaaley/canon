@@ -42,7 +42,6 @@ func TestGovernedReaderSwitchesFolders(t *testing.T) {
 	}
 }
 
-// Openat converts each file name to a C string, the one allocation per file Go's syscall package does not let canon avoid.
 func TestGovernedReaderAllocatesOncePerFile(t *testing.T) {
 	files := map[string]string{"src/a.go": "package a", "src/b.go": "package b", "src/c.go": "package c"}
 	reader := openReader(t, files)

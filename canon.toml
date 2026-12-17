@@ -797,6 +797,22 @@ why = """
 Text claims cannot see escape analysis, so each hot file carries a testing.AllocsPerRun test that fails when its per-file work allocates.
 """
 
+# Comments
+
+[[rule]]
+title = "Code holds no comments but upstream URLs"
+paths = ["**/*.go", "scripts/**"]
+kind = "file"
+claims = [
+  { op = "not matches", value = '(^|[^:/"`])//($|[^ g\n]|g($|[^o])|go($|[^:])| ($|[^h])| h($|[^t])| ht($|[^t])| htt($|[^p])| http($|[^s:])| https($|[^:]))' },
+  { op = "not matches", value = '^[ \t]*#($|[^! ]| ($|[^h])| h($|[^t])| ht($|[^t])| htt($|[^p])| http($|[^s:])| https($|[^:]))' },
+]
+why = """
+A comment in the code tends to argue for why the code is the way it is, which goes stale and invites the next change to argue back instead of fixing it.
+The code says what it does, and a known limitation or workaround is written in README.md or REFERENCE.md, where it is reviewed as documentation.
+A comment may hold only a URL to an upstream issue, as // https://github.com/golang/go/issues/... in Go or # https://... in a script, or be a //go: directive or a script's #! line.
+"""
+
 # Types
 
 [[rule]]

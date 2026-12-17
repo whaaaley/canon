@@ -187,6 +187,7 @@ scripts/bench-compare "$(command -v alint)" "$(command -v archgate)" <folder>/.a
 `scripts/bench-compare` builds canon and `bench/compare` from the working tree. The comparison uses `rsync` and GNU `/usr/bin/time`, and rewrites `results.json` and `results.svg`.
 `bench/compare` copies tracked files, writes each tool's rules into the copy, warms the file cache with one untimed run, and times `BENCH_RUNS` runs (15 by default).
 Each run is its own process, so memory is the whole peak, including each tool's runtime.
+Memory is read through `/usr/bin/time`, because a process Linux forks inherits its parent's peak memory, which would add `bench/compare`'s own Go heap to every tool.
 
 When the chart changes, commit `results.json` and `results.svg` first. Then run `git log -1 --abbrev=7 --format=%h -- results.svg`, use the returned commit hash as the README image's `v` parameter, and commit the README change separately. Run `scripts/check chart` to verify the URL before pushing both commits.
 
@@ -208,6 +209,15 @@ What keeps it fast:
   Canon's rules ban the allocations visible in a hot file's text, and an `AllocsPerRun` test beside each one fails when its per-file work allocates more.
 - **A small runtime.** Canon runs once and exits, so `main.go` triggers garbage collection sooner than Go's default.
   It also caps Go at two processors because the check runs on one goroutine and extra processors add only garbage-collection thread memory.
+
+### Limits the code works around
+
+These are facts about Go that shape the code, kept here because canon's code holds no comments but upstream URLs:
+
+- Go's `regexp` skips ahead only to a literal a pattern starts with, so canon searches for a text a pattern needs anywhere in it before running the pattern.
+- Go's `regexp` reads each invalid UTF-8 byte as U+FFFD, so a claim whose value holds U+FFFD is never tested as a plain literal, and no literal holding U+FFFD is used to skip a file.
+- Under `(?i)`, `k` and `s` also match the Kelvin sign and the long s, which are not ASCII, so a case-folded skip-ahead literal uses only an ASCII span without `k` or `s`.
+- Go's `syscall.Openat` copies each file name into a C string, the one allocation per file canon cannot avoid.
 
 ## Prior art
 
@@ -254,6 +264,13 @@ Run each check from the repository's root:
 
 After each commit, `scripts/hooks/post-commit` runs `parity check --skip-missing` in `../via` and `../parity`, the checkouts that compare themselves with canon, and always exits 0.
 Run `git config core.hooksPath scripts/hooks` once per clone to turn it on.
+
+## Releases
+
+`.github/workflows/release.yaml` runs `scripts/ci/create-release.sh` once the checks pass.
+It tags the next patch within the release series, on the commit the checks ran on, since without `--target` the `gh` CLI tags the default branch's newest commit.
+A tag is never moved or reused, because the Go module proxy caches each version for good.
+When the previous tag is already at HEAD, the release notes carry the head commit rather than an empty range.
 
 ## Code style
 

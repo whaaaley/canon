@@ -17,7 +17,6 @@ func List(root string, ignore []string) ([]string, error) {
 	ignored := make([]ignorePattern, 0, len(ignore))
 	for _, glob := range ignore {
 		skipDir := glob == "**" || strings.HasSuffix(glob, "/**")
-		// A glob that parses as a template keeps its fast matchers, and any other is matched as a plain glob.
 		var matches func(string) bool
 		if tmpl, err := path.Parse(glob); err == nil {
 			matches = tmpl.Matches

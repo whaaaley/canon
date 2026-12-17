@@ -180,7 +180,6 @@ func holds(val any, rule Rule) bool {
 	case NotIn:
 		return !slices.ContainsFunc(listed(rule), func(v any) bool { return equal(val, v) })
 	case Less, LessEqual, Greater, GreaterEqual:
-		// ordered below
 	}
 	order, ok := compare(val, rule.Value)
 	if !ok {
@@ -196,7 +195,6 @@ func holds(val any, rule Rule) bool {
 	case GreaterEqual:
 		return order >= 0
 	case Equal, NotEqual, In, NotIn:
-		// returned by the switch above
 	}
 	return false
 }
@@ -219,7 +217,6 @@ func openRangeHolds(rules []Rule) bool {
 				high, highOpen = bound, rule.Op == Less
 			}
 		case Equal, NotEqual, In, NotIn:
-			// not a bound on an open range
 		}
 	}
 	if low == nil || high == nil {
@@ -242,7 +239,6 @@ func listed(rule Rule) []any {
 	return []any{rule.Value}
 }
 
-// Reports whether two values are the same, comparing numbers by value so 1 equals 1.0.
 func equal(a, b any) bool {
 	if order, ok := compare(a, b); ok {
 		return order == 0

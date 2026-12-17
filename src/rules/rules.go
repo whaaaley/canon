@@ -29,7 +29,6 @@ type File struct {
 	Rules  []Rule
 }
 
-// Key and ValueRule are the engine's own types, so a loaded file passes to it unconverted.
 type Key = value.Key
 
 type ValueRule = value.Rule

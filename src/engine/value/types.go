@@ -1,6 +1,5 @@
 package value
 
-// Scope is where a key's value rules must agree: across the whole project, or per file.
 type Scope string
 
 const (
@@ -8,7 +7,6 @@ const (
 	ScopeProject Scope = "project"
 )
 
-// Op is a value rule's comparison.
 type Op string
 
 const (
@@ -22,7 +20,6 @@ const (
 	NotIn        Op = "not in"
 )
 
-// Type is the type of a value in canon.toml, as messages name it; NoType is a value of any other type.
 type Type string
 
 const (

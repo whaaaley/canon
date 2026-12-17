@@ -76,7 +76,6 @@ func pathClashes(rules []Rule) ([]string, []string) {
 				verdict, witness := text.SubsetWitness(reqLang, forbLang)
 				switch verdict {
 				case text.Escapes:
-					// no clash
 				case text.Clashes:
 					problems = append(problems, fmt.Sprintf("Conflict: %s: %s needs %s, which %s forbids", clashHead(a.Name, b.Name), a.Name, ShownPath(witness), b.Name))
 				case text.Undecided:
@@ -105,7 +104,6 @@ func pathClashes(rules []Rule) ([]string, []string) {
 				verdict, witness := text.SubsetWitness(reqLang, forbLang)
 				switch verdict {
 				case text.Escapes:
-					// no clash
 				case text.Clashes:
 					problems = append(problems, fmt.Sprintf("Conflict: %s cannot hold: %s needs %s, which %s forbids", a.Name, a.Name, ShownPath(readableWitness(witness)), a.Name))
 				case text.Undecided:
@@ -203,7 +201,6 @@ func textClashes(rules []Rule) ([]string, []string) {
 					verdict, witness := text.Clash(required, forbidden)
 					switch verdict {
 					case text.Escapes:
-						// no clash
 					case text.Clashes:
 						problems = append(problems, fmt.Sprintf("Conflict: %s on %s: %s %s %q requires %q, which %s %s %q forbids", clashHead(a.rule.Name, b.rule.Name), ShownPaths(target), a.rule.Name, required.Op, required.Value, witness, b.rule.Name, forbidden.Op, forbidden.Value))
 					case text.Undecided:
@@ -247,7 +244,6 @@ func valueClashes(rules []Rule, keys map[string]value.Key, paths []string) []str
 	return keyClashes(rules, keys, paths, false)
 }
 
-// TreeValueClashes compares the keys a gated rule takes part in, on the tree, which Clashes leaves out since a gate depends on the files.
 func TreeValueClashes(rules []Rule, keys map[string]value.Key, paths []string) []string {
 	return keyClashes(rules, keys, paths, true)
 }
@@ -285,7 +281,6 @@ func keyClashes(rules []Rule, keys map[string]value.Key, paths []string, gated b
 	return problems
 }
 
-// scopeOf is the paths a rule governs in the tree, or its patterns when it governs none.
 func scopeOf(r Rule) []string {
 	if len(r.Governed) == 0 {
 		return r.Paths
@@ -368,7 +363,6 @@ func rulesByName(rules []Rule, names []string) []Rule {
 	return out
 }
 
-// ShownPath writes a path holding invalid UTF-8 or any non-printable rune in Go's quoted form, so a file name cannot break a problem onto a second line.
 func ShownPath(p string) string {
 	if !utf8.ValidString(p) || strings.IndexFunc(p, func(r rune) bool { return !unicode.IsPrint(r) }) >= 0 {
 		return strconv.Quote(p)

@@ -1,6 +1,5 @@
 package path
 
-// Kind limits a rule's paths to files or to folders; KindAny matches both.
 type Kind string
 
 const (

@@ -242,7 +242,6 @@ func TestCheckReads(t *testing.T) {
 	})
 
 	t.Run("reports a governed file larger than the file limit without reading it", func(t *testing.T) {
-		// The check runs in a child test process capped at 4 GiB, so reading the whole sparse terabyte fails that child alone.
 		if os.Getenv("CANON_SPARSE_CHILD") == "" {
 			ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
 			defer cancel()

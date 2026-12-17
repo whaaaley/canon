@@ -7,8 +7,6 @@ type result struct {
 	path  string
 }
 
-// scanFiles reads each governed file once and tests it against every claim on it, so it runs once per file.
-// It records only what holds, so a file breaking no forbidden claim adds nothing to held.
 func scanFiles(order []string, readers map[string][]*text.Claim, syncReads map[string][]syncRead, read func(string) ([]byte, error), held map[result]bool, failures map[string]error) {
 	for _, p := range order {
 		content, err := read(p)

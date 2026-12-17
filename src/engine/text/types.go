@@ -8,7 +8,6 @@ const (
 	Undecided
 )
 
-// Op is a claim's operator: a required claim (Contains, Matches) or its forbidden form.
 type Op string
 
 const (

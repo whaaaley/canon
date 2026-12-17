@@ -13,7 +13,6 @@ import (
 	"github.com/whaaaley/canon/src/rules"
 )
 
-// Run consumes each read buffer before calling read again, so read can reuse its storage.
 func Run(file rules.File, paths []string, read func(string) ([]byte, error)) ([]string, []string) {
 	var problems []string
 	engineKeys := file.Keys
@@ -36,7 +35,6 @@ func Run(file rules.File, paths []string, read func(string) ([]byte, error)) ([]
 		for _, p := range entries {
 			var captures map[string]string
 			matched := false
-			// The first matching pattern binds the captures, and the rest are tried only to mark them hit for the stale check.
 			for j, tmpl := range positive {
 				if matched && unhit == 0 {
 					break
@@ -203,9 +201,7 @@ func (t fileTree) gatePasses(r rules.Rule, captures map[string]string) bool {
 	return t.targetsMatch(r.If, captures, true) && t.targetsMatch(r.Unless, captures, false)
 }
 
-// Each file is read once for all its claims and comparisons, then its buffer can be reused.
 func fileProblems(active []rules.Rule, compiled [][]*text.Claim, governed [][]string, files map[string]bool, read func(string) ([]byte, error)) []string {
-	// Count each path's claims first, so every path's list is a window of one shared slice instead of a slice grown on its own.
 	var order []string
 	counts := map[string]int{}
 	pairs := 0

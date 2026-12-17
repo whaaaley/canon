@@ -10,7 +10,6 @@ case "${1:-}" in
       exit 1
     fi
     go vet ./...
-    # Every switch on one of canon's own enum types names each value; regexp/syntax's enums are Go's, not canon's.
     go run github.com/nishanths/exhaustive/cmd/exhaustive@v0.18.0 -typeignore '^regexp/syntax\.' ./...
     ;;
   test)

@@ -204,7 +204,6 @@ func (t *Template) Matches(p string) bool {
 	case matchSingleStar:
 		return len(p) >= len(t.prefix)+len(t.suffix) && strings.HasPrefix(p, t.prefix) && strings.HasSuffix(p, t.suffix) && strings.IndexByte(p[len(t.prefix):len(p)-len(t.suffix)], '/') < 0
 	case matchRegex:
-		// matched by the regular expression below
 	}
 	if len(t.groups) == 0 {
 		return t.matcher().MatchString(p)
@@ -256,7 +255,6 @@ func (t *Template) Language() string {
 	return t.language
 }
 
-// Matches ${name} and ${name:modifier} capture references in path targets.
 var refPattern = regexp.MustCompile(`\$\{([a-zA-Z][a-zA-Z0-9_]*)(?::([a-zA-Z]+))?\}`)
 
 func toPascalCase(s string) string {
@@ -326,7 +324,6 @@ func Expand(target string, captures map[string]string) (string, error) {
 	return out, nil
 }
 
-// TargetLanguage writes target as a regexp language, a bound capture as its marker from markers or as any capture value.
 func TargetLanguage(target string, markers map[string]string) (string, bool, error) {
 	if _, err := TargetCaptures(target); err != nil {
 		return "", false, err
@@ -362,7 +359,6 @@ func TargetLanguage(target string, markers map[string]string) (string, bool, err
 	return lang.String(), exact, nil
 }
 
-// Compile matches glob with captures and ${ read as plain text, for an ignore glob Parse refuses.
 func Compile(glob string) *regexp.Regexp {
 	var out strings.Builder
 	out.WriteString("(?s)^")
@@ -379,7 +375,6 @@ func Compile(glob string) *regexp.Regexp {
 	return regexp.MustCompile(out.String())
 }
 
-// Split parses each pattern, a leading ! putting it in negative, skipping a pattern that does not parse and returning the first such error.
 func Split(patterns []string) (positive, negative []*Template, err error) {
 	for _, p := range patterns {
 		raw, negated := strings.CutPrefix(p, "!")
@@ -411,7 +406,6 @@ func HasNegation(patterns []string) bool {
 	return slices.ContainsFunc(patterns, func(p string) bool { return strings.HasPrefix(p, "!") })
 }
 
-// Scope is a rule's paths as one language: the union of its positive patterns, exact when no pattern has a ! or a constraint the language leaves out.
 type Scope struct {
 	Language   string
 	Negated    bool
@@ -456,7 +450,6 @@ func (t *Template) sample() (string, bool) {
 	case matchPrefixSuffix, matchSingleStar:
 		return t.prefix + t.suffix, true
 	case matchRegex:
-		// a regular expression has no sample without a search
 	}
 	return "", false
 }

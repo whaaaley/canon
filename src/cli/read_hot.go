@@ -14,9 +14,6 @@ var (
 
 const openFlags = syscall.O_RDONLY | syscall.O_NOFOLLOW | syscall.O_CLOEXEC | syscall.O_NONBLOCK
 
-// governedReader reads regular files below root without following symlinks, once per governed file.
-// It keeps the last folder it opened, so files listed together in one folder open that folder once.
-// The returned bytes are valid until the next read.
 type governedReader struct {
 	root   int
 	dir    string
@@ -63,7 +60,6 @@ func (r *governedReader) read(path string) ([]byte, error) {
 	if stat.Mode&syscall.S_IFMT != syscall.S_IFREG {
 		return nil, errNotRegular
 	}
-	// Read one byte past the limit, so a file that grew past it since Fstat is still refused.
 	want := int(min(stat.Size, fileLimit)) + 1
 	if cap(r.buffer) < want {
 		r.buffer = slices.Grow(r.buffer[:0], want)
@@ -93,7 +89,6 @@ func (r *governedReader) read(path string) ([]byte, error) {
 	return buf[:n], nil
 }
 
-// Opens each folder of dir with O_NOFOLLOW from the one before, so no symlink anywhere in dir is followed.
 func openDirNoFollowAt(root int, dir string) (int, error) {
 	parent, owned := root, false
 	rest := dir

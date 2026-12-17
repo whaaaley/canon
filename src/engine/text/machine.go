@@ -8,27 +8,19 @@ import (
 
 const stateLimit = 200000
 
-// workLimit caps the steps a search takes, summed as the machine states each step advances, since a few states holding many threads each can cost more than stateLimit allows.
 const workLimit = 20000000
 
-// Searches revisit the same state sets repeatedly, so machine interns each set and caches its transitions and acceptance.
 type machine struct {
-	prog *syntax.Prog
-	sets [][]uint32
-	// ids finds a set by the hash of its instructions, chaining sets that share a hash through later, so a set is kept once rather than again as a map key.
-	ids   map[uint64]int32
-	later []int32
-	// rows numbers, per set and previous class, that pair's row in steps plus one, or 0 while no step has read it, so a set costs four numbers until a step reads it.
-	// A row holds one entry per alphabet rune: the next set's number plus one, or 0 while not yet worked out.
-	rows  [][classes]int32
-	steps [][]int32
-	// accepting holds, per set, one entry per previous class: 0 while not yet worked out, 1 for rejecting and 2 for accepting.
-	accepting [][classes]int8
-	runes     int
-	// followed and resolved mark the instructions one follow or resolve call has visited by that call's generation, so no call allocates a set of its own.
-	followed, resolved    []uint32
-	followGen, resolveGen uint32
-	// The buffers below are reused by every call, so follow and resolve return slices valid only until their next call, and intern copies a set before keeping it.
+	prog                                  *syntax.Prog
+	sets                                  [][]uint32
+	ids                                   map[uint64]int32
+	later                                 []int32
+	rows                                  [][classes]int32
+	steps                                 [][]int32
+	accepting                             [][classes]int8
+	runes                                 int
+	followed, resolved                    []uint32
+	followGen, resolveGen                 uint32
 	pending, followOut, queue, kept, next []uint32
 }
 
@@ -46,7 +38,6 @@ func classIndex(prev rune) int {
 	return 3
 }
 
-// Claim checks test substring matches, so compileMachine wraps the pattern in .* on both sides.
 func compileMachine(source string) (*machine, error) {
 	inner, err := syntax.Parse(source, syntax.Perl)
 	if err != nil {
@@ -106,7 +97,6 @@ func (m *machine) follow(pcs []uint32) []uint32 {
 	return out
 }
 
-// Passes each empty-width instruction whose assertion holds between prev and next, where -1 stands for the text's start or end, visiting each instruction once so a cycle of assertions ends.
 func (m *machine) resolve(pcs []uint32, prev, next rune) []uint32 {
 	context := syntax.EmptyOpContext(prev, next)
 	m.resolveGen++
@@ -211,7 +201,6 @@ func (m *machine) accepts(set int, prev rune) bool {
 	return accepted
 }
 
-// Adds the edges of every rune range the machine reads, case folds included, so each interval between edges reads alike.
 func (m *machine) cuts(into map[rune]bool) {
 	for _, inst := range m.prog.Inst {
 		if inst.Op != syntax.InstRune && inst.Op != syntax.InstRune1 {
@@ -275,7 +264,6 @@ func alphabet(a, b *machine) []rune {
 	return out
 }
 
-// state and node hold 32-bit fields, since a search keeps one of each per state it visits and stateLimit keeps every number in range.
 type state struct {
 	a, b int32
 	prev rune
@@ -305,7 +293,6 @@ func search(a, b *machine) (string, bool, bool) {
 		if a.accepts(int(n.a), n.prev) && (b == nil || !b.accepts(int(n.b), n.prev)) {
 			return path(nodes, i), true, true
 		}
-		// Cache hits depend on traversal order, so work counts the states each step advances whether cached or not.
 		cost := len(a.sets[n.a])
 		if b != nil {
 			cost += len(b.sets[n.b])

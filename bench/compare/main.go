@@ -95,7 +95,6 @@ func main() {
 	project := filepath.Base(abs)
 	dir := filepath.Join(scratch, project)
 	must(os.MkdirAll(dir, 0o755))
-	// Copying only tracked files excludes gitignored folders such as poc/ and PLAN.md that alint skips via .gitignore, so every tool scans the same file set.
 	listed, err := exec.Command("git", "-C", abs, "ls-files", "-z").Output()
 	must(err)
 	cmd := exec.Command("rsync", "-a", "--from0", "--files-from=-", "--exclude=.archgate", "--exclude=.alint.yml", "--exclude=canon.toml", "--exclude=decisions.toml", abs+"/", dir+"/")
@@ -123,7 +122,6 @@ func main() {
 		probe := exec.Command(t.run[0], t.run[1:]...)
 		probe.Dir = dir
 		text, _ := probe.CombinedOutput()
-		// A tool that did not finish its check exits with neither 0 nor 1, so its time would measure the refusal.
 		if code := probe.ProcessState.ExitCode(); code != 0 && code != 1 {
 			fail(fmt.Sprintf("compare: %s exited %d in %s:\n%s", t.name, code, project, text))
 		}
@@ -131,7 +129,6 @@ func main() {
 			seconds = append(seconds, timeWall(dir, t.run)*1000)
 			mib = append(mib, measureRSS(dir, scratch, t.run))
 		}
-		// The first run warms the file cache for the others, so it is dropped.
 		out.Rows = append(out.Rows, row{t.name, versionOf(t), spreadOf(seconds[1:]), spreadOf(mib[1:])})
 		fmt.Fprintf(os.Stderr, "%s %.1f ms %.1f MiB\n", t.name, out.Rows[len(out.Rows)-1].Time.Median, out.Rows[len(out.Rows)-1].Memory.Median)
 	}
@@ -145,7 +142,6 @@ func main() {
 
 var versionPattern = regexp.MustCompile(`v?[0-9]+\.[0-9]+\.[0-9]+[^\s,)]*`)
 
-// canon is built from the working tree, so its version is the checkout's; alint and Archgate report their own.
 func versionOf(t tool) string {
 	cmd := exec.Command(t.run[0], "--version")
 	if t.name == "canon" {
@@ -180,7 +176,6 @@ func timeWall(dir string, args []string) float64 {
 	return time.Since(start).Seconds()
 }
 
-// Linux fork inherits the parent process's high-water RSS, so measuring memory through /usr/bin/time avoids inflating smaller children with compare's own Go heap.
 func measureRSS(dir, scratch string, args []string) float64 {
 	rssFile := filepath.Join(scratch, "rss.txt")
 	must(os.WriteFile(rssFile, nil, 0o600))
@@ -306,7 +301,6 @@ func draw(out results) string {
 			theirs = append(theirs, r.Tool+" "+r.Version)
 		}
 	}
-	// The second key starts past the first label, at about 7px per character of the label font.
 	theirsX := 18 + 7*len(ours) + 24
 	lines = append(lines,
 		`<rect x="0" y="29" width="12" height="12" rx="2" class="ours"/>`,

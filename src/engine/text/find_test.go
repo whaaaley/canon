@@ -78,7 +78,6 @@ func TestFinderSkipsAhead(t *testing.T) {
 	}
 }
 
-// A failed candidate of a pattern spanning lines must not make each later candidate rescan the rest of the text.
 func BenchmarkFinderFailedRegion(b *testing.B) {
 	input := []byte(strings.Repeat("section: x\n", 20000))
 	f := MustCompileFinder("(?ms)^section: (.*?)^END$")

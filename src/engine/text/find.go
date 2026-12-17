@@ -8,20 +8,15 @@ import (
 	"unicode/utf8"
 )
 
-// Finder returns the same matches as FindAllSubmatchIndex, skipping to a literal every match holds, since Go's regexp skips ahead only to a literal the pattern starts with.
 type Finder struct {
-	// re, when prefix is set, matches only where the search starts, since every match starts with prefix at a line start, so a failed candidate ends quickly.
-	re       *regexp.Regexp
-	captures int
-	prefix   []byte
-	// need, set when no match can hold a newline, is a literal every match holds, so only lines holding it are searched.
-	need []byte
-	// pattern is compiled plain once a candidate fails for a pattern whose match can span lines, since retrying each later candidate could rescan to the end every time.
+	re        *regexp.Regexp
+	captures  int
+	prefix    []byte
+	need      []byte
 	pattern   string
 	multiline bool
 }
 
-// CompileFinder parses pattern once and compiles the one regexp its search needs.
 func CompileFinder(pattern string) (*Finder, error) {
 	parsed, err := syntax.Parse(pattern, syntax.Perl)
 	if err != nil {
@@ -29,7 +24,6 @@ func CompileFinder(pattern string) (*Finder, error) {
 	}
 	f := &Finder{captures: parsed.MaxCap()}
 	parsed = parsed.Simplify()
-	// Searching a slice reads its ends as the text's ends, which only \A and \z tell apart from line ends.
 	if !usesText(parsed) {
 		if prefix, ok := linePrefix(parsed); ok {
 			f.prefix = []byte(prefix)
@@ -53,7 +47,6 @@ func MustCompileFinder(pattern string) *Finder {
 	return f
 }
 
-// Captures counts the pattern's capture groups.
 func (f *Finder) Captures() int { return f.captures }
 
 func (f *Finder) FindAllSubmatchIndex(b []byte, n int) [][]int {
@@ -66,7 +59,6 @@ func (f *Finder) FindAllSubmatchIndex(b []byte, n int) [][]int {
 	return f.re.FindAllSubmatchIndex(b, n)
 }
 
-// Each match starts at a line start with prefix, so only those places are tried, in order, as FindAll would reach them.
 func (f *Finder) atLineStarts(b []byte, n int) [][]int {
 	var out [][]int
 	for pos := 0; n < 0 || len(out) < n; {
@@ -92,7 +84,6 @@ func (f *Finder) atLineStarts(b []byte, n int) [][]int {
 	return out
 }
 
-// rest searches from the line start with the plain pattern, compiled here so a Finder holds no state and stays safe to share, and reads the rest of b once.
 func (f *Finder) rest(b []byte, at, n int) [][]int {
 	ms := regexp.MustCompile(f.pattern).FindAllSubmatchIndex(b[at:], n)
 	for _, m := range ms {
@@ -101,7 +92,6 @@ func (f *Finder) rest(b []byte, at, n int) [][]int {
 	return ms
 }
 
-// No match holds a newline, so every match lies on one line holding need, and each such line is searched alone.
 func (f *Finder) onLines(b []byte, n int) [][]int {
 	var out [][]int
 	for pos := 0; pos <= len(b) && (n < 0 || len(out) < n); {
@@ -135,7 +125,6 @@ func shift(m []int, by int) []int {
 	return m
 }
 
-// Returns the literal every match starts with when the pattern is ^ and then a literal, with case kept.
 func linePrefix(re *syntax.Regexp) (string, bool) {
 	if re.Op != syntax.OpConcat || len(re.Sub) < 2 || re.Sub[0].Op != syntax.OpBeginLine {
 		return "", false
