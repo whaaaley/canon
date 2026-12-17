@@ -3,49 +3,49 @@
 <text x="0" y="16" class="title">Canon compared with alint and Archgate</text>
 <text x="720" y="16" text-anchor="end" class="label">Median of 15 runs, go1.27.4 on linux amd64</text>
 <rect x="0" y="29" width="12" height="12" rx="2" class="ours"/>
-<text x="18" y="40" class="label">canon v0.3.3-3-g2cda2a7-dirty</text>
-<rect x="245" y="29" width="12" height="12" rx="2" class="theirs"/>
-<text x="263" y="40" class="label">alint 0.24.0, Archgate 0.63.0</text>
-<text x="0" y="78" class="section">canon, 104 files</text>
+<text x="18" y="40" class="label">canon v0.4.1-5-g5709fed</text>
+<rect x="203" y="29" width="12" height="12" rx="2" class="theirs"/>
+<text x="221" y="40" class="label">alint 0.24.0, Archgate 0.63.0</text>
+<text x="0" y="78" class="section">canon, 117 files</text>
 <text x="0" y="102" class="heading">Time per check, in ms (shorter is faster)</text>
 <text x="0" y="121" class="label">canon</text>
-<rect x="110" y="110" width="16.9" height="14" rx="3" class="ours"/>
-<text x="720" y="121" text-anchor="end" class="value">4.4 ms</text>
+<rect x="110" y="110" width="18.4" height="14" rx="3" class="ours"/>
+<text x="720" y="121" text-anchor="end" class="value">4.9 ms</text>
 <text x="0" y="143" class="label">alint</text>
-<rect x="110" y="132" width="41.1" height="14" rx="3" class="theirs"/>
-<text x="720" y="143" text-anchor="end" class="value">10.7 ms</text>
+<rect x="110" y="132" width="40.2" height="14" rx="3" class="theirs"/>
+<text x="720" y="143" text-anchor="end" class="value">10.6 ms</text>
 <text x="0" y="165" class="label">Archgate</text>
 <rect x="110" y="154" width="520.0" height="14" rx="3" class="theirs"/>
-<text x="720" y="165" text-anchor="end" class="value">135.1 ms</text>
+<text x="720" y="165" text-anchor="end" class="value">137.4 ms</text>
 <text x="0" y="200" class="heading">Peak memory per check, in MiB (shorter is less)</text>
 <text x="0" y="219" class="label">canon</text>
-<rect x="110" y="208" width="25.0" height="14" rx="3" class="ours"/>
-<text x="720" y="219" text-anchor="end" class="value">3.9 MiB</text>
+<rect x="110" y="208" width="25.8" height="14" rx="3" class="ours"/>
+<text x="720" y="219" text-anchor="end" class="value">4.0 MiB</text>
 <text x="0" y="241" class="label">alint</text>
-<rect x="110" y="230" width="81.5" height="14" rx="3" class="theirs"/>
-<text x="720" y="241" text-anchor="end" class="value">12.6 MiB</text>
+<rect x="110" y="230" width="82.4" height="14" rx="3" class="theirs"/>
+<text x="720" y="241" text-anchor="end" class="value">12.7 MiB</text>
 <text x="0" y="263" class="label">Archgate</text>
 <rect x="110" y="252" width="520.0" height="14" rx="3" class="theirs"/>
 <text x="720" y="263" text-anchor="end" class="value">80.4 MiB</text>
 <text x="0" y="300" class="section">10000 generated files, 10003 files</text>
 <text x="0" y="324" class="heading">Time per check, in ms (shorter is faster)</text>
 <text x="0" y="343" class="label">canon</text>
-<rect x="110" y="332" width="127.2" height="14" rx="3" class="ours"/>
-<text x="720" y="343" text-anchor="end" class="value">138.8 ms</text>
+<rect x="110" y="332" width="56.0" height="14" rx="3" class="ours"/>
+<text x="720" y="343" text-anchor="end" class="value">61.9 ms</text>
 <text x="0" y="365" class="label">alint</text>
-<rect x="110" y="354" width="124.7" height="14" rx="3" class="theirs"/>
-<text x="720" y="365" text-anchor="end" class="value">136.1 ms</text>
+<rect x="110" y="354" width="121.9" height="14" rx="3" class="theirs"/>
+<text x="720" y="365" text-anchor="end" class="value">134.6 ms</text>
 <text x="0" y="387" class="label">Archgate</text>
 <rect x="110" y="376" width="520.0" height="14" rx="3" class="theirs"/>
-<text x="720" y="387" text-anchor="end" class="value">567.5 ms</text>
+<text x="720" y="387" text-anchor="end" class="value">574.4 ms</text>
 <text x="0" y="422" class="heading">Peak memory per check, in MiB (shorter is less)</text>
 <text x="0" y="441" class="label">canon</text>
-<rect x="110" y="430" width="27.7" height="14" rx="3" class="ours"/>
-<text x="720" y="441" text-anchor="end" class="value">9.5 MiB</text>
+<rect x="110" y="430" width="28.5" height="14" rx="3" class="ours"/>
+<text x="720" y="441" text-anchor="end" class="value">9.8 MiB</text>
 <text x="0" y="463" class="label">alint</text>
-<rect x="110" y="452" width="57.4" height="14" rx="3" class="theirs"/>
-<text x="720" y="463" text-anchor="end" class="value">19.7 MiB</text>
+<rect x="110" y="452" width="57.5" height="14" rx="3" class="theirs"/>
+<text x="720" y="463" text-anchor="end" class="value">19.8 MiB</text>
 <text x="0" y="485" class="label">Archgate</text>
 <rect x="110" y="474" width="520.0" height="14" rx="3" class="theirs"/>
-<text x="720" y="485" text-anchor="end" class="value">178.8 MiB</text>
+<text x="720" y="485" text-anchor="end" class="value">178.7 MiB</text>
 </svg>
