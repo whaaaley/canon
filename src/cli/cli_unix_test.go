@@ -4,6 +4,7 @@ package cli
 
 import (
 	"context"
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -28,6 +29,9 @@ func TestCheckReadsUnix(t *testing.T) {
 		}
 		limit := syscall.Rlimit{Cur: 4 << 30, Max: 4 << 30}
 		if err := syscall.Setrlimit(syscall.RLIMIT_AS, &limit); err != nil {
+			if errors.Is(err, syscall.EINVAL) {
+				t.Skip("this system cannot cap the address space, so the check is not run without a memory cap")
+			}
 			t.Fatal(err)
 		}
 		files := rulesWith(rule("Rule one", `["src/**"]`, `claims = [{ op = "not contains", value = "panic(" }]`))
