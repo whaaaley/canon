@@ -156,13 +156,7 @@ func (c *Claim) Required() bool {
 }
 
 func (c *Claim) Holds(text string) bool {
-	if c.literal {
-		return strings.Contains(text, c.Value)
-	}
-	if c.fold && !containsFold([]byte(text), c.need, c.skips) || !c.fold && !strings.Contains(text, c.need) {
-		return false
-	}
-	return c.matcher().MatchString(text)
+	return c.HoldsBytes([]byte(text))
 }
 
 func (c *Claim) HoldsBytes(text []byte) bool {
@@ -172,10 +166,17 @@ func (c *Claim) HoldsBytes(text []byte) bool {
 	if c.lines {
 		return c.holdsOnLines(text)
 	}
-	if c.fold && !containsFold(text, c.need, c.skips) || !c.fold && !bytes.Contains(text, c.search) {
+	if c.lacksNeed(text) {
 		return false
 	}
 	return c.matcher().Match(text)
+}
+
+func (c *Claim) lacksNeed(text []byte) bool {
+	if c.fold {
+		return !containsFold(text, c.need, c.skips)
+	}
+	return !bytes.Contains(text, c.search)
 }
 
 func (c *Claim) holdsOnLines(text []byte) bool {

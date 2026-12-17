@@ -253,7 +253,8 @@ func keyClashes(rules []Rule, keys map[string]value.Key, paths []string, gated b
 	for _, name := range slices.Sorted(maps.Keys(keys)) {
 		key := keys[name]
 		participants, entries, hasActiveGated := keyParticipants(rules, name, key, gated)
-		if len(entries) == 0 || gated && !hasActiveGated {
+		noActiveGate := gated && !hasActiveGated
+		if len(entries) == 0 || noActiveGate {
 			continue
 		}
 		if msg := value.MixedType(name, entries); msg != "" {
