@@ -344,7 +344,7 @@ func TestExactMeets(t *testing.T) {
 		if errA != nil || errB != nil {
 			t.Fatal(errA, errB)
 		}
-		meets, decided := a.Meets(b)
+		_, meets, decided := a.Meets(b)
 		if !decided || meets != c.want {
 			t.Errorf("%s meets %s = %v (decided %v), want %v", c.a, c.b, meets, decided, c.want)
 		}

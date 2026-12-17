@@ -260,9 +260,10 @@ func fileProblems(active []rules.Rule, compiled [][]*text.Claim, governed [][]st
 					}
 					continue
 				}
-				if held[result{claim, p}] {
+				switch {
+				case held[result{claim, p}]:
 					holders = append(holders, p)
-				} else {
+				case claim.Each:
 					lacking = append(lacking, p)
 				}
 			}

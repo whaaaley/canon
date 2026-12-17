@@ -481,27 +481,36 @@ func (s *Scope) Contains(other *Scope) bool {
 }
 
 func (s *Scope) Overlaps(other *Scope) bool {
+	_, ok := s.Overlap(other)
+	return ok
+}
+
+func (s *Scope) Overlap(other *Scope) (string, bool) {
 	if s == nil || other == nil || len(s.patterns) == 0 || len(other.patterns) == 0 || s.Negated || other.Negated {
-		return false
-	}
-	if s == other || slices.Equal(s.patterns, other.patterns) {
-		return true
+		return "", false
 	}
 	for _, t := range s.positive {
 		if sample, ok := t.sample(); ok && t.Matches(sample) && AnyMatches(other.positive, sample) {
-			return true
+			return sample, true
 		}
 	}
 	for _, t := range other.positive {
 		if sample, ok := t.sample(); ok && t.Matches(sample) && AnyMatches(s.positive, sample) {
-			return true
+			return sample, true
 		}
 	}
 	if !s.Exact || !other.Exact || s.Language == "" || other.Language == "" {
-		return false
+		return "", false
 	}
-	meets, decided := s.exactMachine().Meets(other.exactMachine())
-	return meets && decided
+	witness, meets, decided := s.exactMachine().Meets(other.exactMachine())
+	return witness, meets && decided
+}
+
+func (s *Scope) Single() (string, bool) {
+	if s == nil || s.Negated || !s.allLiteral || len(s.positive) != 1 {
+		return "", false
+	}
+	return s.positive[0].Source, true
 }
 
 func Contains(a, b []string) bool {

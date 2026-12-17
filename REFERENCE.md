@@ -142,7 +142,8 @@ Folders are ignored, regular expressions use Go's RE2 syntax, a `contains` or `m
 ```
 
 A `contains` or `matches` claim with `each = true` must hold in every governed file instead of in one, and fails naming every governed file that does not hold it.
-`each` is refused on `not contains` and `not matches`, which already hold in every governed file:
+`each` is refused on `not contains` and `not matches`, which already hold in every governed file.
+An `each` claim whose paths govern no file is reported like any required claim, as held by no governed file, beside the stale pattern:
 
 ```toml
 [[rule]]
@@ -307,7 +308,11 @@ A gate that is off on the tree makes every rule under it pass, so gated rules ar
   The paths are compared as patterns, without the files: two rules on `src/**` and `src/*.go` clash even in a project holding no `.go` file yet.
   For example, `contains "foo"` and `not matches "f.o"` clash, while `contains "foo"` and `not contains "bar"` do not.
 - **Two forbidden claims** never clash, since a file holding neither meets both.
-- **Two required claims** never clash on a pattern matching more than one path, since two files can each hold one.
+- **Two required claims** clash when one file must hold both and no text holds both, such as `matches '\Apackage main'` and `matches '\Apackage lib'`, which both fix how a file starts.
+  One file must hold both when both claims have `each = true` and their paths overlap, when a plain claim's paths lie inside an `each` claim's, or when both are plain claims on the same single literal path.
+  Two plain claims on a pattern matching more than one path never clash, since two files can each hold one, and two `contains` claims never clash, since one file can hold both texts.
+  Two claims of one rule are compared too, and so is each pair of claims, not three at once.
+  A clash names the shared path, or the rules' patterns when both rules share them, so a clash found from the patterns alone shows the file that would break one of the rules: `Conflict: "Starts main" and "Starts lib" cannot both hold on src/*.go: no file can hold both "Starts main" each matches "\\Apackage main" and "Starts lib" each matches "\\Apackage lib"`.
 - **Value against Value.** Value rules on one key clash when no single value is allowed by all of them, compared all together, since three rules can rule out every value even when no two of them do.
   A `project` key is compared from the rules alone.
   A `file` key is compared from the rules alone when one rule's paths lie inside the paths of every other rule on that key, all of those rules share the same `kind`, and none uses a `!` pattern.
@@ -337,7 +342,7 @@ Where an exact comparison is not built yet, canon compares less and may miss a c
 - a `forbidden` rule or an `absent` list whose rule has a `kind` is not compared with an `exists` target;
 - a `forbidden` rule or an `absent` list whose rule has `!` patterns is not compared, with a warning;
 - a Text pair where either rule's paths hold a `!` pattern is not compared;
-- two required claims on one literal path, where one file must hold both, are not compared;
+- two paths patterns are taken to overlap only when canon finds a path both match, so a pair whose overlap is not decided within the search limit is not compared;
 - an `exists` target is not compared against another rule's `absent` list, since their captures bind apart;
 - a pair whose search hits the fixed limits in `src/engine/text/machine.go` (`stateLimit` on states visited or `workLimit` on the steps it takes) is skipped without failing; canon prints `warning: "Codex review" and "No agent flags" were not decided within the search limit` instead.
 

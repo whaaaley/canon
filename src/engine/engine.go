@@ -156,11 +156,6 @@ func emptyClaimProblems(rules []Rule) []string {
 
 func textClashes(rules []Rule) ([]string, []string) {
 	var problems, warnings []string
-	type scoped struct {
-		rule   Rule
-		scope  *path.Scope
-		claims []*text.Claim
-	}
 	var reqRules, forbRules []scoped
 	for _, r := range rules {
 		if r.Gated || r.Kind == path.KindDir || path.HasNegation(r.Paths) {
@@ -195,8 +190,15 @@ func textClashes(rules []Rule) ([]string, []string) {
 		each := slices.ContainsFunc(a.claims, func(c *text.Claim) bool { return c.Each })
 		for _, b := range forbRules {
 			inside := a.scope.Contains(b.scope)
-			if !inside && (!each || !a.scope.Overlaps(b.scope)) {
-				continue
+			shared := ""
+			if !inside {
+				overlaps := false
+				if each {
+					shared, overlaps = a.scope.Overlap(b.scope)
+				}
+				if !overlaps {
+					continue
+				}
 			}
 			for _, required := range a.claims {
 				if !inside && !required.Each {
@@ -207,7 +209,7 @@ func textClashes(rules []Rule) ([]string, []string) {
 					switch verdict {
 					case text.Escapes:
 					case text.Clashes:
-						problems = append(problems, fmt.Sprintf("Conflict: %s on %s: %s %s %q requires %q, which %s %s %q forbids", clashHead(a.rule.Name, b.rule.Name), ShownPaths(target), a.rule.Name, required.Op, required.Value, witness, b.rule.Name, forbidden.Op, forbidden.Value))
+						problems = append(problems, fmt.Sprintf("Conflict: %s on %s: %s %s %q requires %q, which %s %s %q forbids", clashHead(a.rule.Name, b.rule.Name), clashPlace(inside, target, shared), a.rule.Name, claimOp(required), required.Value, witness, b.rule.Name, forbidden.Op, forbidden.Value))
 					case text.Undecided:
 						warnings = append(warnings, fmt.Sprintf("warning: %s and %s were not decided within the search limit", a.rule.Name, b.rule.Name))
 					}
@@ -215,7 +217,86 @@ func textClashes(rules []Rule) ([]string, []string) {
 			}
 		}
 	}
+	p, w := requiredPairs(reqRules)
+	return append(problems, p...), append(warnings, w...)
+}
+
+type placed struct {
+	rule   Rule
+	scope  *path.Scope
+	claim  *text.Claim
+	single bool
+}
+
+type scoped struct {
+	rule   Rule
+	scope  *path.Scope
+	claims []*text.Claim
+}
+
+func requiredPairs(rules []scoped) ([]string, []string) {
+	var all []placed
+	for _, r := range rules {
+		_, single := r.scope.Single()
+		for _, c := range r.claims {
+			all = append(all, placed{r.rule, r.scope, c, single})
+		}
+	}
+	var problems, warnings []string
+	for i, a := range all {
+		for _, b := range all[i+1:] {
+			if a.claim.Literal() && b.claim.Literal() || !a.claim.Each && !b.claim.Each && !a.single && !b.single {
+				continue
+			}
+			where, shared := sharedFile(a, b)
+			if !shared {
+				continue
+			}
+			if slices.Equal(a.rule.Paths, b.rule.Paths) {
+				where = ShownPaths(a.rule.Paths)
+			} else {
+				where = ShownPath(where)
+			}
+			switch text.Coexist(a.claim, b.claim) {
+			case text.Clashes:
+				problems = append(problems, fmt.Sprintf("Conflict: %s on %s: no file can hold both %s %s %q and %s %s %q", clashHead(a.rule.Name, b.rule.Name), where, a.rule.Name, claimOp(a.claim), a.claim.Value, b.rule.Name, claimOp(b.claim), b.claim.Value))
+			case text.Undecided:
+				warnings = append(warnings, fmt.Sprintf("warning: %s and %s were not decided within the search limit", a.rule.Name, b.rule.Name))
+			case text.Escapes:
+			}
+		}
+	}
 	return problems, warnings
+}
+
+func sharedFile(a, b placed) (string, bool) {
+	switch {
+	case a.claim.Each && b.claim.Each:
+		return a.scope.Overlap(b.scope)
+	case a.claim.Each && b.scope.Contains(a.scope):
+		return b.scope.Overlap(a.scope)
+	case b.claim.Each && a.scope.Contains(b.scope):
+		return a.scope.Overlap(b.scope)
+	case !a.claim.Each && !b.claim.Each:
+		pa, oka := a.scope.Single()
+		pb, okb := b.scope.Single()
+		return pa, oka && okb && pa == pb
+	}
+	return "", false
+}
+
+func clashPlace(inside bool, target []string, shared string) string {
+	if inside {
+		return ShownPaths(target)
+	}
+	return ShownPath(shared)
+}
+
+func claimOp(c *text.Claim) string {
+	if c.Each {
+		return "each " + string(c.Op)
+	}
+	return string(c.Op)
 }
 
 func clashHead(a, b string) string {

@@ -294,12 +294,40 @@ func (e *Exact) Subset(other *Exact) bool {
 	return e.hasMatch()
 }
 
-func (e *Exact) Meets(other *Exact) (meets, decided bool) {
+func (e *Exact) Meets(other *Exact) (witness string, meets, decided bool) {
 	if e == nil || other == nil {
-		return false, false
+		return "", false, false
 	}
-	_, found, complete := seek(e.m, other.m, meet)
-	return found, found || complete
+	witness, found, complete := seek(e.m, other.m, meet)
+	return witness, found, found || complete
+}
+
+func (c *Claim) Literal() bool { return c.literal }
+
+func Coexist(a, b *Claim) Verdict {
+	if a.literal && b.literal {
+		return Escapes
+	}
+	sa, foundA, _ := a.shortestMatch()
+	sb, foundB, _ := b.shortestMatch()
+	if foundA && b.Holds(sa) || foundB && a.Holds(sb) {
+		return Escapes
+	}
+	if foundA && foundB {
+		for _, both := range [2]string{sa + "\n" + sb, sb + "\n" + sa} {
+			if a.Holds(both) && b.Holds(both) {
+				return Escapes
+			}
+		}
+	}
+	_, found, complete := seek(a.states(), b.states(), meet)
+	switch {
+	case found:
+		return Escapes
+	case complete:
+		return Clashes
+	}
+	return Undecided
 }
 
 func (e *Exact) hasMatch() bool {

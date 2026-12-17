@@ -10,6 +10,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/whaaaley/canon/src/engine/text"
 	"github.com/whaaaley/canon/src/engine/value"
 	"github.com/whaaaley/canon/src/rules"
 	"github.com/whaaaley/canon/src/testtree"
@@ -808,6 +809,61 @@ func TestEachClaim(t *testing.T) {
 			if strings.HasPrefix(p, "Conflict") {
 				t.Fatalf("problems = %v, want no conflict", problems)
 			}
+		}
+	})
+}
+
+func TestRequiredPairs(t *testing.T) {
+	claim := func(op, value string, each bool) []rules.Claim {
+		return []rules.Claim{{Op: text.Op(op), Value: value, Each: each}}
+	}
+	conflicts := func(t *testing.T, rs ...rules.Rule) []string {
+		t.Helper()
+		problems, _, err := Run(rules.File{Rules: rs}, nil, none)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var out []string
+		for _, p := range problems {
+			if strings.HasPrefix(p, "Conflict") {
+				out = append(out, p)
+			}
+		}
+		return out
+	}
+	cases := []struct {
+		name string
+		a, b rules.Rule
+		want string
+	}{
+		{"two each claims no file can hold both", rules.Rule{Name: "main", Paths: []string{"src/*.txt"}, Claims: claim("matches", `\Apackage main`, true)}, rules.Rule{Name: "lib", Paths: []string{"src/*.txt"}, Claims: claim("matches", `\Apackage lib`, true)},
+			`Conflict: main and lib cannot both hold on src/*.txt: no file can hold both main each matches "\\Apackage main" and lib each matches "\\Apackage lib"`},
+		{"two each claims one file can hold", rules.Rule{Name: "start", Paths: []string{"src/*.go"}, Claims: claim("matches", `\Apackage main`, true)}, rules.Rule{Name: "end", Paths: []string{"src/*.go"}, Claims: claim("matches", `main\z`, true)}, ""},
+		{"two line-anchored each claims", rules.Rule{Name: "a", Paths: []string{"src/*.go"}, Claims: claim("matches", `^a`, true)}, rules.Rule{Name: "b", Paths: []string{"src/*.go"}, Claims: claim("matches", `^b`, true)}, ""},
+		{"an inline whole-file anchor against each contains", rules.Rule{Name: "only", Paths: []string{"src/*.go"}, Claims: claim("matches", `(?-m:^foo$)`, true)}, rules.Rule{Name: "bar", Paths: []string{"src/*.go"}, Claims: claim("contains", "bar", true)},
+			`Conflict: only and bar cannot both hold on src/*.go: no file can hold both only each matches "(?-m:^foo$)" and bar each contains "bar"`},
+		{"each against a plain claim inside it", rules.Rule{Name: "each", Paths: []string{"src/**"}, Claims: claim("matches", `\Aa\z`, true)}, rules.Rule{Name: "plain", Paths: []string{"src/b.go"}, Claims: claim("matches", `\Ab\z`, false)},
+			`Conflict: each and plain cannot both hold on src/b.go: no file can hold both each each matches "\\Aa\\z" and plain matches "\\Ab\\z"`},
+		{"each against a plain claim on a wider glob", rules.Rule{Name: "each", Paths: []string{"src/a/*.go"}, Claims: claim("matches", `\Aa\z`, true)}, rules.Rule{Name: "plain", Paths: []string{"src/**"}, Claims: claim("matches", `\Ab\z`, false)}, ""},
+		{"two plain claims on one literal path", rules.Rule{Name: "a", Paths: []string{"go.mod"}, Claims: claim("matches", `\Amodule a\n`, false)}, rules.Rule{Name: "b", Paths: []string{"go.mod"}, Claims: claim("matches", `\Amodule b\n`, false)},
+			`Conflict: a and b cannot both hold on go.mod: no file can hold both a matches "\\Amodule a\\n" and b matches "\\Amodule b\\n"`},
+		{"two plain claims on a glob", rules.Rule{Name: "a", Paths: []string{"src/*.go"}, Claims: claim("matches", `\Aa\z`, false)}, rules.Rule{Name: "b", Paths: []string{"src/*.go"}, Claims: claim("matches", `\Ab\z`, false)}, ""},
+		{"each contains against an unrelated forbidden claim", rules.Rule{Name: "each", Paths: []string{"src/*.txt"}, Claims: claim("contains", "a", true)}, rules.Rule{Name: "forbid", Paths: []string{"src/x*"}, Claims: claim("not contains", "b", false)}, ""},
+		{"each against a forbidden claim names the shared path", rules.Rule{Name: "each", Paths: []string{"src/*.txt"}, Claims: claim("contains", "x", true)}, rules.Rule{Name: "forbid", Paths: []string{"src/a*"}, Claims: claim("not contains", "x", false)},
+			`Conflict: each and forbid cannot both hold on src/a.txt: each each contains "x" requires "x", which forbid not contains "x" forbids`},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			got := conflicts(t, c.a, c.b)
+			if c.want == "" && len(got) != 0 || c.want != "" && !slices.Equal(got, []string{c.want}) {
+				t.Fatalf("conflicts = %q\nwant %q", got, c.want)
+			}
+		})
+	}
+	t.Run("compares two claims of one rule", func(t *testing.T) {
+		got := conflicts(t, rules.Rule{Name: "r", Paths: []string{"src/*.go"}, Claims: []rules.Claim{{Op: "matches", Value: `\Aa\z`, Each: true}, {Op: "matches", Value: `\Ab\z`, Each: true}}})
+		if len(got) != 1 || !strings.HasPrefix(got[0], `Conflict: r cannot hold on src/*.go`) {
+			t.Fatalf("conflicts = %q", got)
 		}
 	})
 }
