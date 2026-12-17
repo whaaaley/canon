@@ -7,22 +7,50 @@ type result struct {
 	path  string
 }
 
-func scanFiles(order []string, readers map[string][]*text.Claim, syncReads map[string][]syncRead, read func(string) ([]byte, error), held map[result]bool, failures map[string]error) {
-	for _, p := range order {
-		content, err := read(p)
-		if err != nil {
-			failures[p] = err
-			continue
-		}
-		for _, claim := range readers[p] {
-			if claim.HoldsBytes(content) {
-				held[result{claim, p}] = true
-			}
-		}
-		if len(syncReads) > 0 {
-			for _, input := range syncReads[p] {
-				*input.result = extractSync(content, input.pattern, input.side)
-			}
+type Reader interface {
+	Read(path string) ([]byte, error)
+	Close()
+}
+
+type ReadFunc func(path string) ([]byte, error)
+
+func (f ReadFunc) Read(path string) ([]byte, error) { return f(path) }
+
+func (ReadFunc) Close() {}
+
+func (f ReadFunc) Open() (Reader, error) { return f, nil }
+
+const filesPerWorker = 512
+
+type scan struct {
+	order     []string
+	readers   map[string][]*text.Claim
+	syncReads map[string][]syncRead
+	first     []int
+	holds     []bool
+}
+
+type scanner struct {
+	*scan
+	reader Reader
+}
+
+func (s scanner) Do(i int) error {
+	p := s.order[i]
+	content, err := s.reader.Read(p)
+	if err != nil {
+		return err
+	}
+	holds := s.holds[s.first[i]:]
+	for j, claim := range s.readers[p] {
+		holds[j] = claim.HoldsBytes(content)
+	}
+	if len(s.syncReads) > 0 {
+		for _, input := range s.syncReads[p] {
+			*input.result = extractSync(content, input.pattern, input.side)
 		}
 	}
+	return nil
 }
+
+func (s scanner) Close() { s.reader.Close() }

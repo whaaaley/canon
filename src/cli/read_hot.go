@@ -26,7 +26,7 @@ func newGovernedReader(root string) (*governedReader, error) {
 	return &governedReader{root: h, dirH: noHandle}, nil
 }
 
-func (r *governedReader) close() {
+func (r *governedReader) Close() {
 	r.closeDir()
 	if r.root != noHandle {
 		closeHandle(r.root)
@@ -42,7 +42,7 @@ func (r *governedReader) closeDir() {
 	}
 }
 
-func (r *governedReader) read(path string) ([]byte, error) {
+func (r *governedReader) Read(path string) ([]byte, error) {
 	parent, name := r.root, path
 	if slash := strings.LastIndexByte(path, '/'); slash >= 0 {
 		dir := path[:slash]

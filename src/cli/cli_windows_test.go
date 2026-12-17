@@ -20,14 +20,14 @@ func TestGovernedReaderRefusesJunctions(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer reader.close()
+	defer reader.Close()
 
 	for _, p := range []string{"src/a.txt", "plain/sub/a.txt"} {
-		if _, err := reader.read(p); err == nil {
+		if _, err := reader.Read(p); err == nil {
 			t.Fatalf("%s: read through a junction", p)
 		}
 	}
-	got, err := reader.read("plain/b.txt")
+	got, err := reader.Read("plain/b.txt")
 	if err != nil || string(got) != "ok" {
 		t.Fatalf("plain/b.txt: got %q, %v", got, err)
 	}

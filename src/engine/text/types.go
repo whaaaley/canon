@@ -8,6 +8,13 @@ const (
 	Undecided
 )
 
+type goal int
+
+const (
+	escape goal = iota
+	meet
+)
+
 type Op string
 
 const (

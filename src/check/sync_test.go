@@ -24,7 +24,7 @@ func TestSyncReportsReadErrorsAndStalePatterns(t *testing.T) {
 		}
 		return []byte("untested"), nil
 	}
-	problems, warnings := Run(rules.File{Rules: []rules.Rule{rule}}, []string{"docs.txt", "source.txt"}, read)
+	problems, warnings, _ := Run(rules.File{Rules: []rules.Rule{rule}}, []string{"docs.txt", "source.txt"}, ReadFunc(read).Open)
 	want := []string{
 		`"Docs agree": missing.txt matches no file`,
 		`"Docs agree": source.txt: cannot read: failed to open`,
@@ -53,7 +53,7 @@ func TestSyncReusesReadsAndPreservesCaptures(t *testing.T) {
 		return buffer, nil
 	}
 
-	problems, warnings := Run(files, paths, read)
+	problems, warnings, _ := Run(files, paths, ReadFunc(read).Open)
 	want := []string{
 		`"Docs agree": not contains "wrong" is held by "docs/a\nb"`,
 		`"Docs agree": "docs/a\nb" differs from docs/source: missing "expected"; extra "wrong"`,
@@ -67,7 +67,7 @@ func TestSyncReusesReadsAndPreservesCaptures(t *testing.T) {
 
 	files.Rules[0].If = []string{"enabled"}
 	reads = nil
-	problems, warnings = Run(files, paths, read)
+	problems, warnings, _ = Run(files, paths, ReadFunc(read).Open)
 	if len(problems)+len(warnings)+len(reads) != 0 {
 		t.Fatalf("closed gate produced problems %q, warnings %q, reads %q", problems, warnings, reads)
 	}

@@ -13,7 +13,7 @@ import (
 	"github.com/whaaaley/canon/src/rules"
 )
 
-func Run(file rules.File, paths []string, read func(string) ([]byte, error)) ([]string, []string) {
+func Run(file rules.File, paths []string, open func() (Reader, error)) ([]string, []string, error) {
 	var problems []string
 	engineKeys := file.Keys
 	tree := buildTree(paths)
@@ -96,6 +96,7 @@ func Run(file rules.File, paths []string, read func(string) ([]byte, error)) ([]
 				problems = append(problems, fmt.Sprintf("%s: %s %q does not compile: %v", name, c.Op, c.Value, err))
 				continue
 			}
+			claim.Each = c.Each
 			compiled[i] = append(compiled[i], claim)
 		}
 		vals := r.Values
@@ -121,8 +122,11 @@ func Run(file rules.File, paths []string, read func(string) ([]byte, error)) ([]
 	problems = append(problems, conflicts...)
 	problems = append(problems, engine.TreeValueClashes(engineRules, engineKeys, tree.all)...)
 	problems = append(problems, pathProblems...)
-	problems = append(problems, fileProblems(file.Rules, compiled, governedText, tree.files, read)...)
-	return problems, warnings
+	found, err := fileProblems(file.Rules, compiled, governedText, tree.files, open)
+	if err != nil {
+		return nil, nil, err
+	}
+	return append(problems, found...), warnings, nil
 }
 
 type fileTree struct {
@@ -201,7 +205,7 @@ func (t fileTree) gatePasses(r rules.Rule, captures map[string]string) bool {
 	return t.targetsMatch(r.If, captures, true) && t.targetsMatch(r.Unless, captures, false)
 }
 
-func fileProblems(active []rules.Rule, compiled [][]*text.Claim, governed [][]string, files map[string]bool, read func(string) ([]byte, error)) []string {
+func fileProblems(active []rules.Rule, compiled [][]*text.Claim, governed [][]string, files map[string]bool, open func() (Reader, error)) ([]string, error) {
 	var order []string
 	counts := map[string]int{}
 	pairs := 0
@@ -239,13 +243,15 @@ func fileProblems(active []rules.Rule, compiled [][]*text.Claim, governed [][]st
 	})
 	held := map[result]bool{}
 	failures := map[string]error{}
-	scanFiles(order, readers, syncReads, read, held, failures)
+	if err := scanFiles(order, readers, syncReads, open, held, failures); err != nil {
+		return nil, err
+	}
 
 	var problems []string
 	reported := map[string]bool{}
 	for i, r := range active {
 		for _, claim := range compiled[i] {
-			var holders []string
+			var holders, lacking []string
 			for _, p := range governed[i] {
 				if err, failed := failures[p]; failed {
 					if !reported[p] {
@@ -256,9 +262,15 @@ func fileProblems(active []rules.Rule, compiled [][]*text.Claim, governed [][]st
 				}
 				if held[result{claim, p}] {
 					holders = append(holders, p)
+				} else {
+					lacking = append(lacking, p)
 				}
 			}
 			gatedOff := (len(r.If) > 0 || len(r.Unless) > 0) && len(governed[i]) == 0
+			if claim.Each && len(lacking) > 0 {
+				problems = append(problems, fmt.Sprintf("%s: each %s %q is not held by %s", r.Name, claim.Op, claim.Value, engine.ShownPaths(lacking)))
+				continue
+			}
 			if claim.Required() && len(holders) == 0 && !gatedOff {
 				problems = append(problems, fmt.Sprintf("%s: %s %q is held by no governed file", r.Name, claim.Op, claim.Value))
 			}
@@ -267,7 +279,7 @@ func fileProblems(active []rules.Rule, compiled [][]*text.Claim, governed [][]st
 			}
 		}
 	}
-	return append(problems, syncProblems(comparisons, failures)...)
+	return append(problems, syncProblems(comparisons, failures)...), nil
 }
 
 func ruleProblems(r rules.Rule, keys map[string]value.Key) []string {

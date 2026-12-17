@@ -216,7 +216,7 @@ What keeps it fast:
   Opening a file costs the one allocation the system call makes for its name; testing a file that holds no claim costs none.
   Canon's rules ban the allocations visible in a hot file's text, and an `AllocsPerRun` test beside each one fails when its per-file work allocates more.
 - **A small runtime.** Canon runs once and exits, so `main.go` triggers garbage collection sooner than Go's default.
-  It also caps Go at two processors because the check runs on one goroutine and extra processors add only garbage-collection thread memory.
+  It starts on two processors, and a project over 512 governed files is read and tested by a pool of workers on up to eight, one per processor, each with its own reader and buffer.
 
 ### Limits the code works around
 
@@ -253,6 +253,10 @@ canon/
   fixtures/
     glob/                       glob matching vectors
     path/                       passing and breaking trees for Path checks
+  lib/                          reusable parts that know nothing of canon, to copy into other tools
+    pool/                       worker pool: each worker owns its state, results keep input order
+    safe/                       Call, Do and Async: a panic comes back as an error
+    guide/                      hint, skill and next lines for agents, and exit codes 0, 1 and 2
   bench/compare/                benchmark comparing canon against alint and Archgate
   results.json, results.svg     benchmark measurements and chart
   assets/                       README header graphic

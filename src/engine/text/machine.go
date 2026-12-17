@@ -276,6 +276,10 @@ type node struct {
 }
 
 func search(a, b *machine) (string, bool, bool) {
+	return seek(a, b, escape)
+}
+
+func seek(a, b *machine, want goal) (string, bool, bool) {
 	runes := alphabet(a, b)
 	a.forget(len(runes))
 	if b != nil {
@@ -290,7 +294,7 @@ func search(a, b *machine) (string, bool, bool) {
 	work := 0
 	for i := 0; i < len(nodes); i++ {
 		n := nodes[i]
-		if a.accepts(int(n.a), n.prev) && (b == nil || !b.accepts(int(n.b), n.prev)) {
+		if a.accepts(int(n.a), n.prev) && (b == nil || b.accepts(int(n.b), n.prev) == (want == meet)) {
 			return path(nodes, i), true, true
 		}
 		cost := len(a.sets[n.a])
@@ -305,6 +309,9 @@ func search(a, b *machine) (string, bool, bool) {
 			next := node{state: state{a: int32(na), prev: class(r)}, parent: int32(i), r: r}
 			if b != nil {
 				next.b = int32(b.step(int(n.b), n.prev, k, r))
+				if want == meet && len(b.sets[next.b]) == 0 {
+					continue
+				}
 			}
 			work += cost
 			if work >= workLimit {

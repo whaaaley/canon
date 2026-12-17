@@ -8,6 +8,8 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/whaaaley/canon/lib/guide"
+	"github.com/whaaaley/canon/lib/safe"
 	"github.com/whaaaley/canon/src/check"
 	"github.com/whaaaley/canon/src/engine/path"
 	"github.com/whaaaley/canon/src/files"
@@ -21,9 +23,7 @@ const usage = "usage: canon check | canon show <path>... | canon help"
 func Run(args []string, dir string, stdout io.Writer) int {
 	if len(args) == 1 && (args[0] == "help" || args[0] == "--help") {
 		fmt.Fprint(stdout, page)
-		fmt.Fprintln(stdout, "hint: canon takes check, show with paths, or help")
-		fmt.Fprintln(stdout, "next: run canon check")
-		return 0
+		return guide.Block{Hint: "canon takes check, show with paths, or help", Next: "run canon check"}.Exit(stdout, guide.OK)
 	}
 	if len(args) > 1 && args[0] == "show" {
 		return runShow(dir, args[1:], stdout)
@@ -37,17 +37,21 @@ func Run(args []string, dir string, stdout io.Writer) int {
 	}
 	var whyByName map[string]string
 	if len(problems) == 0 {
+		var warnings []string
 		paths, err := files.List(dir, file.Ignore)
-		var reader *governedReader
-		if err == nil {
-			reader, err = newGovernedReader(dir)
-		}
 		if err != nil {
 			return refusal(stdout, "canon: "+err.Error(), "canon could not list the project's files", "fix what the line above names, then run canon check again")
 		}
-		var warnings []string
-		problems, warnings = check.Run(file, paths, reader.read)
-		reader.close()
+		problems, warnings, err = check.Run(file, paths, func() (check.Reader, error) {
+			return newGovernedReader(dir)
+		})
+		var crash *safe.Panic
+		if errors.As(err, &crash) {
+			return refusal(stdout, "canon: "+err.Error(), "canon failed while checking the files, which is a bug in canon", "report the line above at https://github.com/whaaaley/canon/issues")
+		}
+		if err != nil {
+			return refusal(stdout, "canon: "+err.Error(), "canon could not open the project's folder", "fix what the line above names, then run canon check again")
+		}
 		for _, warning := range warnings {
 			fmt.Fprintln(stdout, warning)
 		}
@@ -60,17 +64,9 @@ func Run(args []string, dir string, stdout io.Writer) int {
 		printProblem(stdout, problem, whyByName)
 	}
 	if len(problems) > 0 {
-		word := "problems"
-		if len(problems) == 1 {
-			word = "problem"
-		}
-		fmt.Fprintf(stdout, "hint: %d %s\n", len(problems), word)
-		fmt.Fprintln(stdout, "next: fix each problem printed above, then run canon check again")
-		return 1
+		return guide.Block{Hint: guide.Count(len(problems), "problem", "problems"), Next: "fix each problem printed above, then run canon check again"}.Exit(stdout, guide.Problems)
 	}
-	fmt.Fprintln(stdout, "hint: no problems")
-	fmt.Fprintln(stdout, "next: add each new rule to canon.toml, then run canon check again")
-	return 0
+	return guide.Block{Hint: "no problems", Next: "add each new rule to canon.toml, then run canon check again"}.Exit(stdout, guide.OK)
 }
 
 func loadRefusal(stdout io.Writer, err error) (int, bool) {
@@ -103,18 +99,14 @@ func runShow(dir string, paths []string, stdout io.Writer) int {
 			count++
 		}
 	}
+	next := "follow each rule printed above, then run canon check"
 	switch count {
 	case 0:
-		fmt.Fprintln(stdout, "hint: no matching rules")
-		fmt.Fprintln(stdout, "next: run canon check after editing")
+		return guide.Block{Hint: "no matching rules", Next: "run canon check after editing"}.Exit(stdout, guide.OK)
 	case 1:
-		fmt.Fprintln(stdout, "hint: 1 matching rule")
-		fmt.Fprintln(stdout, "next: follow the rule printed above, then run canon check")
-	default:
-		fmt.Fprintf(stdout, "hint: %d matching rules\n", count)
-		fmt.Fprintln(stdout, "next: follow each rule printed above, then run canon check")
+		next = "follow the rule printed above, then run canon check"
 	}
-	return 0
+	return guide.Block{Hint: guide.Count(count, "matching rule", "matching rules"), Next: next}.Exit(stdout, guide.OK)
 }
 
 func bare(err error) error {
@@ -126,10 +118,7 @@ func bare(err error) error {
 }
 
 func refusal(stdout io.Writer, message, hint, next string) int {
-	fmt.Fprintln(stdout, message)
-	fmt.Fprintln(stdout, "hint: "+hint)
-	fmt.Fprintln(stdout, "next: "+next)
-	return 2
+	return guide.Refuse(stdout, message, guide.Block{Hint: hint, Next: next})
 }
 
 func printProblem(stdout io.Writer, problem string, whyByName map[string]string) {

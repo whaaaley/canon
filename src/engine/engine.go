@@ -192,11 +192,16 @@ func textClashes(rules []Rule) ([]string, []string) {
 	}
 	for _, a := range reqRules {
 		target := scopeOf(a.rule)
+		each := slices.ContainsFunc(a.claims, func(c *text.Claim) bool { return c.Each })
 		for _, b := range forbRules {
-			if !a.scope.Contains(b.scope) {
+			inside := a.scope.Contains(b.scope)
+			if !inside && (!each || !a.scope.Overlaps(b.scope)) {
 				continue
 			}
 			for _, required := range a.claims {
+				if !inside && !required.Each {
+					continue
+				}
 				for _, forbidden := range b.claims {
 					verdict, witness := text.Clash(required, forbidden)
 					switch verdict {

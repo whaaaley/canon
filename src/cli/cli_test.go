@@ -214,8 +214,8 @@ func readFrom(t *testing.T, root, path string) (string, error) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer reader.close()
-	content, err := reader.read(path)
+	defer reader.Close()
+	content, err := reader.Read(path)
 	return string(content), err
 }
 

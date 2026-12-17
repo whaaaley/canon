@@ -24,13 +24,26 @@ func TestScanFilesDoesNotAllocate(t *testing.T) {
 		readers[p] = claims
 	}
 	content := []byte("package f\n\nfunc F() int {\n\treturn 1\n}\n")
-	read := func(string) ([]byte, error) { return content, nil }
-	held := map[result]bool{}
-	failures := map[string]error{}
+	s := &scan{order: order, readers: readers, first: make([]int, len(order)+1)}
+	for i, p := range order {
+		s.first[i+1] = s.first[i] + len(readers[p])
+	}
+	s.holds = make([]bool, s.first[len(order)])
+	w := scanner{s, ReadFunc(func(string) ([]byte, error) { return content, nil })}
+	held := 0
 	n := testing.AllocsPerRun(50, func() {
-		scanFiles(order, readers, nil, read, held, failures)
+		for i := range order {
+			if w.Do(i) != nil {
+				t.Fatal("read failed")
+			}
+		}
 	})
-	if n != 0 || len(held) != 0 {
-		t.Fatalf("scanning %d clean files allocates %v times and holds %d claims, want 0 and 0", len(order), n, len(held))
+	for _, h := range s.holds {
+		if h {
+			held++
+		}
+	}
+	if n != 0 || held != 0 {
+		t.Fatalf("scanning %d clean files allocates %v times and holds %d claims, want 0 and 0", len(order), n, held)
 	}
 }

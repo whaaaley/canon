@@ -36,6 +36,7 @@ type ValueRule = value.Rule
 type Claim struct {
 	Op    text.Op
 	Value string
+	Each  bool
 }
 
 type Rejected struct {
@@ -443,12 +444,26 @@ func readClaims(entries []map[string]any, report func(string)) []Claim {
 		opText, opOK := entry["op"].(string)
 		op := text.Op(opText)
 		value, valuePresent := entry["value"]
-		if !opOK || !valuePresent || len(entry) != 2 {
-			report(name + " needs op and value")
+		eachValue, eachPresent := entry["each"]
+		each, eachOK := eachValue.(bool)
+		fields := 2
+		if eachPresent {
+			fields = 3
+		}
+		if !opOK || !valuePresent || len(entry) != fields {
+			report(name + " needs op and value, and takes only each besides")
 			continue
 		}
 		if !claimOps[op] {
 			report(name + " op " + opText + " is not a claim operator")
+			continue
+		}
+		if eachPresent && !eachOK {
+			report(name + " each must be true or false")
+			continue
+		}
+		if each && op != text.Contains && op != text.Matches {
+			report(name + " each applies only to contains and matches, since " + opText + " already holds in every governed file")
 			continue
 		}
 		pattern, ok := value.(string)
@@ -462,7 +477,7 @@ func readClaims(entries []map[string]any, report func(string)) []Claim {
 				continue
 			}
 		}
-		claims = append(claims, Claim{Op: op, Value: pattern})
+		claims = append(claims, Claim{Op: op, Value: pattern, Each: each})
 	}
 	return claims
 }

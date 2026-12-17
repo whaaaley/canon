@@ -5,14 +5,16 @@ import (
 	"regexp"
 	"regexp/syntax"
 	"strings"
+	"sync/atomic"
 	"unicode/utf8"
 )
 
 type Claim struct {
 	Op               Op
 	Value            string
+	Each             bool
 	source           string
-	pattern          *regexp.Regexp
+	pattern          atomic.Pointer[regexp.Regexp]
 	machine          *machine
 	literal          bool
 	need             string
@@ -138,10 +140,11 @@ func containsFold(text []byte, need string, skips []int) bool {
 }
 
 func (c *Claim) matcher() *regexp.Regexp {
-	if c.pattern == nil {
-		c.pattern = regexp.MustCompile(c.source)
+	if re := c.pattern.Load(); re != nil {
+		return re
 	}
-	return c.pattern
+	c.pattern.CompareAndSwap(nil, regexp.MustCompile(c.source))
+	return c.pattern.Load()
 }
 
 func (c *Claim) states() *machine {
@@ -289,6 +292,14 @@ func (e *Exact) Subset(other *Exact) bool {
 		return false
 	}
 	return e.hasMatch()
+}
+
+func (e *Exact) Meets(other *Exact) (meets, decided bool) {
+	if e == nil || other == nil {
+		return false, false
+	}
+	_, found, complete := seek(e.m, other.m, meet)
+	return found, found || complete
 }
 
 func (e *Exact) hasMatch() bool {

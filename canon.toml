@@ -477,17 +477,29 @@ It let the heap double past what is live.
 """
 
 [[rule]]
-title = "canon runs on two processors and compiles each pattern on first use"
-paths = ["main.go", "src/engine/text/text.go"]
+title = "canon starts on two processors, scans large projects on up to eight, and compiles each pattern on first use"
+paths = ["main.go", "src/engine/text/text.go", "src/check/scan.go"]
 claims = [
   { op = "contains", value = "const procs = 2" },
   { op = "contains", value = "runtime.GOMAXPROCS(procs)" },
-  { op = "contains", value = "c.pattern = regexp.MustCompile(c.source)" },
+  { op = "contains", value = "const maxProcs = 8" },
+  { op = "contains", value = "runtime.GOMAXPROCS(max(runtime.GOMAXPROCS(0), min(runtime.NumCPU(), maxProcs)))" },
+  { op = "contains", value = "c.pattern.CompareAndSwap(nil, regexp.MustCompile(c.source))" },
+  { op = "contains", value = "pool.Map(" },
 ]
 why = """
-canon checks a rules file on one goroutine, so each processor past two adds only a garbage collection thread's memory.
+canon reads and tests governed files on a pool of workers, each with its own reader and buffer, and starts a second worker only past 512 files.
+It starts on two processors, since a small project runs on one worker and each further processor adds a garbage collection thread's memory and startup time.
+A scan of more than 512 files raises the processors to the machine's count, up to eight, for the scan: on 10,000 files eight workers cut a check from 140 ms to 60 ms at the same peak memory, and past eight the gain is small.
 Compile parses each pattern, which refuses every pattern regexp.Compile refuses, and builds the regexp and the search machine only once a file or a search needs them, since the shortest-text prefilter leaves many regexps unrun.
+The regexp is stored with a compare-and-swap, so workers that need it at once build it safely and all keep the first.
 The case-folded prefilter searches with a KMP table built once per claim, so it neither copies a file's text nor retries the literal at every byte.
+"""
+
+[[rule.rejected]]
+option = "Run every check on two processors"
+why = """
+It kept the scan on one goroutine and left most of a large project's time on the table: 140 ms against 60 ms on 10,000 files.
 """
 
 [[rule.rejected]]
@@ -668,6 +680,37 @@ A path split into segments never appears in the source as a whole.
 A search for the corpus then finds no test reading it.
 """
 
+[[rule]]
+title = "lib holds reusable parts that know nothing of canon"
+paths = ["lib/**/*.go"]
+claims = [
+  { op = "not contains", value = "github.com/whaaaley/canon/src/" },
+]
+why = """
+lib/ is a library of small parts to copy into other tools, such as pool, a worker pool with ordered results, safe, which turns a panic into an error, and guide, which writes the hint, skill and next lines an agent reads and returns the exit code.
+A part that imported canon's packages could not be lifted out as it is, so canon's own code lives under src/ and only uses lib/.
+A part may use another part, such as pool using safe, through this module's path, so copying the pair changes only that import's prefix.
+"""
+
+[[rule]]
+title = "Every lib part has a test beside it"
+paths = ["lib/{part}/{name}.go", "!lib/**/*_test.go", "!lib/**/types.go"]
+kind = "file"
+exists = ["lib/${part}/${name}_test.go"]
+why = """
+A part is copied into other tools on trust, so its own test travels with it and shows what it promises.
+"""
+
+[[rule]]
+title = "Every lib part pins its allocations in its test"
+paths = ["lib/*/*_test.go"]
+claims = [{ op = "contains", value = "testing.AllocsPerRun(", each = true }]
+why = """
+A part is copied into tools not yet written, so which one calls it in a loop is unknown, and how much it allocates is part of what it promises.
+Its test pins that promise with testing.AllocsPerRun, such as guide.Write allocating nothing and pool.Map allocating nothing per item, which fails when a change allocates more.
+Only lib/ requires this beside the hot files: the rest of canon allocates once per check, where a pinned count would freeze an arbitrary number.
+"""
+
 # Repository layout
 
 [[rule]]
@@ -683,11 +726,11 @@ canon checks its own folder layout in canon.toml using Path checks, without a se
 
 [[rule]]
 title = "Root holds only canon's allowed folders"
-paths = ["*", "!.github", "!assets", "!bench", "!scripts", "!src", "!fixtures"]
+paths = ["*", "!.github", "!assets", "!bench", "!lib", "!scripts", "!src", "!fixtures"]
 kind = "dir"
 forbidden = true
 why = """
-The repository root holds only the six tracked folders (.github, assets, bench, scripts, src and fixtures) beside ignored local tool state.
+The repository root holds only the seven tracked folders (.github, assets, bench, lib, scripts, src and fixtures) beside ignored local tool state.
 """
 
 [[rule]]
@@ -823,6 +866,14 @@ why = """
 Text claims cannot see escape analysis, so each hot file carries a testing.AllocsPerRun test that fails when its per-file work allocates.
 """
 
+[[rule]]
+title = "Every hot-path test tests allocations"
+paths = ["src/**/*_hot_test.go"]
+claims = [{ op = "contains", value = "testing.AllocsPerRun(", each = true }]
+why = """
+A hot test file that tested nothing would satisfy the rule that each hot file has one.
+"""
+
 # Comments
 
 [[rule]]
@@ -843,7 +894,7 @@ A comment may hold only a URL to an upstream issue, as // https://github.com/gol
 
 [[rule]]
 title = "A closed set of states has its own type"
-paths = ["src/**/*.go", "!src/**/*_test.go", "!src/**/types.go"]
+paths = ["src/**/*.go", "lib/**/*.go", "!**/*_test.go", "!**/types.go"]
 kind = "file"
 claims = [
   { op = "not matches", value = '[\t(,] ?([Kk]ind|[Oo]p|[Ss]cope|[Ss]ide)(, \w+)* string\b' },
@@ -856,7 +907,7 @@ rules.Load turns each string from canon.toml into that type once, after checking
 
 [[rule]]
 title = "Each package declares its closed sets in types.go"
-paths = ["src/**/*.go", "!src/**/types.go", "!src/**/*_test.go"]
+paths = ["src/**/*.go", "lib/**/*.go", "!**/types.go", "!**/*_test.go"]
 kind = "file"
 claims = [{ op = "not matches", value = '^type \w+ (string|u?int(8|16|32|64)?)$' }]
 why = """

@@ -124,7 +124,7 @@ Edit a rule in place when it changes, update its `why`, and record turned-down a
 
 ### Text
 
-A claim is a TOML table of `op` and `value`, stating what the governed files hold:
+A claim is a TOML table of `op` and `value`, and optionally `each`, stating what the governed files hold:
 
 | op | value | holds when |
 | --- | --- | --- |
@@ -139,6 +139,20 @@ Folders are ignored, regular expressions use Go's RE2 syntax, a `contains` or `m
 ```
 "Run canon check": contains "canon check" is held by no governed file
 "No panic": not contains "panic(" is held by src/run.go, src/cli.go
+```
+
+A `contains` or `matches` claim with `each = true` must hold in every governed file instead of in one, and fails naming every governed file that does not hold it.
+`each` is refused on `not contains` and `not matches`, which already hold in every governed file:
+
+```toml
+[[rule]]
+title = "Every part pins its allocations"
+paths = ["lib/*/*_test.go"]
+claims = [{ op = "contains", value = "testing.AllocsPerRun(", each = true }]
+```
+
+```
+"Every part pins its allocations": each contains "testing.AllocsPerRun(" is not held by lib/safe/safe_test.go
 ```
 
 A required claim whose pattern no text can match, such as `matches "^a^"`, is reported on its own as `"No empty match": matches "^a^" can hold on no file`.
@@ -289,6 +303,7 @@ A gate that is off on the tree makes every rule under it pass, so gated rules ar
 
 - **Text against Text.** A required claim (`contains`, `matches`) and a forbidden claim (`not contains`, `not matches`) clash when every text the required claim accepts is one the forbidden claim bans, and every path the required rule governs is governed by the forbidden rule.
   A required claim holds as long as some governed file holds it, so the required rule's paths must lie inside the forbidden rule's, not merely overlap them.
+  A required claim with `each = true` must hold in every governed file, so it clashes once the two rules' paths overlap: a path both patterns match, such as `lib/pool/pool_test.go` for `lib/*/*_test.go` and `lib/pool/**`, would have to hold and not hold the text.
   The paths are compared as patterns, without the files: two rules on `src/**` and `src/*.go` clash even in a project holding no `.go` file yet.
   For example, `contains "foo"` and `not matches "f.o"` clash, while `contains "foo"` and `not contains "bar"` do not.
 - **Two forbidden claims** never clash, since a file holding neither meets both.

@@ -384,3 +384,31 @@ func TestLanguages(t *testing.T) {
 		}
 	})
 }
+
+func TestScopeOverlaps(t *testing.T) {
+	cases := []struct {
+		a, b []string
+		want bool
+	}{
+		{[]string{"lib/*/*_test.go"}, []string{"lib/pool/**"}, true},
+		{[]string{"src/**/*.go"}, []string{"src/**/*_test.go"}, true},
+		{[]string{"src/{name}.go"}, []string{"src/a?.go"}, true},
+		{[]string{"src/**/*.go"}, []string{"docs/**"}, false},
+		{[]string{"src/*.go"}, []string{"src/*.md"}, false},
+		{[]string{"a.go"}, []string{"b.go"}, false},
+		{[]string{"src/**", "!src/gen/**"}, []string{"src/a.go"}, false},
+	}
+	for _, c := range cases {
+		a, errA := ParseScope(c.a)
+		b, errB := ParseScope(c.b)
+		if errA != nil || errB != nil {
+			t.Fatal(errA, errB)
+		}
+		if got := a.Overlaps(b); got != c.want {
+			t.Errorf("%v overlaps %v = %v, want %v", c.a, c.b, got, c.want)
+		}
+		if got := b.Overlaps(a); got != c.want {
+			t.Errorf("%v overlaps %v = %v, want %v", c.b, c.a, got, c.want)
+		}
+	}
+}

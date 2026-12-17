@@ -480,6 +480,30 @@ func (s *Scope) Contains(other *Scope) bool {
 	return s.exactMachine().Subset(other.exactMachine())
 }
 
+func (s *Scope) Overlaps(other *Scope) bool {
+	if s == nil || other == nil || len(s.patterns) == 0 || len(other.patterns) == 0 || s.Negated || other.Negated {
+		return false
+	}
+	if s == other || slices.Equal(s.patterns, other.patterns) {
+		return true
+	}
+	for _, t := range s.positive {
+		if sample, ok := t.sample(); ok && t.Matches(sample) && AnyMatches(other.positive, sample) {
+			return true
+		}
+	}
+	for _, t := range other.positive {
+		if sample, ok := t.sample(); ok && t.Matches(sample) && AnyMatches(s.positive, sample) {
+			return true
+		}
+	}
+	if !s.Exact || !other.Exact || s.Language == "" || other.Language == "" {
+		return false
+	}
+	meets, decided := s.exactMachine().Meets(other.exactMachine())
+	return meets && decided
+}
+
 func Contains(a, b []string) bool {
 	if len(a) == 0 || len(b) == 0 || HasNegation(a) || HasNegation(b) {
 		return false

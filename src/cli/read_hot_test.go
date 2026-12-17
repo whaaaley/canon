@@ -12,7 +12,7 @@ func openReader(t *testing.T, files map[string]string) *governedReader {
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(reader.close)
+	t.Cleanup(reader.Close)
 	return reader
 }
 
@@ -25,7 +25,7 @@ func TestGovernedReaderSwitchesFolders(t *testing.T) {
 	}
 	reader := openReader(t, files)
 	for _, p := range []string{"a/one.txt", "a/two.txt", "b/c/three.txt", "top.txt", "a/one.txt", "missing/x.txt", "a/two.txt"} {
-		got, err := reader.read(p)
+		got, err := reader.Read(p)
 		want, ok := files[p]
 		if !ok {
 			if err == nil {
@@ -44,7 +44,7 @@ func TestGovernedReaderAllocatesOncePerFile(t *testing.T) {
 	reader := openReader(t, files)
 	n := testing.AllocsPerRun(200, func() {
 		for p := range files {
-			if _, err := reader.read(p); err != nil {
+			if _, err := reader.Read(p); err != nil {
 				t.Fatal(err)
 			}
 		}

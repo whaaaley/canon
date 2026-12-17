@@ -211,6 +211,9 @@ func TestLoad(t *testing.T) {
 		{"reports an infinite number", header + rule + "rules = [{ key = \"test.coverage\", op = \"<=\", value = inf }]\n", []string{"\"t\": rule 1 value must be finite"}},
 		{"reports a value rule missing its key", header + rule + "rules = [{ op = \"=\", value = 1 }]\n", []string{"\"t\": rule 1 needs key, op and value"}},
 		{"reports an unknown claim operator", header + "[[rule]]\ntitle = \"t\"\npaths = [\"a\"]\nwhy = \"reason\"\nclaims = [{ op = \"has\", value = \"x\" }]\n", []string{"\"t\": claim 1 op has is not a claim operator", "\"t\": states no check"}},
+		{"reports each on a forbidding claim", header + "[[rule]]\ntitle = \"t\"\npaths = [\"a\"]\nwhy = \"reason\"\nclaims = [{ op = \"not contains\", value = \"x\", each = true }]\n", []string{"\"t\": claim 1 each applies only to contains and matches, since not contains already holds in every governed file", "\"t\": states no check"}},
+		{"reports each that is not true or false", header + "[[rule]]\ntitle = \"t\"\npaths = [\"a\"]\nwhy = \"reason\"\nclaims = [{ op = \"contains\", value = \"x\", each = \"yes\" }]\n", []string{"\"t\": claim 1 each must be true or false", "\"t\": states no check"}},
+		{"reports a claim with a field besides op, value and each", header + "[[rule]]\ntitle = \"t\"\npaths = [\"a\"]\nwhy = \"reason\"\nclaims = [{ op = \"contains\", value = \"x\", every = true }]\n", []string{"\"t\": claim 1 needs op and value, and takes only each besides", "\"t\": states no check"}},
 		{"reports a claim whose value is not text", header + "[[rule]]\ntitle = \"t\"\npaths = [\"a\"]\nwhy = \"reason\"\nclaims = [{ op = \"contains\", value = 1 }]\n", []string{"\"t\": claim 1 value must be text", "\"t\": states no check"}},
 	}
 	for _, c := range schema {

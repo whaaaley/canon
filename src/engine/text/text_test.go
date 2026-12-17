@@ -327,3 +327,26 @@ func TestNeededSetPicksRareTexts(t *testing.T) {
 		}
 	}
 }
+
+func TestExactMeets(t *testing.T) {
+	cases := []struct {
+		a, b string
+		want bool
+	}{
+		{`src/[^/]*\.go`, `src/a.\.go`, true},
+		{`src/[^/]*\.go`, `src/[^/]*\.md`, false},
+		{`a+`, `b+`, false},
+		{`(ab)+`, `a(ba)*b`, true},
+	}
+	for _, c := range cases {
+		a, errA := CompileExact(c.a)
+		b, errB := CompileExact(c.b)
+		if errA != nil || errB != nil {
+			t.Fatal(errA, errB)
+		}
+		meets, decided := a.Meets(b)
+		if !decided || meets != c.want {
+			t.Errorf("%s meets %s = %v (decided %v), want %v", c.a, c.b, meets, decided, c.want)
+		}
+	}
+}
