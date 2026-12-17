@@ -84,6 +84,10 @@ func main() {
 	if err != nil || runs < 1 {
 		fail("compare: runs must be a positive integer")
 	}
+	steadyPages()
+	if gnuTime == "" {
+		fail("compare: needs GNU time, as /usr/bin/time on Linux or gtime from Homebrew's gnu-time on macOS")
+	}
 	ruleTypes, err = os.ReadFile(os.Args[5])
 	if err != nil {
 		fail("compare: reading Archgate's rules.d.ts: " + err.Error())
@@ -215,7 +219,7 @@ func measureRSS(dir, scratch string, args []string) float64 {
 	rssFile := filepath.Join(scratch, "rss.txt")
 	must(os.WriteFile(rssFile, nil, 0o600))
 	timeArgs := append([]string{"-q", "-o", rssFile, "-f", "%M", "--"}, args...)
-	cmd := exec.Command("/usr/bin/time", timeArgs...)
+	cmd := exec.Command(gnuTime, timeArgs...)
 	cmd.Dir = dir
 	runMeasured(cmd, args[0])
 	raw, err := os.ReadFile(rssFile)
@@ -223,6 +227,21 @@ func measureRSS(dir, scratch string, args []string) float64 {
 	kb, err := strconv.ParseFloat(strings.TrimSpace(string(raw)), 64)
 	must(err)
 	return kb / 1024
+}
+
+var gnuTime = findGNUTime()
+
+func findGNUTime() string {
+	for _, name := range []string{"/usr/bin/time", "gtime"} {
+		found, err := exec.LookPath(name)
+		if err != nil {
+			continue
+		}
+		if out, err := exec.Command(found, "--version").CombinedOutput(); err == nil && strings.Contains(string(out), "GNU") {
+			return found
+		}
+	}
+	return ""
 }
 
 func runMeasured(cmd *exec.Cmd, tool string) {

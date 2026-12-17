@@ -175,7 +175,7 @@ All three run the same eleven shared text and path checks (five forbidden-text c
 Each tool gets those checks in its own format: `canon.toml` for canon, `.alint.yml` for alint, and for Archgate one ADR whose rules file states each check as the plain test a user would write.
 `results.json` holds every median with the fastest and slowest run.
 
-The chart is measured on Linux, but each tool also ships for other platforms:
+The chart is measured on Linux, and each tool also ships for other platforms:
 
 | Tool | Platforms |
 | --- | --- |
@@ -192,10 +192,11 @@ To run it, install alint and Archgate, run `archgate init` in any folder to get 
 scripts/bench-compare "$(command -v alint)" "$(command -v archgate)" <folder>/.archgate/rules.d.ts
 ```
 
-`scripts/bench-compare` builds canon and `bench/compare` from the working tree. The comparison uses `rsync` and GNU `/usr/bin/time`, and rewrites `results.json` and `results.svg`.
+`scripts/bench-compare` builds canon and `bench/compare` from the working tree. The comparison uses `rsync` and GNU time, found as `/usr/bin/time` on Linux or as `gtime` from Homebrew's `gnu-time` on macOS, and rewrites `results.json` and `results.svg`.
 `bench/compare` copies tracked files, generates the large tree, writes each tool's rules into the copy, warms the file cache with one untimed run, and times `BENCH_RUNS` runs (15 by default).
 Each run is its own process, so memory is the whole peak, including each tool's runtime.
-Memory is read through `/usr/bin/time`, because a process Linux forks inherits its parent's peak memory, which would add `bench/compare`'s own Go heap to every tool.
+Memory is read through GNU time, because a process Linux forks inherits its parent's peak memory, which would add `bench/compare`'s own Go heap to every tool.
+On Linux, `bench/compare` turns off transparent huge pages for the tools it runs, since whether a process is given one 2 MiB page more or less would otherwise move its peak memory by 2 MiB from run to run.
 
 When the chart changes, commit `results.json` and `results.svg` first. Then run `git log -1 --abbrev=7 --format=%h -- results.svg`, use the returned commit hash as the README image's `v` parameter, and commit the README change separately. Run `scripts/check chart` to verify the URL before pushing both commits.
 

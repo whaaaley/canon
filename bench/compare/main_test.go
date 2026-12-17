@@ -10,13 +10,13 @@ import (
 )
 
 func TestComparisonReportsAllTools(t *testing.T) {
-	for _, program := range []string{"git", "rsync", "/usr/bin/time"} {
+	for _, program := range []string{"git", "rsync"} {
 		if _, err := exec.LookPath(program); err != nil {
 			t.Skipf("comparison requires %s", program)
 		}
 	}
-	if out, err := exec.Command("/usr/bin/time", "--version").CombinedOutput(); err != nil || !strings.Contains(string(out), "GNU") {
-		t.Skip("comparison requires GNU time at /usr/bin/time for its -f %M memory report")
+	if gnuTime == "" {
+		t.Skip("comparison requires GNU time, as /usr/bin/time or gtime, for its -f %M memory report")
 	}
 	root := t.TempDir()
 	project := filepath.Join(root, "sample")
