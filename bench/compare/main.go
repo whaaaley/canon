@@ -26,6 +26,8 @@ var sharedChecks = []check{
 	{"forbid", "**/*.go", "TODO"},
 	{"forbid", "**/*.go", "FIXME"},
 	{"forbid", "**/*.md", "lorem ipsum"},
+	{"forbidPattern", "**/*.go", `[\t(,] ?([Kk]ind|[Oo]p|[Ss]cope|[Ss]ide)(, \w+)* string\b`},
+	{"forbidPattern", "**/*.go", `\b([Kk]ind|[Oo]p|[Ss]cope|[Ss]ide) ?[!=]= ?"`},
 	{"require", "**/*.go", "package main"},
 	{"require", "**/*.md", "## License"},
 	{"exists", "README.md", ""},
@@ -223,6 +225,8 @@ func writeCanon(dir string, rules []check) {
 		switch c.kind {
 		case "forbid":
 			lines = append(lines, fmt.Sprintf(`claims = [{ op = "not contains", value = %q }]`, c.text))
+		case "forbidPattern":
+			lines = append(lines, fmt.Sprintf(`claims = [{ op = "not matches", value = %q }]`, c.text))
 		case "require":
 			lines = append(lines, fmt.Sprintf(`claims = [{ op = "contains", value = %q }]`, c.text))
 		case "exists":
@@ -239,6 +243,8 @@ func writeAlint(dir string, rules []check) {
 		switch c.kind {
 		case "forbid":
 			lines = append(lines, "    kind: file_content_forbidden", fmt.Sprintf("    paths: %q", c.glob), fmt.Sprintf("    pattern: %q", regexp.QuoteMeta(c.text)))
+		case "forbidPattern":
+			lines = append(lines, "    kind: file_content_forbidden", fmt.Sprintf("    paths: %q", c.glob), fmt.Sprintf("    pattern: %q", c.text))
 		case "require":
 			lines = append(lines, "    kind: file_content_matches", fmt.Sprintf("    paths: %q", c.glob), fmt.Sprintf("    pattern: %q", regexp.QuoteMeta(c.text)))
 		case "exists":
@@ -256,10 +262,14 @@ func writeArchgate(dir string, rules []check) {
 	must(os.WriteFile(filepath.Join(adrs, "ARCH-001-shared-checks.md"), []byte(strings.Join(adr, "\n")), 0o644))
 	ts := []string{`/// <reference path="../rules.d.ts" />`, "", "export default {", "  rules: {"}
 	for i, c := range rules {
-		pattern := "/" + strings.ReplaceAll(regexp.QuoteMeta(c.text), "/", `\/`) + "/"
+		source := regexp.QuoteMeta(c.text)
+		if c.kind == "forbidPattern" {
+			source = c.text
+		}
+		pattern := "/" + strings.ReplaceAll(source, "/", `\/`) + "/"
 		ts = append(ts, fmt.Sprintf("    %q: {", "check-"+strconv.Itoa(i+1)), `      description: "shared check",`, "      async check(ctx) {")
 		switch c.kind {
-		case "forbid":
+		case "forbid", "forbidPattern":
 			ts = append(ts, fmt.Sprintf("        for (const m of await ctx.grepFiles(%s, %q)) ctx.report.violation({ message: %q, file: m.file, line: m.line })", pattern, c.glob, "forbidden "+c.text))
 		case "require":
 			ts = append(ts, fmt.Sprintf("        if ((await ctx.grepFiles(%s, %q)).length === 0) ctx.report.violation({ message: %q })", pattern, c.glob, "missing "+c.text))

@@ -72,8 +72,8 @@ claims = [
 ]
 sync = [
   { path = "src/rules/rules.go", source_within = '(?s)var fields = map\[string\]bool\{(.*?)\n\}', source = '"([a-z][a-z0-9_]*)": true', target_within = '(?s)(\n- `title`.*?)\n\n', target = '(?:^- |, | and )`([a-z][a-z0-9_]*)`', relation = "equal" },
-  { path = "src/rules/rules.go", source_within = 'var claimOps = map\[string\]bool\{([^}]*)\}', source = '"([^"\n]+)"[ \t]*:[ \t]*true', target_within = '(?ms)^### Text\n(.*?)^### Value\n', target = '^\|[ \t]*`([^`\n]+)`[ \t]*\|', relation = "equal" },
-  { path = "src/rules/rules.go", source_within = '(?s)var ruleOps = map\[string\]string\{(.*?)\n\}', source = '"([^"\n]+)"[ \t]*:[ \t]*"', target_within = '(?ms)^### Value\n(.*?)^### Path\n', target = '^\|[ \t]*`([^`\n]+)`[ \t]*\|', relation = "equal" },
+  { path = "src/engine/text/types.go", source_within = '(?s)type Op string\n\nconst \((.*?)\n\)', source = '\bOp = "([^"\n]+)"', target_within = '(?ms)^### Text\n(.*?)^### Value\n', target = '^\|[ \t]*`([^`\n]+)`[ \t]*\|', relation = "equal" },
+  { path = "src/engine/value/types.go", source_within = '(?s)type Op string\n\nconst \((.*?)\n\)', source = '\bOp = "([^"\n]+)"', target_within = '(?ms)^### Value\n(.*?)^### Path\n', target = '^\|[ \t]*`([^`\n]+)`[ \t]*\|', relation = "equal" },
 ]
 why = """
 A rule states settings as rules, each a TOML table of key, op and value, and file contents as claims, each a table of op and value.
@@ -259,7 +259,7 @@ paths = ["REFERENCE.md", "src/engine/engine.go"]
 claims = [
   { op = "contains", value = "Each comparison is sound: canon never reports a clash files could satisfy." },
   { op = "contains", value = "if a.Gated || len(a.Exists) == 0 {" },
-  { op = "contains", value = "if b.Gated || !b.Forbidden || b.Kind != \"\" {" },
+  { op = "contains", value = "if b.Gated || !b.Forbidden || b.Kind != path.KindAny {" },
   { op = "contains", value = "if !forbExact || forbLang == \"\" {" },
   { op = "contains", value = "if path.HasNegation(a.Paths) {" },
   { op = "contains", value = "verdict, witness := text.SubsetWitness(reqLang, forbLang)" },
@@ -513,10 +513,10 @@ title = "The README charts canon against alint and Archgate on shared checks"
 paths = ["README.md"]
 claims = [
   { op = "matches", value = '^<img src="results\.svg\?v=[0-9a-f]{7,64}"' },
-  { op = "contains", value = "nine shared text and path checks" },
+  { op = "contains", value = "eleven shared text and path checks" },
 ]
 why = """
-The benchmark times canon against alint and Archgate on nine shared text and path checks, each written in the tool's own format, on a copy of this repository, plotting median time and peak memory.
+The benchmark times canon against alint and Archgate on eleven shared text and path checks, each written in the tool's own format, on a copy of this repository, plotting median time and peak memory.
 Value checks and clashes between rules have no counterpart in the other tools, so the chart leaves them out.
 The chart URL uses a Git commit as its cache key. The chart revision check verifies that commit against Git history.
 """
@@ -795,4 +795,29 @@ paths = ["src/{area}/{name}_hot.go"]
 exists = ["src/${area}/${name}_hot_test.go"]
 why = """
 Text claims cannot see escape analysis, so each hot file carries a testing.AllocsPerRun test that fails when its per-file work allocates.
+"""
+
+# Types
+
+[[rule]]
+title = "A closed set of states has its own type"
+paths = ["src/**/*.go", "!src/**/*_test.go", "!src/**/types.go"]
+kind = "file"
+claims = [
+  { op = "not matches", value = '[\t(,] ?([Kk]ind|[Oo]p|[Ss]cope|[Ss]ide)(, \w+)* string\b' },
+  { op = "not matches", value = '\b([Kk]ind|[Oo]p|[Ss]cope|[Ss]ide) ?[!=]= ?"' },
+]
+why = """
+A field or parameter that holds one of a fixed set of values, such as a rule's kind or a claim's op, gets a named type with a constant per value, as path.Kind and text.Op do.
+rules.Load turns each string from canon.toml into that type once, after checking it, so later code compares constants and a misspelled value fails to compile instead of never matching.
+"""
+
+[[rule]]
+title = "Each package declares its closed sets in types.go"
+paths = ["src/**/*.go", "!src/**/types.go", "!src/**/*_test.go"]
+kind = "file"
+claims = [{ op = "not matches", value = '^type \w+ (string|u?int(8|16|32|64)?)$' }]
+why = """
+A named string or integer type with a constant per value is a closed set of states, and every such type sits in its package's types.go with its constants.
+One file per package lists every state the package can be in, so a reader or an agent finds them all in one place.
 """

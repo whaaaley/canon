@@ -17,7 +17,7 @@ import (
 type Rule struct {
 	Name      string
 	Paths     []string
-	Kind      string
+	Kind      path.Kind
 	Gated     bool
 	Forbidden bool
 	Exists    []string
@@ -47,7 +47,7 @@ func pathClashes(rules []Rule) ([]string, []string) {
 	}
 	var forbidden []forbiddenScope
 	for _, b := range rules {
-		if b.Gated || !b.Forbidden || b.Kind != "" {
+		if b.Gated || !b.Forbidden || b.Kind != path.KindAny {
 			continue
 		}
 		if scope, err := path.ParseScope(b.Paths); err == nil {
@@ -75,6 +75,8 @@ func pathClashes(rules []Rule) ([]string, []string) {
 				}
 				verdict, witness := text.SubsetWitness(reqLang, forbLang)
 				switch verdict {
+				case text.Escapes:
+					// no clash
 				case text.Clashes:
 					problems = append(problems, fmt.Sprintf("Conflict: %s: %s needs %s, which %s forbids", clashHead(a.Name, b.Name), a.Name, ShownPath(witness), b.Name))
 				case text.Undecided:
@@ -82,7 +84,7 @@ func pathClashes(rules []Rule) ([]string, []string) {
 				}
 			}
 		}
-		if len(a.Absent) == 0 || a.Kind != "" {
+		if len(a.Absent) == 0 || a.Kind != path.KindAny {
 			continue
 		}
 		if path.HasNegation(a.Paths) {
@@ -102,6 +104,8 @@ func pathClashes(rules []Rule) ([]string, []string) {
 				}
 				verdict, witness := text.SubsetWitness(reqLang, forbLang)
 				switch verdict {
+				case text.Escapes:
+					// no clash
 				case text.Clashes:
 					problems = append(problems, fmt.Sprintf("Conflict: %s cannot hold: %s needs %s, which %s forbids", a.Name, a.Name, ShownPath(readableWitness(witness)), a.Name))
 				case text.Undecided:
@@ -161,7 +165,7 @@ func textClashes(rules []Rule) ([]string, []string) {
 	}
 	var reqRules, forbRules []scoped
 	for _, r := range rules {
-		if r.Gated || r.Kind == "dir" || path.HasNegation(r.Paths) {
+		if r.Gated || r.Kind == path.KindDir || path.HasNegation(r.Paths) {
 			continue
 		}
 		var req, forb []*text.Claim
@@ -198,6 +202,8 @@ func textClashes(rules []Rule) ([]string, []string) {
 				for _, forbidden := range b.claims {
 					verdict, witness := text.Clash(required, forbidden)
 					switch verdict {
+					case text.Escapes:
+						// no clash
 					case text.Clashes:
 						problems = append(problems, fmt.Sprintf("Conflict: %s on %s: %s %s %q requires %q, which %s %s %q forbids", clashHead(a.rule.Name, b.rule.Name), ShownPaths(target), a.rule.Name, required.Op, required.Value, witness, b.rule.Name, forbidden.Op, forbidden.Value))
 					case text.Undecided:
@@ -258,7 +264,7 @@ func keyClashes(rules []Rule, keys map[string]value.Key, paths []string, gated b
 			problems = append(problems, msg)
 			continue
 		}
-		if key.Scope == "project" {
+		if key.Scope == value.ScopeProject {
 			if ids := value.Conflicting(entries, key.Values); ids != nil && (!gated || anyGated(participants, ids)) {
 				problems = append(problems, fmt.Sprintf("Conflict: %s for %s across the project: %s", value.CannotHold(ids), name, value.Allows(entries, ids)))
 			}

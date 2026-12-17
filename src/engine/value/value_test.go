@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-func rule(key, op string, val any) Rule {
+func rule(key string, op Op, val any) Rule {
 	return Rule{Key: key, Op: op, Value: val}
 }
 
@@ -148,7 +148,7 @@ func TestKindOf(t *testing.T) {
 	cases := []struct {
 		name  string
 		value any
-		want  string
+		want  Type
 	}{
 		{"names text", "sqlite", "text"},
 		{"names an integer a number", int64(80), "number"},

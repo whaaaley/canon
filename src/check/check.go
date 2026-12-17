@@ -64,10 +64,10 @@ func Run(file rules.File, paths []string, read func(string) ([]byte, error)) ([]
 			}
 			pathProblems = append(pathProblems, checkTargets(name, p, captures, r.Exists, true, tree)...)
 			pathProblems = append(pathProblems, checkTargets(name, p, captures, r.Absent, false, tree)...)
-			if tree.files[p] && r.Kind != "dir" {
+			if tree.files[p] && r.Kind != path.KindDir {
 				governedText[i] = append(governedText[i], p)
 				governedValue[i] = append(governedValue[i], p)
-			} else if r.Kind == "dir" {
+			} else if r.Kind == path.KindDir {
 				governedValue[i] = append(governedValue[i], p)
 			}
 		}
@@ -75,7 +75,7 @@ func Run(file rules.File, paths []string, read func(string) ([]byte, error)) ([]
 			for j, tmpl := range positive {
 				if !hit[j] {
 					noun := "file"
-					if r.Kind == "dir" {
+					if r.Kind == path.KindDir {
 						noun = "folder"
 					}
 					problems = append(problems, name+": "+tmpl.Source+" matches no "+noun)
@@ -173,12 +173,14 @@ func checkTargets(name, p string, captures map[string]string, targets []string, 
 	return problems
 }
 
-func (t fileTree) entries(kind string) []string {
+func (t fileTree) entries(kind path.Kind) []string {
 	switch kind {
-	case "file":
+	case path.KindFile:
 		return t.fileAll
-	case "dir":
+	case path.KindDir:
 		return t.dirAll
+	case path.KindAny:
+		return t.all
 	}
 	return t.all
 }

@@ -78,7 +78,7 @@ func TestComparisonReportsAllTools(t *testing.T) {
 	if err := json.Unmarshal(raw, &result); err != nil {
 		t.Fatal(err)
 	}
-	if result.Project != "sample" || result.Files != 1 || result.Checks != 9 || result.Runs != 1 || len(result.Rows) != len(tools) {
+	if result.Project != "sample" || result.Files != 1 || result.Checks != 11 || result.Runs != 1 || len(result.Rows) != len(tools) {
 		t.Fatalf("unexpected result: %+v", result)
 	}
 	svg, err := os.ReadFile("results.svg")

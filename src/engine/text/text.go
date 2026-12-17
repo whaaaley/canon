@@ -8,41 +8,38 @@ import (
 	"unicode/utf8"
 )
 
-type Verdict int
-
-const (
-	Escapes Verdict = iota
-	Clashes
-	Undecided
-)
-
 type Claim struct {
-	Op, Value string
-	source    string
-	pattern   *regexp.Regexp
-	machine   *machine
-	literal   bool
+	Op      Op
+	Value   string
+	source  string
+	pattern *regexp.Regexp
+	machine *machine
+	literal bool
 	// need is a text every match of the pattern holds, compared ignoring ASCII case when fold is set, so Holds skips the pattern on a text lacking it.
 	need string
 	fold bool
 	// skips is need's KMP failure table, built once so a folded search runs in linear time without copying the text.
 	skips []int
 	// search is the literal value, or need when unfolded, as bytes, so HoldsBytes converts it once rather than per file.
-	search           []byte
+	search []byte
+	// lines is set when no match can hold a newline, so HoldsBytes runs the pattern only on lines holding one of needs.
+	lines bool
+	// needs are texts at least one of which every match holds: need alone, or a set from neededSet whose shortest text is longer.
+	needs            [][]byte
 	shortestChecked  bool
 	shortestText     string
 	shortestFound    bool
 	shortestComplete bool
 }
 
-func Compile(op, value string) (*Claim, error) {
+func Compile(op Op, value string) (*Claim, error) {
 	source := "(?m)" + value
-	if strings.HasSuffix(op, "contains") {
+	if op.literal() {
 		source = regexp.QuoteMeta(value)
 	}
 	claim := &Claim{Op: op, Value: value, source: source}
 	// Go regexp reads each invalid byte of a text as U+FFFD, so a value holding U+FFFD keeps the regexp to match the same texts.
-	claim.literal = strings.HasSuffix(op, "contains") && !strings.ContainsRune(value, utf8.RuneError)
+	claim.literal = op.literal() && !strings.ContainsRune(value, utf8.RuneError)
 	// A literal is tested with strings.Contains and searched only against a pattern, so its machine waits until a search needs it.
 	if claim.literal {
 		claim.search = []byte(value)
@@ -53,11 +50,24 @@ func Compile(op, value string) (*Claim, error) {
 	if err != nil {
 		return nil, err
 	}
-	claim.need, claim.fold = needed(parsed.Simplify())
+	simplified := parsed.Simplify()
+	claim.need, claim.fold = needed(simplified)
 	if claim.fold {
 		claim.skips = failures(claim.need)
 	} else {
 		claim.search = []byte(claim.need)
+		if !holdsNewline(simplified) && !usesText(simplified) {
+			needs := []string{claim.need}
+			if set := neededSet(simplified); shortest(set) > len(claim.need) {
+				needs = set
+			}
+			if shortest(needs) > 0 {
+				claim.lines = true
+				for _, need := range needs {
+					claim.needs = append(claim.needs, []byte(need))
+				}
+			}
+		}
 	}
 	return claim, nil
 }
@@ -154,7 +164,7 @@ func (c *Claim) states() *machine {
 }
 
 func (c *Claim) Required() bool {
-	return !strings.HasPrefix(c.Op, "not ")
+	return c.Op == Contains || c.Op == Matches
 }
 
 func (c *Claim) Holds(text string) bool {
@@ -172,10 +182,59 @@ func (c *Claim) HoldsBytes(text []byte) bool {
 	if c.literal {
 		return bytes.Contains(text, c.search)
 	}
+	if c.lines {
+		return c.holdsOnLines(text)
+	}
 	if c.fold && !containsFold(text, c.need, c.skips) || !c.fold && !bytes.Contains(text, c.search) {
 		return false
 	}
 	return c.matcher().Match(text)
+}
+
+// holdsOnLines runs the pattern on each line holding one of needs, since no match spans lines.
+// A line slice keeps ^, $ and \b meaning what they mean in the whole text, as the pattern is multiline and a newline is no word character.
+// next keeps where each need next occurs, so each need is searched through the text once.
+func (c *Claim) holdsOnLines(text []byte) bool {
+	re := c.matcher()
+	var next [maxNeeds]int
+	for i := range c.needs {
+		next[i] = -2
+	}
+	start := 0
+	for {
+		found := -1
+		for i, need := range c.needs {
+			if next[i] == -1 {
+				continue
+			}
+			if next[i] < start {
+				j := bytes.Index(text[start:], need)
+				if j < 0 {
+					next[i] = -1
+					continue
+				}
+				next[i] = start + j
+			}
+			if found < 0 || next[i] < found {
+				found = next[i]
+			}
+		}
+		if found < 0 {
+			return false
+		}
+		lineStart := bytes.LastIndexByte(text[:found], '\n') + 1
+		lineEnd := len(text)
+		if j := bytes.IndexByte(text[found:], '\n'); j >= 0 {
+			lineEnd = found + j
+		}
+		if re.Match(text[lineStart:lineEnd]) {
+			return true
+		}
+		if lineEnd == len(text) {
+			return false
+		}
+		start = lineEnd + 1
+	}
 }
 
 func (c *Claim) shortestMatch() (string, bool, bool) {

@@ -1,13 +1,15 @@
 package text
 
 import (
+	"math/rand/v2"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 	"time"
 )
 
-func compiled(t *testing.T, op, value string) *Claim {
+func compiled(t *testing.T, op Op, value string) *Claim {
 	t.Helper()
 	c, err := Compile(op, value)
 	if err != nil {
@@ -18,10 +20,11 @@ func compiled(t *testing.T, op, value string) *Claim {
 
 func TestHolds(t *testing.T) {
 	cases := []struct {
-		name      string
-		op, value string
-		text      string
-		holds     bool
+		name  string
+		op    Op
+		value string
+		text  string
+		holds bool
 	}{
 		{"contains holds on text holding it", "contains", "foo", "xfooy", true},
 		{"contains fails on text without it", "contains", "foo", "bar", false},
@@ -63,10 +66,12 @@ func TestEmpty(t *testing.T) {
 
 func TestClash(t *testing.T) {
 	cases := []struct {
-		name         string
-		reqOp, req   string
-		forbOp, forb string
-		verdict      Verdict
+		name    string
+		reqOp   Op
+		req     string
+		forbOp  Op
+		forb    string
+		verdict Verdict
 	}{
 		{"clashes on the same text required and forbidden", "contains", "foo", "not contains", "foo", Clashes},
 		{"clashes on a pattern forbidding every text required", "contains", "foo", "not matches", "f.o", Clashes},
@@ -229,6 +234,96 @@ func TestFoldedPrefilterMatchesRegexp(t *testing.T) {
 			if got, want := claim.HoldsBytes([]byte(input)), rx.MatchString(input); got != want {
 				t.Errorf("%q on bytes %q: got %v, want %v", pattern, input, got, want)
 			}
+		}
+	}
+}
+
+func TestLinePrefilterMatchesRegexp(t *testing.T) {
+	patterns := []string{
+		`[\t(,] ?([Kk]ind|[Oo]p|[Ss]cope|[Ss]ide)(, \w+)* string\b`,
+		`\b([Kk]ind|[Oo]p) ?[!=]= ?"`,
+		`^func \w+\(`,
+		`string$`,
+		`\bstring\b`,
+		`a.b`,
+		`x\s+y`,
+		`\Afoo`,
+	}
+	inputs := []string{
+		"", "string", "\tKind string\n", "x\n\tKind string", "func f(op string) {}", "op Op, value string",
+		"kind == \"dir\"\n", "firstOp == \"/**\"", "a\nb", "axb\n", "x\ny", "x \n y",
+		"foo\nfunc main(\n", "nofunc f(", "the string\nis\nstringy", "strings\nstring", "\r\nstring\r\n", "foo bar",
+	}
+	for _, pattern := range patterns {
+		rx := regexp.MustCompile("(?m)" + pattern)
+		claim, err := Compile(NotMatches, pattern)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, input := range inputs {
+			if got, want := claim.HoldsBytes([]byte(input)), rx.MatchString(input); got != want {
+				t.Errorf("%q on %q (lines=%v): got %v, want %v", pattern, input, claim.lines, got, want)
+			}
+		}
+	}
+	for pattern, want := range map[string]bool{`\bstring\b`: true, `a.b`: true, `x\s+y`: false, `\Afoo`: false} {
+		claim, _ := Compile(NotMatches, pattern)
+		if claim.lines != want {
+			t.Errorf("%q: lines = %v, want %v", pattern, claim.lines, want)
+		}
+	}
+}
+
+func TestNeededSetLinesMatchRegexp(t *testing.T) {
+	patterns := []string{
+		`[\t(,] ?([Kk]ind|[Oo]p|[Ss]cope|[Ss]ide)(, \w+)* string\b`,
+		`\b([Kk]ind|[Oo]p|[Ss]cope|[Ss]ide) ?[!=]= ?"`,
+		`(Kind|kind) ?== ?"`,
+		`^(op|Op)\b`,
+		`x(ab|cd)+y`,
+		`[ab]{2,3}c`,
+		`(a|b)?string$`,
+		`\bkind\b`,
+		`(==|!=)"`,
+	}
+	tokens := []string{"Kind", "kind", "op", "Op", "Scope", "side", " ", "==", "!=", `"`, "\n", "\t", "(", ",", " string", "string", "x", "ab", "cd", "y", "c", "a", "b", "=", "\r"}
+	rng := rand.New(rand.NewPCG(1, 2))
+	for _, pattern := range patterns {
+		rx := regexp.MustCompile("(?m)" + pattern)
+		claim, err := Compile(NotMatches, pattern)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for range 3000 {
+			var b strings.Builder
+			for range rng.IntN(14) {
+				b.WriteString(tokens[rng.IntN(len(tokens))])
+			}
+			input := b.String()
+			if got, want := claim.HoldsBytes([]byte(input)), rx.MatchString(input); got != want {
+				t.Fatalf("%q on %q (needs %q): got %v, want %v", pattern, input, claim.needs, got, want)
+			}
+		}
+	}
+}
+
+func TestNeededSetPicksRareTexts(t *testing.T) {
+	cases := map[string][]string{
+		`\b([Kk]ind|[Oo]p) ?[!=]= ?"`: {` != "`, ` !="`, ` == "`, ` =="`, `!= "`, `!="`, `== "`, `=="`},
+		`(Kind|kind)\.x`:              {"Kind.x", "kind.x"},
+		`fmt\.Print(ln|f)?\(`:         {"fmt.Print(", "fmt.Printf(", "fmt.Println("},
+	}
+	for pattern, want := range cases {
+		claim, err := Compile(NotMatches, pattern)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var got []string
+		for _, need := range claim.needs {
+			got = append(got, string(need))
+		}
+		if !slices.Equal(got, want) {
+			t.Errorf("%q: needs %q, want %q", pattern, got, want)
 		}
 	}
 }

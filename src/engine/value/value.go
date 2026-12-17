@@ -9,13 +9,13 @@ import (
 )
 
 type Key struct {
-	Scope  string
+	Scope  Scope
 	Values []any
 }
 
 type Rule struct {
 	Key   string
-	Op    string
+	Op    Op
 	Value any
 }
 
@@ -24,16 +24,16 @@ type Entry struct {
 	Values []Rule
 }
 
-func KindOf(value any) string {
+func KindOf(value any) Type {
 	switch value.(type) {
 	case string:
-		return "text"
+		return TextType
 	case int64, float64:
-		return "number"
+		return NumberType
 	case bool:
-		return "bool"
+		return BoolType
 	}
-	return ""
+	return NoType
 }
 
 func Unlisted(rule Rule, key Key) []any {
@@ -50,11 +50,11 @@ func Unlisted(rule Rule, key Key) []any {
 }
 
 func MixedType(keyName string, entries []Entry) string {
-	kinds := map[string]bool{}
+	kinds := map[Type]bool{}
 	for _, entry := range entries {
 		for _, r := range entry.Values {
 			for _, val := range listed(r) {
-				if kind := KindOf(val); kind != "" {
+				if kind := KindOf(val); kind != NoType {
 					kinds[kind] = true
 				}
 			}
@@ -64,9 +64,9 @@ func MixedType(keyName string, entries []Entry) string {
 		return ""
 	}
 	var named []string
-	for _, kind := range []string{"text", "number", "bool"} {
+	for _, kind := range []Type{TextType, NumberType, BoolType} {
 		if kinds[kind] {
-			named = append(named, kind)
+			named = append(named, string(kind))
 		}
 	}
 	return keyName + ": rules mix " + strings.Join(named, " and ") + " values"
@@ -102,7 +102,7 @@ func Allows(entries []Entry, names []string) string {
 		rules := byName[name]
 		exprs := make([]string, 0, len(rules))
 		for _, r := range rules {
-			exprs = append(exprs, r.Op+" "+formatValue(r.Value))
+			exprs = append(exprs, string(r.Op)+" "+formatValue(r.Value))
 		}
 		parts = append(parts, name+" allows "+strings.Join(exprs, " and "))
 	}
@@ -140,7 +140,7 @@ func satisfiable(entries []Entry, allowed []any) bool {
 	}
 	candidates, finite := allowed, len(allowed) > 0
 	for _, rule := range held {
-		if rule.Op != "=" && rule.Op != "in" {
+		if rule.Op != Equal && rule.Op != In {
 			continue
 		}
 		if !finite {
@@ -151,7 +151,7 @@ func satisfiable(entries []Entry, allowed []any) bool {
 			return !slices.ContainsFunc(listed(rule), func(v any) bool { return equal(c, v) })
 		})
 	}
-	if !finite && len(held) > 0 && KindOf(listed(held[0])[0]) == "bool" {
+	if !finite && len(held) > 0 && KindOf(listed(held[0])[0]) == BoolType {
 		candidates, finite = []any{true, false}, true
 	}
 	if finite {
@@ -171,28 +171,34 @@ func holdsAll(val any, rules []Rule) bool {
 
 func holds(val any, rule Rule) bool {
 	switch rule.Op {
-	case "=":
+	case Equal:
 		return equal(val, rule.Value)
-	case "!=":
+	case NotEqual:
 		return !equal(val, rule.Value)
-	case "in":
+	case In:
 		return slices.ContainsFunc(listed(rule), func(v any) bool { return equal(val, v) })
-	case "not in":
+	case NotIn:
 		return !slices.ContainsFunc(listed(rule), func(v any) bool { return equal(val, v) })
+	case Less, LessEqual, Greater, GreaterEqual:
+		// ordered below
 	}
 	order, ok := compare(val, rule.Value)
 	if !ok {
 		return false
 	}
 	switch rule.Op {
-	case "<":
+	case Less:
 		return order < 0
-	case "<=":
+	case LessEqual:
 		return order <= 0
-	case ">":
+	case Greater:
 		return order > 0
+	case GreaterEqual:
+		return order >= 0
+	case Equal, NotEqual, In, NotIn:
+		// returned by the switch above
 	}
-	return order >= 0
+	return false
 }
 
 func openRangeHolds(rules []Rule) bool {
@@ -204,14 +210,16 @@ func openRangeHolds(rules []Rule) bool {
 			continue
 		}
 		switch rule.Op {
-		case ">", ">=":
-			if low == nil || bound.Cmp(low) > 0 || (bound.Cmp(low) == 0 && rule.Op == ">") {
-				low, lowOpen = bound, rule.Op == ">"
+		case Greater, GreaterEqual:
+			if low == nil || bound.Cmp(low) > 0 || (bound.Cmp(low) == 0 && rule.Op == Greater) {
+				low, lowOpen = bound, rule.Op == Greater
 			}
-		case "<", "<=":
-			if high == nil || bound.Cmp(high) < 0 || (bound.Cmp(high) == 0 && rule.Op == "<") {
-				high, highOpen = bound, rule.Op == "<"
+		case Less, LessEqual:
+			if high == nil || bound.Cmp(high) < 0 || (bound.Cmp(high) == 0 && rule.Op == Less) {
+				high, highOpen = bound, rule.Op == Less
 			}
+		case Equal, NotEqual, In, NotIn:
+			// not a bound on an open range
 		}
 	}
 	if low == nil || high == nil {
@@ -239,7 +247,7 @@ func equal(a, b any) bool {
 	if order, ok := compare(a, b); ok {
 		return order == 0
 	}
-	return KindOf(a) != "number" && a == b
+	return KindOf(a) != NumberType && a == b
 }
 
 func compare(a, b any) (int, bool) {

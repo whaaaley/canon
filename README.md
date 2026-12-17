@@ -171,12 +171,12 @@ go tool pprof -top -alloc_space "$profile_dir/cli.test" "$profile_dir/heap.out"
 ### Compare command-line tools
 
 The chart at the top times canon against [alint](https://github.com/asamarts/alint) and [Archgate](https://cli.archgate.dev), two other tools that check a repository's files and layout against its rules, and records each run's peak memory.
-All three run the same nine shared text and path checks (five forbidden-text checks, two required-text checks, and two file-existence checks) on a copy of this repository.
+All three run the same eleven shared text and path checks (five forbidden-text checks, two forbidden-pattern checks from the `# Types` rules, two required-text checks, and two file-existence checks) on a copy of this repository.
 Each tool gets those checks in its own format: `canon.toml` for canon, `.alint.yml` for alint, and for Archgate one ADR whose rules file states each check as the plain test a user would write.
 `results.json` holds every median with the fastest and slowest run.
 
 [konsistent](https://github.com/vercel-labs/konsistent) is omitted from the chart because it checks repository layout rather than plain file text and does not target low latency; see [Prior art](#prior-art) for how canon's Path checks relate to konsistent.
-The chart covers the nine shared checks above. It omits Canon's Value checks, `sync` comparisons, and rule clash analysis.
+The chart covers the eleven shared checks above. It omits Canon's Value checks, `sync` comparisons, and rule clash analysis.
 
 To run it, install alint and Archgate, run `archgate init` in any folder to get the `rules.d.ts` its rules files reference, then from this repository's root:
 
@@ -197,6 +197,9 @@ What keeps it fast:
 - **No search where none is needed.** Two `contains` claims are compared directly, a `contains` claim is never searched for whether some text can hold it, and a pair whose required claim's shortest text escapes the forbidden claim is settled by that text alone.
 - **A pattern skipped when it cannot match.** A file lacking the literal every match of a pattern needs is never run through the pattern.
   A `sync` pattern jumps to that literal too: one starting a line with a literal is tried only at lines starting with it, and one that never spans lines runs only on the lines holding its literal.
+- **A claim run only on lines that could match.** A `matches` claim that never spans lines runs only on the lines holding a text every match needs.
+  When a pattern has no single such text, as with `(Kind|Op) == "`, canon finds a small set, here `== "` and `!= "` and their variants, and runs the pattern only on lines holding one of them.
+  Go's `regexp` still does all matching, and a randomized test checks that the result never differs from running it on the whole file.
 - **Each pattern compiled on first use.** A claim's regular expression and search machine are built only once a file or a search needs them.
 - **Fast path matching and containment.** Common capture-free globs match directly without compiling regular expressions, ignored `/**` folders are skipped without descending, and clash detection compares only rules with opposing claims using literal and witness checks before building automata.
 - **Each file read once.** Canon keeps the last folder it opened, so files in one folder open it once, and reads each governed file into one reused buffer, tests it against every claim, and then reads the next file over it.
@@ -243,7 +246,7 @@ canon/
 
 Run each check from the repository's root:
 
-- `scripts/check lint` checks formatting with `gofmt` and runs `go vet`.
+- `scripts/check lint` checks formatting with `gofmt`, runs `go vet`, and runs [exhaustive](https://github.com/nishanths/exhaustive), which fails a `switch` on one of canon's enum types that leaves out a value.
 - `scripts/check test` runs `go test ./...`.
   Tests that need files build them in their own temporary folders, and the Path checks also run every case in `fixtures/path` and every vector in `fixtures/glob`.
 - `scripts/check decisions` runs `canon check` on canon's own rules.
@@ -255,7 +258,8 @@ Run `git config core.hooksPath scripts/hooks` once per clone to turn it on.
 ## Code style
 
 Canon is written in Go with one dependency, `github.com/pelletier/go-toml/v2`, which reads the rules file.
-The code is formatted by `gofmt` and checked by `go vet`, which `scripts/check lint` runs.
+The code is formatted by `gofmt` and checked by `go vet` and exhaustive, which `scripts/check lint` runs.
+Each package's enum types live in its `types.go`, and `rules.Load` turns each string from `canon.toml` into one of them once.
 
 ## Unsupported
 

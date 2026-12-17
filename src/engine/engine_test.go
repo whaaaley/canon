@@ -9,7 +9,7 @@ import (
 	"github.com/whaaaley/canon/src/engine/value"
 )
 
-func claim(t *testing.T, op, val string) *text.Claim {
+func claim(t *testing.T, op text.Op, val string) *text.Claim {
 	t.Helper()
 	c, err := text.Compile(op, val)
 	if err != nil {

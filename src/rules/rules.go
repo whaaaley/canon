@@ -15,6 +15,7 @@ import (
 	"github.com/pelletier/go-toml/v2"
 
 	"github.com/whaaaley/canon/src/engine/path"
+	"github.com/whaaaley/canon/src/engine/text"
 	"github.com/whaaaley/canon/src/engine/value"
 )
 
@@ -34,7 +35,7 @@ type Key = value.Key
 type ValueRule = value.Rule
 
 type Claim struct {
-	Op    string
+	Op    text.Op
 	Value string
 }
 
@@ -48,7 +49,7 @@ type Rule struct {
 	Title     string
 	Why       string
 	Paths     []string
-	Kind      string
+	Kind      path.Kind
 	Forbidden bool
 	Exists    []string
 	Absent    []string
@@ -76,11 +77,11 @@ var fields = map[string]bool{
 	"rules": true, "claims": true, "sync": true, "why": true, "rejected": true,
 }
 
-var ruleOps = map[string]string{
-	"=": "single", "!=": "single", "<": "number", "<=": "number", ">": "number", ">=": "number", "in": "list", "not in": "list",
+var ruleOps = map[value.Op]opShape{
+	value.Equal: singleShape, value.NotEqual: singleShape, value.Less: numberShape, value.LessEqual: numberShape, value.Greater: numberShape, value.GreaterEqual: numberShape, value.In: listShape, value.NotIn: listShape,
 }
 
-var claimOps = map[string]bool{"contains": true, "not contains": true, "matches": true, "not matches": true}
+var claimOps = map[text.Op]bool{text.Contains: true, text.NotContains: true, text.Matches: true, text.NotMatches: true}
 
 var required = []string{"title", "paths", "why"}
 
@@ -188,7 +189,7 @@ func readRule(index int, table map[string]any, problems *[]string) Rule {
 			report("missing " + key)
 		}
 	}
-	text := func(key string) string {
+	field := func(key string) string {
 		value, present := table[key]
 		s, ok := value.(string)
 		if present && !ok {
@@ -196,7 +197,7 @@ func readRule(index int, table map[string]any, problems *[]string) Rule {
 		}
 		return s
 	}
-	rule := Rule{Name: name, Title: text("title"), Why: text("why"), Kind: text("kind")}
+	rule := Rule{Name: name, Title: field("title"), Why: field("why"), Kind: path.Kind(field("kind"))}
 	if s, ok := table["title"].(string); ok && s == "" {
 		report("title must not be empty")
 	}
@@ -221,7 +222,7 @@ func readRule(index int, table map[string]any, problems *[]string) Rule {
 		}
 		rule.Paths = paths
 	}
-	if kind, isText := table["kind"].(string); isText && kind != "file" && kind != "dir" {
+	if kind, isText := table["kind"].(string); isText && path.Kind(kind) != path.KindFile && path.Kind(kind) != path.KindDir {
 		report("kind must be file or dir")
 	}
 	forbidden, isBool := table["forbidden"].(bool)
@@ -238,7 +239,7 @@ func readRule(index int, table map[string]any, problems *[]string) Rule {
 	rule.Claims = readClaims(tables(table, "claims", report), report)
 	if _, present := table["sync"]; present {
 		rule.Sync = readSync(tables(table, "sync", report), report)
-		if rule.Kind == "dir" {
+		if rule.Kind == path.KindDir {
 			report("sync requires regular files")
 		}
 		if rule.Forbidden {
@@ -323,8 +324,9 @@ func readKeys(raw map[string]any, problems *[]string) map[string]Key {
 			}
 		}
 		key := Key{}
-		key.Scope, _ = entry["scope"].(string)
-		if key.Scope != "file" && key.Scope != "project" {
+		scope, _ := entry["scope"].(string)
+		key.Scope = value.Scope(scope)
+		if key.Scope != value.ScopeFile && key.Scope != value.ScopeProject {
 			report("scope must be file or project")
 		}
 		if values, present := entry["values"]; present {
@@ -334,7 +336,7 @@ func readKeys(raw map[string]any, problems *[]string) map[string]Key {
 				list = nil
 			}
 			for _, item := range list {
-				if value.KindOf(item) == "" || value.KindOf(item) != value.KindOf(list[0]) || !finite(item) {
+				if value.KindOf(item) == value.NoType || value.KindOf(item) != value.KindOf(list[0]) || !finite(item) {
 					report("values must be finite text, numbers or bools of one type")
 					list = nil
 					break
@@ -377,45 +379,46 @@ func readValues(entries []map[string]any, report func(string)) []ValueRule {
 	for index, entry := range entries {
 		name := fmt.Sprintf("rule %d", index+1)
 		key, keyOK := entry["key"].(string)
-		op, opOK := entry["op"].(string)
-		value, valuePresent := entry["value"]
+		opText, opOK := entry["op"].(string)
+		op := value.Op(opText)
+		val, valuePresent := entry["value"]
 		if !keyOK || !opOK || !valuePresent || len(entry) != 3 {
 			report(name + " needs key, op and value")
 			continue
 		}
-		kind, known := ruleOps[op]
+		shape, known := ruleOps[op]
 		if !known {
-			report(name + " op " + op + " is not an operator")
+			report(name + " op " + opText + " is not an operator")
 			continue
 		}
-		if problem := valueProblem(op, kind, value); problem != "" {
+		if problem := valueProblem(op, shape, val); problem != "" {
 			report(name + " " + problem)
 			continue
 		}
-		values = append(values, ValueRule{Key: key, Op: op, Value: value})
+		values = append(values, ValueRule{Key: key, Op: op, Value: val})
 	}
 	return values
 }
 
-func valueProblem(op, kind string, val any) string {
-	switch kind {
-	case "number":
-		if value.KindOf(val) != "number" {
-			return "op " + op + " needs a number"
+func valueProblem(op value.Op, shape opShape, val any) string {
+	switch shape {
+	case numberShape:
+		if value.KindOf(val) != value.NumberType {
+			return "op " + string(op) + " needs a number"
 		}
-	case "single":
-		if value.KindOf(val) == "" {
-			return "op " + op + " needs text, a number or a bool"
+	case singleShape:
+		if value.KindOf(val) == value.NoType {
+			return "op " + string(op) + " needs text, a number or a bool"
 		}
-	case "list":
+	case listShape:
 		items, ok := val.([]any)
 		if !ok || len(items) == 0 {
-			return "op " + op + " needs a non-empty list of one type"
+			return "op " + string(op) + " needs a non-empty list of one type"
 		}
 		first := value.KindOf(items[0])
 		for _, item := range items {
-			if kind := value.KindOf(item); kind == "" || kind != first {
-				return "op " + op + " needs a non-empty list of one type"
+			if kind := value.KindOf(item); kind == value.NoType || kind != first {
+				return "op " + string(op) + " needs a non-empty list of one type"
 			}
 			if !finite(item) {
 				return "value must be finite"
@@ -438,28 +441,29 @@ func readClaims(entries []map[string]any, report func(string)) []Claim {
 	var claims []Claim
 	for index, entry := range entries {
 		name := fmt.Sprintf("claim %d", index+1)
-		op, opOK := entry["op"].(string)
+		opText, opOK := entry["op"].(string)
+		op := text.Op(opText)
 		value, valuePresent := entry["value"]
 		if !opOK || !valuePresent || len(entry) != 2 {
 			report(name + " needs op and value")
 			continue
 		}
 		if !claimOps[op] {
-			report(name + " op " + op + " is not a claim operator")
+			report(name + " op " + opText + " is not a claim operator")
 			continue
 		}
-		text, ok := value.(string)
+		pattern, ok := value.(string)
 		if !ok {
 			report(name + " value must be text")
 			continue
 		}
-		if op == "matches" || op == "not matches" {
-			if _, err := syntax.Parse("(?m)"+text, syntax.Perl); err != nil {
-				report(fmt.Sprintf("%s pattern %q does not compile: %v", name, text, err))
+		if op == text.Matches || op == text.NotMatches {
+			if _, err := syntax.Parse("(?m)"+pattern, syntax.Perl); err != nil {
+				report(fmt.Sprintf("%s pattern %q does not compile: %v", name, pattern, err))
 				continue
 			}
 		}
-		claims = append(claims, Claim{Op: op, Value: text})
+		claims = append(claims, Claim{Op: op, Value: pattern})
 	}
 	return claims
 }

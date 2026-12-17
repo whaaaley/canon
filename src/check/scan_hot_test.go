@@ -10,7 +10,7 @@ import (
 func TestScanFilesDoesNotAllocate(t *testing.T) {
 	var claims []*text.Claim
 	for _, c := range [][2]string{{"not contains", "panic("}, {"not matches", `fmt\.Print(ln|f)?\(`}, {"not matches", "(?i)todo"}} {
-		claim, err := text.Compile(c[0], c[1])
+		claim, err := text.Compile(text.Op(c[0]), c[1])
 		if err != nil {
 			t.Fatal(err)
 		}

@@ -34,7 +34,7 @@ type syncComparison struct {
 
 type syncRead struct {
 	pattern rules.SyncPattern
-	side    string
+	side    syncSide
 	result  *syncResult
 }
 
@@ -76,22 +76,22 @@ func planSync(active []rules.Rule, governed [][]string, files map[string]bool, s
 			if reads == nil {
 				reads = map[string][]syncRead{}
 			}
-			add(sync.Path, syncRead{sync.Source, "source", &comparison.result})
+			add(sync.Path, syncRead{sync.Source, sideSource, &comparison.result})
 			comparison.targets = make([]syncTarget, len(governed[i]))
 			for j, p := range governed[i] {
 				target := &comparison.targets[j]
 				target.path = p
-				add(p, syncRead{sync.Target, "target", &target.result})
+				add(p, syncRead{sync.Target, sideTarget, &target.result})
 			}
 		}
 	}
 	return comparisons, reads
 }
 
-func extractSync(content []byte, pattern rules.SyncPattern, side string) syncResult {
+func extractSync(content []byte, pattern rules.SyncPattern, side syncSide) syncResult {
 	regions := [][]byte{content}
 	if pattern.Within != nil {
-		field := side + "_within"
+		field := string(side) + "_within"
 		matches := pattern.Within.FindAllSubmatchIndex(content, syncMatchLimit+1)
 		if len(matches) == 0 {
 			return syncResult{problem: field + " matched no region"}
@@ -118,12 +118,12 @@ func extractSync(content []byte, pattern rules.SyncPattern, side string) syncRes
 		remaining -= len(matches)
 		for _, match := range matches {
 			if match[2] < 0 {
-				return syncResult{problem: side + " capture did not participate"}
+				return syncResult{problem: string(side) + " capture did not participate"}
 			}
 			values[string(region[match[2]:match[3]])] = struct{}{}
 		}
 	}
-	if side == "source" && len(values) == 0 {
+	if side == sideSource && len(values) == 0 {
 		return syncResult{problem: "source matched no item"}
 	}
 	return syncResult{values: values}

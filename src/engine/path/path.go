@@ -16,16 +16,6 @@ const (
 	captureValue = `[a-zA-Z0-9_-]+`
 )
 
-type matchKind uint8
-
-const (
-	matchRegex matchKind = iota
-	matchLiteral
-	matchDirTree
-	matchPrefixSuffix
-	matchSingleStar
-)
-
 type Template struct {
 	Source      string
 	matchSource string
@@ -213,6 +203,8 @@ func (t *Template) Matches(p string) bool {
 		return len(p) >= len(t.prefix)+len(t.suffix) && strings.HasPrefix(p, t.prefix) && strings.HasSuffix(p, t.suffix)
 	case matchSingleStar:
 		return len(p) >= len(t.prefix)+len(t.suffix) && strings.HasPrefix(p, t.prefix) && strings.HasSuffix(p, t.suffix) && strings.IndexByte(p[len(t.prefix):len(p)-len(t.suffix)], '/') < 0
+	case matchRegex:
+		// matched by the regular expression below
 	}
 	if len(t.groups) == 0 {
 		return t.matcher().MatchString(p)
@@ -463,6 +455,8 @@ func (t *Template) sample() (string, bool) {
 		return t.prefix, true
 	case matchPrefixSuffix, matchSingleStar:
 		return t.prefix + t.suffix, true
+	case matchRegex:
+		// a regular expression has no sample without a search
 	}
 	return "", false
 }

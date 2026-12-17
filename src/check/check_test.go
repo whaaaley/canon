@@ -8,12 +8,13 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/whaaaley/canon/src/engine/value"
 	"github.com/whaaaley/canon/src/rules"
 	"github.com/whaaaley/canon/src/testtree"
 )
 
-func rule(key, op string, value any) rules.ValueRule {
-	return rules.ValueRule{Key: key, Op: op, Value: value}
+func rule(key string, op value.Op, val any) rules.ValueRule {
+	return rules.ValueRule{Key: key, Op: op, Value: val}
 }
 
 func none(path string) ([]byte, error) {
