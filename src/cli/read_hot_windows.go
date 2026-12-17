@@ -35,14 +35,48 @@ func openFileAt(parent fileHandle, name string) (fileHandle, error) {
 	return openAt(parent, name, openAccess, openOptions|windows.FILE_NON_DIRECTORY_FILE)
 }
 
+const maxNameUnits = 255
+
+var errNameInvalid = errors.New("a name Windows cannot open")
+
+func ntName(name string, buf *[maxNameUnits]uint16) (windows.NTUnicodeString, error) {
+	n := 0
+	for _, r := range name {
+		if r == 0 {
+			return windows.NTUnicodeString{}, errNameInvalid
+		}
+		units := 1
+		if r >= 0x10000 {
+			units = 2
+		}
+		if n+units > len(buf) {
+			return windows.NTUnicodeString{}, errNameInvalid
+		}
+		if units == 2 {
+			r -= 0x10000
+			buf[n] = uint16(0xd800 + r>>10)
+			buf[n+1] = uint16(0xdc00 + r&0x3ff)
+		} else {
+			buf[n] = uint16(r)
+		}
+		n += units
+	}
+	if n == 0 {
+		return windows.NTUnicodeString{}, errNameInvalid
+	}
+	size := uint16(n * 2)
+	return windows.NTUnicodeString{Length: size, MaximumLength: size, Buffer: &buf[0]}, nil
+}
+
 func openAt(parent fileHandle, name string, access, options uint32) (fileHandle, error) {
-	objectName, err := windows.NewNTUnicodeString(name)
+	var units [maxNameUnits]uint16
+	objectName, err := ntName(name, &units)
 	if err != nil {
 		return noHandle, err
 	}
 	attrs := windows.OBJECT_ATTRIBUTES{
 		RootDirectory: parent,
-		ObjectName:    objectName,
+		ObjectName:    &objectName,
 		Attributes:    windows.OBJ_CASE_INSENSITIVE,
 	}
 	attrs.Length = uint32(unsafe.Sizeof(attrs))

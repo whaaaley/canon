@@ -20,3 +20,13 @@ func With(t testing.TB, files map[string]string) string {
 	}
 	return root
 }
+
+func Symlink(t testing.TB, target, link string) {
+	t.Helper()
+	if err := os.Symlink(target, link); err != nil {
+		if symlinkPrivilegeMissing(err) {
+			t.Skipf("creating a symlink needs a privilege this account lacks: %v", err)
+		}
+		t.Fatal(err)
+	}
+}

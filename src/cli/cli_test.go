@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strings"
 	"testing"
 
@@ -238,9 +237,7 @@ func TestCheckReads(t *testing.T) {
 
 	t.Run("refuses a governed path whose folder is a symlink", func(t *testing.T) {
 		root := testtree.With(t, map[string]string{"real/a.txt": "x"})
-		if err := symlink(t, filepath.Join(root, "real"), filepath.Join(root, "src")); err != nil {
-			t.Fatal(err)
-		}
+		testtree.Symlink(t, filepath.Join(root, "real"), filepath.Join(root, "src"))
 
 		_, err := readFrom(t, root, "src/a.txt")
 
@@ -251,9 +248,7 @@ func TestCheckReads(t *testing.T) {
 
 	t.Run("refuses a nested symlinked subfolder and reads multiple nested files under one check", func(t *testing.T) {
 		root := testtree.With(t, map[string]string{"real/c.txt": "x", "a/ok.txt": "ok"})
-		if err := symlink(t, filepath.Join(root, "real"), filepath.Join(root, "a/sub")); err != nil {
-			t.Fatal(err)
-		}
+		testtree.Symlink(t, filepath.Join(root, "real"), filepath.Join(root, "a/sub"))
 		if _, err := readFrom(t, root, "a/sub/c.txt"); err == nil {
 			t.Fatal("read through a nested symlinked folder")
 		}
@@ -266,9 +261,7 @@ func TestCheckReads(t *testing.T) {
 
 	t.Run("refuses a governed file replaced by a symlink", func(t *testing.T) {
 		root := testtree.With(t, map[string]string{"secret.txt": "x"})
-		if err := symlink(t, filepath.Join(root, "secret.txt"), filepath.Join(root, "a.txt")); err != nil {
-			t.Fatal(err)
-		}
+		testtree.Symlink(t, filepath.Join(root, "secret.txt"), filepath.Join(root, "a.txt"))
 
 		_, err := readFrom(t, root, "a.txt")
 
@@ -658,13 +651,4 @@ func TestRuleWhyOutput(t *testing.T) {
 			t.Fatalf("exit %d, output %q, want %q", code, out, want)
 		}
 	})
-}
-
-func symlink(t *testing.T, target, link string) error {
-	t.Helper()
-	err := os.Symlink(target, link)
-	if err != nil && runtime.GOOS == "windows" {
-		t.Skipf("creating a symlink needs a privilege this Windows account lacks: %v", err)
-	}
-	return err
 }

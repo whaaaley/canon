@@ -47,16 +47,26 @@ type row struct {
 	Memory  spread `json:"memory"`
 }
 
-type results struct {
-	Go       string `json:"go"`
-	Platform string `json:"platform"`
-	Arch     string `json:"arch"`
-	Project  string `json:"project"`
-	Files    int    `json:"files"`
-	Checks   int    `json:"checks"`
-	Runs     int    `json:"runs"`
-	Rows     []row  `json:"rows"`
+type workload struct {
+	Name  string `json:"name"`
+	Files int    `json:"files"`
+	Rows  []row  `json:"rows"`
 }
+
+type results struct {
+	Go        string     `json:"go"`
+	Platform  string     `json:"platform"`
+	Arch      string     `json:"arch"`
+	Project   string     `json:"project"`
+	Checks    int        `json:"checks"`
+	Runs      int        `json:"runs"`
+	Workloads []workload `json:"workloads"`
+}
+
+const (
+	widePackages        = 20
+	wideFilesPerPackage = 500
+)
 
 type tool struct {
 	name  string
@@ -104,17 +114,45 @@ func main() {
 	}
 	must(exec.Command("git", "-C", dir, "init", "-q").Run())
 
-	cleanConfigs(dir)
+	wide := filepath.Join(scratch, "wide")
+	writeWide(wide)
 	out := results{
 		Go:       runtime.Version(),
 		Platform: runtime.GOOS,
 		Arch:     runtime.GOARCH,
 		Project:  project,
-		Files:    countFiles(dir),
 		Checks:   len(sharedChecks),
 		Runs:     runs,
+		Workloads: []workload{
+			measure(project, dir, scratch, runs, tools),
+			measure(fmt.Sprintf("%d generated files", widePackages*wideFilesPerPackage), wide, scratch, runs, tools),
+		},
 	}
 
+	text, err := json.MarshalIndent(out, "", "  ")
+	must(err)
+	must(os.WriteFile("results.json", append(text, '\n'), 0o644))
+	must(os.WriteFile("results.svg", []byte(draw(out)), 0o644))
+	fmt.Printf("wrote results.json and results.svg for %s and %s\n", out.Workloads[0].Name, out.Workloads[1].Name)
+}
+
+func writeWide(dir string) {
+	body := []byte("package sample\n" + strings.Repeat("var example = \"text without the prohibited token\"\n", 40))
+	for i := range widePackages {
+		folder := filepath.Join(dir, "src", fmt.Sprintf("pkg%02d", i))
+		must(os.MkdirAll(folder, 0o755))
+		for j := range wideFilesPerPackage {
+			must(os.WriteFile(filepath.Join(folder, fmt.Sprintf("file%04d.go", j)), body, 0o644))
+		}
+	}
+	must(os.WriteFile(filepath.Join(dir, "main.go"), []byte("package main\n"), 0o644))
+	must(os.WriteFile(filepath.Join(dir, "go.mod"), []byte("module sample\n"), 0o644))
+	must(os.WriteFile(filepath.Join(dir, "README.md"), []byte("# Sample\n\n## License\n"), 0o644))
+	must(exec.Command("git", "-C", dir, "init", "-q").Run())
+}
+
+func measure(name, dir, scratch string, runs int, tools []tool) workload {
+	w := workload{Name: name, Files: countFiles(dir)}
 	for _, t := range tools {
 		cleanConfigs(dir)
 		t.write(dir, sharedChecks)
@@ -123,21 +161,18 @@ func main() {
 		probe.Dir = dir
 		text, _ := probe.CombinedOutput()
 		if code := probe.ProcessState.ExitCode(); code != 0 && code != 1 {
-			fail(fmt.Sprintf("compare: %s exited %d in %s:\n%s", t.name, code, project, text))
+			fail(fmt.Sprintf("compare: %s exited %d in %s:\n%s", t.name, code, name, text))
 		}
 		for range runs + 1 {
 			seconds = append(seconds, timeWall(dir, t.run)*1000)
 			mib = append(mib, measureRSS(dir, scratch, t.run))
 		}
-		out.Rows = append(out.Rows, row{t.name, versionOf(t), spreadOf(seconds[1:]), spreadOf(mib[1:])})
-		fmt.Fprintf(os.Stderr, "%s %.1f ms %.1f MiB\n", t.name, out.Rows[len(out.Rows)-1].Time.Median, out.Rows[len(out.Rows)-1].Memory.Median)
+		r := row{t.name, versionOf(t), spreadOf(seconds[1:]), spreadOf(mib[1:])}
+		w.Rows = append(w.Rows, r)
+		fmt.Fprintf(os.Stderr, "%s: %s %.1f ms %.1f MiB\n", name, t.name, r.Time.Median, r.Memory.Median)
 	}
-
-	text, err := json.MarshalIndent(out, "", "  ")
-	must(err)
-	must(os.WriteFile("results.json", append(text, '\n'), 0o644))
-	must(os.WriteFile("results.svg", []byte(draw(out)), 0o644))
-	fmt.Printf("wrote results.json and results.svg for %s (%d files)\n", project, out.Files)
+	cleanConfigs(dir)
+	return w
 }
 
 var versionPattern = regexp.MustCompile(`v?[0-9]+\.[0-9]+\.[0-9]+[^\s,)]*`)
@@ -288,13 +323,13 @@ func draw(out results) string {
 	title := "Canon compared with alint and Archgate"
 	subtitle := fmt.Sprintf("Median of %d runs, %s on %s %s", out.Runs, out.Go, out.Platform, out.Arch)
 	lines := []string{
-		`<style>.label, .value, .title, .heading { font: 13px ui-sans-serif, system-ui, sans-serif; fill: #6e7781 } .title { font-size: 14px; font-weight: 600 } .value { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px } .heading { font-weight: 600; fill: #8c959f } .theirs { fill: #8c959f; fill-opacity: 0.6 } .ours { fill: #2f81f7 }</style>`,
+		`<style>.label, .value, .title, .heading { font: 13px ui-sans-serif, system-ui, sans-serif; fill: #6e7781 } .title { font-size: 14px; font-weight: 600 } .value { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px } .heading { font-weight: 600; fill: #8c959f } .section { font: 600 13px ui-sans-serif, system-ui, sans-serif; fill: #6e7781 } .theirs { fill: #8c959f; fill-opacity: 0.6 } .ours { fill: #2f81f7 }</style>`,
 		fmt.Sprintf(`<text x="0" y="16" class="title">%s</text>`, title),
 		fmt.Sprintf(`<text x="%d" y="16" text-anchor="end" class="label">%s</text>`, width, subtitle),
 	}
 	var ours string
 	var theirs []string
-	for _, r := range out.Rows {
+	for _, r := range out.Workloads[0].Rows {
 		if r.Tool == "canon" {
 			ours = "canon " + r.Version
 		} else {
@@ -315,29 +350,31 @@ func draw(out results) string {
 		{"Time per check, in ms (shorter is faster)", "ms", func(r row) float64 { return r.Time.Median }},
 		{"Peak memory per check, in MiB (shorter is less)", "MiB", func(r row) float64 { return r.Memory.Median }},
 	}
-	y := 74
-	for mi, m := range metrics {
-		if mi > 0 {
-			y += 32
-		}
-		lines = append(lines, fmt.Sprintf(`<text x="0" y="%d" class="heading">%s</text>`, y, m.heading))
-		y += 14
-		longest := 0.0
-		for _, r := range out.Rows {
-			longest = max(longest, m.value(r))
-		}
-		for _, r := range out.Rows {
-			val := m.value(r)
-			w := max(val/longest*barMax, 2.0)
-			cls := "theirs"
-			if r.Tool == "canon" {
-				cls = "ours"
+	y := 52
+	for _, w := range out.Workloads {
+		y += 26
+		lines = append(lines, fmt.Sprintf(`<text x="0" y="%d" class="section">%s, %d files</text>`, y, w.Name, w.Files))
+		for _, m := range metrics {
+			y += 24
+			lines = append(lines, fmt.Sprintf(`<text x="0" y="%d" class="heading">%s</text>`, y, m.heading))
+			y += 8
+			longest := 0.0
+			for _, r := range w.Rows {
+				longest = max(longest, m.value(r))
 			}
-			lines = append(lines,
-				fmt.Sprintf(`<text x="0" y="%d" class="label">%s</text>`, y+11, r.Tool),
-				fmt.Sprintf(`<rect x="%d" y="%d" width="%.1f" height="%d" rx="3" class="%s"/>`, barX, y, w, barH, cls),
-				fmt.Sprintf(`<text x="%d" y="%d" text-anchor="end" class="value">%.1f %s</text>`, width, y+11, val, m.unit))
-			y += rowStep
+			for _, r := range w.Rows {
+				val := m.value(r)
+				bar := max(val/longest*barMax, 2.0)
+				cls := "theirs"
+				if r.Tool == "canon" {
+					cls = "ours"
+				}
+				lines = append(lines,
+					fmt.Sprintf(`<text x="0" y="%d" class="label">%s</text>`, y+11, r.Tool),
+					fmt.Sprintf(`<rect x="%d" y="%d" width="%.1f" height="%d" rx="3" class="%s"/>`, barX, y, bar, barH, cls),
+					fmt.Sprintf(`<text x="%d" y="%d" text-anchor="end" class="value">%.1f %s</text>`, width, y+11, val, m.unit))
+				y += rowStep
+			}
 		}
 	}
 	head := []string{

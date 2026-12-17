@@ -41,6 +41,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: go vet ./...
 
+      - name: Exhaustive switches
+        if: ${{ !cancelled() }}
+        run: go run github.com/nishanths/exhaustive/cmd/exhaustive@v0.18.0 -typeignore '^regexp/syntax\.' ./...
+
       - name: Canon rules
         if: ${{ !cancelled() }}
         run: scripts/check decisions

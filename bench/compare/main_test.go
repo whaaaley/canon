@@ -15,6 +15,9 @@ func TestComparisonReportsAllTools(t *testing.T) {
 			t.Skipf("comparison requires %s", program)
 		}
 	}
+	if out, err := exec.Command("/usr/bin/time", "--version").CombinedOutput(); err != nil || !strings.Contains(string(out), "GNU") {
+		t.Skip("comparison requires GNU time at /usr/bin/time for its -f %M memory report")
+	}
 	root := t.TempDir()
 	project := filepath.Join(root, "sample")
 	if err := os.Mkdir(project, 0o755); err != nil {
@@ -78,14 +81,19 @@ func TestComparisonReportsAllTools(t *testing.T) {
 	if err := json.Unmarshal(raw, &result); err != nil {
 		t.Fatal(err)
 	}
-	if result.Project != "sample" || result.Files != 1 || result.Checks != 11 || result.Runs != 1 || len(result.Rows) != len(tools) {
+	if result.Project != "sample" || result.Checks != 11 || result.Runs != 1 || len(result.Workloads) != 2 || result.Workloads[0].Files != 1 || result.Workloads[1].Files != widePackages*wideFilesPerPackage+3 {
 		t.Fatalf("unexpected result: %+v", result)
 	}
 	svg, err := os.ReadFile("results.svg")
 	if err != nil {
 		t.Fatal(err)
 	}
-	for i, row := range result.Rows {
+	for _, w := range result.Workloads {
+		if len(w.Rows) != len(tools) {
+			t.Fatalf("workload %s has %d rows, want %d", w.Name, len(w.Rows), len(tools))
+		}
+	}
+	for i, row := range result.Workloads[1].Rows {
 		want := tools[i]
 		if row.Tool != want.name || row.Version != want.version || row.Time.Median <= 0 {
 			t.Errorf("unexpected result row: %+v, want %s %s", row, want.name, want.version)

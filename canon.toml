@@ -441,6 +441,19 @@ canon is a tool agents run on whatever machine they are on, and the only Linux-s
 """
 
 [[rule]]
+title = "Platform code lives in files named for their platform"
+paths = ["src/**/*.go", "main.go", "!src/**/*_unix.go", "!src/**/*_windows.go", "!src/**/*_unix_test.go", "!src/**/*_windows_test.go"]
+kind = "file"
+claims = [
+  { op = "not contains", value = '"syscall"' },
+  { op = "not contains", value = '"golang.org/x/sys/' },
+]
+why = """
+Every system call sits behind one boundary per platform, such as src/cli/read_hot_unix.go and src/cli/read_hot_windows.go, which implement the same small functions.
+The rest of canon calls only those, so it builds unchanged on every platform, and porting means adding one file.
+"""
+
+[[rule]]
 title = "canon collects garbage at a quarter of the live heap"
 paths = ["main.go"]
 claims = [
@@ -808,19 +821,6 @@ paths = ["src/{area}/{name}_hot.go", "src/{area}/{name}_hot_{platform}.go", "!sr
 exists = ["src/${area}/${name}_hot_test.go"]
 why = """
 Text claims cannot see escape analysis, so each hot file carries a testing.AllocsPerRun test that fails when its per-file work allocates.
-"""
-
-[[rule]]
-title = "Platform code lives in files named for their platform"
-paths = ["src/**/*.go", "main.go", "!src/**/*_unix.go", "!src/**/*_windows.go", "!src/**/*_unix_test.go", "!src/**/*_windows_test.go"]
-kind = "file"
-claims = [
-  { op = "not contains", value = '"syscall"' },
-  { op = "not contains", value = '"golang.org/x/sys/' },
-]
-why = """
-Every system call sits behind one boundary per platform, such as src/cli/read_hot_unix.go and src/cli/read_hot_windows.go, which implement the same small functions.
-The rest of canon calls only those, so it builds unchanged on every platform, and porting means adding one file.
 """
 
 # Comments

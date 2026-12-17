@@ -25,9 +25,7 @@ func TestList(t *testing.T) {
 
 	t.Run("leaves out a symlink to a file", func(t *testing.T) {
 		root := testtree.With(t, map[string]string{"a.txt": ""})
-		if err := os.Symlink(filepath.Join(root, "a.txt"), filepath.Join(root, "link.txt")); err != nil {
-			t.Fatal(err)
-		}
+		testtree.Symlink(t, filepath.Join(root, "a.txt"), filepath.Join(root, "link.txt"))
 
 		got, err := List(root, nil)
 

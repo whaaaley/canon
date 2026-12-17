@@ -162,7 +162,7 @@ The example uses the format version Canon accepts.
 - Captures compare byte for byte. Duplicate values count once. A source with no items or a supplied region pattern with no matches fails. A target with no items is an empty set. An unmatched capture fails. Each side allows up to 1,024 regions and 1,024 item matches per file before deduplication.
 - A rule with `sync` needs a regular-file match for each positive path pattern after exclusions. Gates can skip the comparison for a matched file. A rule with `sync` cannot use `kind = "dir"` or `forbidden = true`.
 
-Canon v0.3.0 adds `sync` to format version 3. Canon compares the captured contents during `check`. The `sync` check does not take part in rule clash analysis. Older binaries report it as an unknown field.
+Canon compares the captured contents during `check`. The `sync` check does not take part in rule clash analysis.
 
 ### Value
 
@@ -270,6 +270,7 @@ Every other character, `[` and `]` included, matches only itself.
 
 Paths matching `ignore` never count, so a project lists `.git/**` there to skip its git folder.
 Canon never follows a symlink, so a symlink is governed by no rule, whatever its target.
+Canon opens each folder of a governed path from the one before without following a link, and keeps the last folder it opened for the next file in it, so a folder moved or replaced while a check runs is read as it was when canon opened it.
 `canon check` reads each file a claim tests, and reports a file larger than `fileLimit` in `src/cli/cli.go` as `<path>: cannot read: larger than the file limit` instead of reading it.
 When a path holds invalid UTF-8 or a non-printable character, canon prints it written in Go's quoted form, as `"a\nb.go"`, so each problem stays on one line.
 Canon needs no version control.
