@@ -72,8 +72,8 @@ A new rule contradicts an older one without anyone noticing, and old rules keep 
 
 ## Install
 
-Canon is a single Go program that builds and runs on Linux only.
-Canon opens each governed file through `openat` with symlinks refused, a system call Go's `syscall` package does not provide on macOS or Windows, so `go install` fails there.
+Canon is a single Go program that builds and runs on Linux, macOS and Windows.
+It opens each governed file relative to its folder with symlinks refused: through `openat` on Linux, macOS and the BSDs, and through `NtCreateFile` on Windows, where a symlink or junction is refused too.
 
 1. Install canon with the Go version `go.mod` names, or later:
 
@@ -81,7 +81,7 @@ Canon opens each governed file through `openat` with symlinks refused, a system 
    go install github.com/whaaaley/canon@latest
    ```
 
-2. `go install` puts `canon` in Go's bin folder, usually `~/go/bin`, which needs to be on your `PATH`.
+2. `go install` puts `canon` in Go's bin folder, usually `~/go/bin` or `%USERPROFILE%\go\bin` on Windows, which needs to be on your `PATH`.
    To check, run `canon check` in a folder with no `canon.toml`.
    Canon prints `canon: canon.toml not found`, which means canon is installed.
 
@@ -205,7 +205,7 @@ What keeps it fast:
 - **Fast path matching and containment.** Common capture-free globs match directly without compiling regular expressions, ignored `/**` folders are skipped without descending, and clash detection compares only rules with opposing claims using literal and witness checks before building automata.
 - **Each file read once.** Canon keeps the last folder it opened, so files in one folder open it once, and reads each governed file into one reused buffer, tests it against every claim, and then reads the next file over it.
 - **At most one allocation per clean file.** The loop over governed files lives in `_hot.go` files, chosen from a profile of `BenchmarkCheck/Wide`.
-  Opening a file costs the one allocation Go's `syscall` package makes for its name; testing a file that holds no claim costs none.
+  Opening a file costs the one allocation the system call makes for its name; testing a file that holds no claim costs none.
   Canon's rules ban the allocations visible in a hot file's text, and an `AllocsPerRun` test beside each one fails when its per-file work allocates more.
 - **A small runtime.** Canon runs once and exits, so `main.go` triggers garbage collection sooner than Go's default.
   It also caps Go at two processors because the check runs on one goroutine and extra processors add only garbage-collection thread memory.
@@ -217,7 +217,7 @@ These are facts about Go that shape the code, kept here because canon's code hol
 - Go's `regexp` skips ahead only to a literal a pattern starts with, so canon searches for a text a pattern needs anywhere in it before running the pattern.
 - Go's `regexp` reads each invalid UTF-8 byte as U+FFFD, so a claim whose value holds U+FFFD is never tested as a plain literal, and no literal holding U+FFFD is used to skip a file.
 - Under `(?i)`, `k` and `s` also match the Kelvin sign and the long s, which are not ASCII, so a case-folded skip-ahead literal uses only an ASCII span without `k` or `s`.
-- Go's `syscall.Openat` copies each file name into a C string, the one allocation per file canon cannot avoid.
+- `unix.Openat` copies each file name into a C string, and Windows' `NtCreateFile` into a UTF-16 string, the one allocation per file canon cannot avoid.
 
 ## Prior art
 
@@ -274,7 +274,8 @@ When the previous tag is already at HEAD, the release notes carry the head commi
 
 ## Code style
 
-Canon is written in Go with one dependency, `github.com/pelletier/go-toml/v2`, which reads the rules file.
+Canon is written in Go with two dependencies: `github.com/pelletier/go-toml/v2`, which reads the rules file, and `golang.org/x/sys`, the Go project's own system calls for opening files on each platform.
+All system calls sit in files named for their platform, such as `src/cli/read_hot_unix.go` and `src/cli/read_hot_windows.go`.
 The code is formatted by `gofmt` and checked by `go vet` and exhaustive, which `scripts/check lint` runs.
 Each package's enum types live in its `types.go`, and `rules.Load` turns each string from `canon.toml` into one of them once.
 

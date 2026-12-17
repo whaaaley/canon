@@ -4,7 +4,6 @@ import (
 	"errors"
 	"slices"
 	"strings"
-	"syscall"
 )
 
 var (
@@ -12,23 +11,33 @@ var (
 	errTooLarge   = errors.New("larger than the file limit")
 )
 
-const openFlags = syscall.O_RDONLY | syscall.O_NOFOLLOW | syscall.O_CLOEXEC | syscall.O_NONBLOCK
-
 type governedReader struct {
-	root   int
+	root   fileHandle
 	dir    string
-	dirFD  int
+	dirH   fileHandle
 	buffer []byte
 }
 
-func newGovernedReader(root int) *governedReader {
-	return &governedReader{root: root, dirFD: -1}
+func newGovernedReader(root string) (*governedReader, error) {
+	h, err := openRootDir(root)
+	if err != nil {
+		return nil, err
+	}
+	return &governedReader{root: h, dirH: noHandle}, nil
 }
 
 func (r *governedReader) close() {
-	if r.dirFD >= 0 {
-		syscall.Close(r.dirFD)
-		r.dirFD = -1
+	r.closeDir()
+	if r.root != noHandle {
+		closeHandle(r.root)
+		r.root = noHandle
+	}
+}
+
+func (r *governedReader) closeDir() {
+	if r.dirH != noHandle {
+		closeHandle(r.dirH)
+		r.dirH = noHandle
 		r.dir = ""
 	}
 }
@@ -38,29 +47,29 @@ func (r *governedReader) read(path string) ([]byte, error) {
 	if slash := strings.LastIndexByte(path, '/'); slash >= 0 {
 		dir := path[:slash]
 		name = path[slash+1:]
-		if r.dirFD < 0 || dir != r.dir {
-			fd, err := openDirNoFollowAt(r.root, dir)
+		if r.dirH == noHandle || dir != r.dir {
+			h, err := openDirNoFollow(r.root, dir)
 			if err != nil {
 				return nil, err
 			}
-			r.close()
-			r.dir, r.dirFD = dir, fd
+			r.closeDir()
+			r.dir, r.dirH = dir, h
 		}
-		parent = r.dirFD
+		parent = r.dirH
 	}
-	fd, err := syscall.Openat(parent, name, openFlags, 0)
+	h, err := openFileAt(parent, name)
 	if err != nil {
 		return nil, err
 	}
-	defer syscall.Close(fd)
-	var stat syscall.Stat_t
-	if err := syscall.Fstat(fd, &stat); err != nil {
+	defer closeHandle(h)
+	size, regular, err := fileInfo(h)
+	if err != nil {
 		return nil, err
 	}
-	if stat.Mode&syscall.S_IFMT != syscall.S_IFREG {
+	if !regular {
 		return nil, errNotRegular
 	}
-	want := int(min(stat.Size, fileLimit)) + 1
+	want := int(min(size, fileLimit)) + 1
 	if cap(r.buffer) < want {
 		r.buffer = slices.Grow(r.buffer[:0], want)
 	}
@@ -71,10 +80,7 @@ func (r *governedReader) read(path string) ([]byte, error) {
 			r.buffer = slices.Grow(buf, len(buf))
 			buf = r.buffer[:cap(r.buffer)]
 		}
-		m, err := syscall.Read(fd, buf[n:min(len(buf), fileLimit+1)])
-		if err == syscall.EINTR {
-			continue
-		}
+		m, err := readHandle(h, buf[n:min(len(buf), fileLimit+1)])
 		if err != nil {
 			return nil, err
 		}
@@ -89,21 +95,21 @@ func (r *governedReader) read(path string) ([]byte, error) {
 	return buf[:n], nil
 }
 
-func openDirNoFollowAt(root int, dir string) (int, error) {
+func openDirNoFollow(root fileHandle, dir string) (fileHandle, error) {
 	parent, owned := root, false
 	rest := dir
 	for {
 		part, next, more := strings.Cut(rest, "/")
-		fd, err := syscall.Openat(parent, part, openFlags|syscall.O_DIRECTORY, 0)
+		h, err := openDirAt(parent, part)
 		if owned {
-			syscall.Close(parent)
+			closeHandle(parent)
 		}
 		if err != nil {
-			return -1, err
+			return noHandle, err
 		}
 		if !more {
-			return fd, nil
+			return h, nil
 		}
-		parent, owned, rest = fd, true, next
+		parent, owned, rest = h, true, next
 	}
 }

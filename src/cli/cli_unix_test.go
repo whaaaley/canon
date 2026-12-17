@@ -1,0 +1,72 @@
+//go:build unix
+
+package cli
+
+import (
+	"context"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"syscall"
+	"testing"
+	"time"
+
+	"github.com/whaaaley/canon/src/testtree"
+)
+
+func TestCheckReadsUnix(t *testing.T) {
+	t.Run("reports a governed file larger than the file limit without reading it", func(t *testing.T) {
+		if os.Getenv("CANON_SPARSE_CHILD") == "" {
+			ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+			defer cancel()
+			child := exec.CommandContext(ctx, os.Args[0], "-test.run", "^TestCheckReadsUnix$/^reports_a_governed_file_larger")
+			child.Env = append(os.Environ(), "CANON_SPARSE_CHILD=1")
+			if out, err := child.CombinedOutput(); err != nil {
+				t.Fatalf("the check in a memory-capped child failed: %v\n%s", err, out)
+			}
+			return
+		}
+		limit := syscall.Rlimit{Cur: 4 << 30, Max: 4 << 30}
+		if err := syscall.Setrlimit(syscall.RLIMIT_AS, &limit); err != nil {
+			t.Fatal(err)
+		}
+		files := rulesWith(rule("Rule one", `["src/**"]`, `claims = [{ op = "not contains", value = "panic(" }]`))
+		files["src/big.txt"] = ""
+		at := project(t, files)
+		if err := os.Truncate(filepath.Join(at.root, "src/big.txt"), 1<<40); err != nil {
+			t.Fatal(err)
+		}
+
+		code, out := at.run(t, "check")
+
+		expect(t, code, out, 1)
+		expectLine(t, out, "src/big.txt: cannot read: larger than the file limit")
+	})
+
+	t.Run("refuses a governed file replaced by a FIFO without waiting on it", func(t *testing.T) {
+		root := testtree.With(t, map[string]string{})
+		if err := syscall.Mkfifo(filepath.Join(root, "a.txt"), 0o600); err != nil {
+			t.Fatal(err)
+		}
+
+		_, err := readFrom(t, root, "a.txt")
+
+		if err == nil || err.Error() != "not a regular file" {
+			t.Fatalf("err = %v, want not a regular file", err)
+		}
+	})
+
+	t.Run("keeps an unreadable file's problem on one line when its name holds a newline", func(t *testing.T) {
+		files := rulesWith(rule("Rule one", `["src/**"]`, `claims = [{ op = "not contains", value = "panic(" }]`))
+		files["src/a\nb.go"] = "x"
+		at := project(t, files)
+		if err := os.Chmod(filepath.Join(at.root, "src/a\nb.go"), 0); err != nil {
+			t.Fatal(err)
+		}
+
+		code, out := at.run(t, "check")
+
+		expect(t, code, out, 1)
+		expectLine(t, out, `"src/a\nb.go": cannot read: permission denied`)
+	})
+}

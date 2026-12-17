@@ -3,7 +3,7 @@ set -euo pipefail
 
 # Cuts a release once the checks pass, incrementing the patch within the release series.
 # Tags are never moved or reused, since a module proxy or registry caches each version for good.
-SERIES=v0.3
+SERIES=v0.4
 
 if [ -z "${GITHUB_SHA:-}" ]; then
   echo "GITHUB_SHA is not set" >&2

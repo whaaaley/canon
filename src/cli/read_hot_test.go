@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"os"
 	"testing"
 
 	"github.com/whaaaley/canon/src/testtree"
@@ -9,12 +8,10 @@ import (
 
 func openReader(t *testing.T, files map[string]string) *governedReader {
 	t.Helper()
-	dir, err := os.Open(testtree.With(t, files))
+	reader, err := newGovernedReader(testtree.With(t, files))
 	if err != nil {
 		t.Fatal(err)
 	}
-	t.Cleanup(func() { dir.Close() })
-	reader := newGovernedReader(int(dir.Fd()))
 	t.Cleanup(reader.close)
 	return reader
 }

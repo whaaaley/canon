@@ -170,13 +170,15 @@ canon check tests every rule's claims against the regular files its paths match:
 
 [[rule]]
 title = "check reads only regular files, within a size limit"
-paths = ["REFERENCE.md", "src/cli/cli.go", "src/cli/read_hot.go"]
+paths = ["REFERENCE.md", "src/cli/cli.go", "src/cli/read_hot.go", "src/cli/read_hot_unix.go", "src/cli/read_hot_windows.go"]
 claims = [
   { op = "contains", value = "Canon never follows a symlink" },
   { op = "contains", value = "larger than `fileLimit` in `src/cli/cli.go`" },
   { op = "contains", value = "written in Go's quoted form, as `\"a\\nb.go\"`, so each problem stays on one line" },
   { op = "contains", value = "const fileLimit = 8 << 20" },
-  { op = "contains", value = "syscall.O_NOFOLLOW" },
+  { op = "contains", value = "unix.O_NOFOLLOW" },
+  { op = "contains", value = "windows.FILE_OPEN_REPARSE_POINT" },
+  { op = "contains", value = "windows.FILE_ATTRIBUTE_REPARSE_POINT" },
 ]
 why = """
 canon check counts only regular files and never follows a symlink, so a link in the project cannot make it read a file outside the folder holding canon.toml.
@@ -383,18 +385,20 @@ The page is one Go string constant in src/cli, and a test there compares it byte
 # Language, platform and runtime
 
 [[rule]]
-title = "Go with the standard library and one TOML parser"
+title = "Go with the standard library, one TOML parser and x/sys"
 paths = ["scripts/check", "go.mod"]
 rules = [{ key = "code.language", op = "=", value = "go" }]
 claims = [
   { op = "contains", value = "gofmt -l ." },
   { op = "contains", value = "go vet ./..." },
   { op = "contains", value = "github.com/pelletier/go-toml/v2" },
+  { op = "contains", value = "golang.org/x/sys" },
   { op = "not contains", value = "BurntSushi/toml" },
 ]
 why = """
-canon is written in Go, formatted by gofmt and checked by go vet, never Rust, using the standard library plus github.com/pelletier/go-toml/v2 as its one dependency.
+canon is written in Go, formatted by gofmt and checked by go vet, never Rust, using the standard library plus two dependencies: github.com/pelletier/go-toml/v2 and golang.org/x/sys.
 Go's standard library has no TOML parser, and pelletier/go-toml/v2 parses rules files faster with lower allocation overhead while reporting syntax error line numbers.
+golang.org/x/sys is the Go project's own system call package; it holds the openat and NtCreateFile calls Go's syscall package lacks on macOS, the BSDs and Windows.
 """
 
 [[rule.rejected]]
@@ -410,21 +414,30 @@ Upgraded to github.com/pelletier/go-toml/v2 for faster parsing and lower memory 
 """
 
 [[rule]]
-title = "canon builds and runs on Linux only"
-paths = ["README.md", "src/cli/cli.go", "src/cli/read_hot.go"]
+title = "canon builds and runs on Linux, macOS and Windows"
+paths = ["README.md", "src/cli/read_hot_unix.go", "src/cli/read_hot_windows.go", ".github/workflows/check.yaml"]
 claims = [
-  { op = "contains", value = "builds and runs on Linux only" },
-  { op = "contains", value = "syscall.Openat" },
+  { op = "contains", value = "builds and runs on Linux, macOS and Windows" },
+  { op = "contains", value = "unix.Openat" },
+  { op = "contains", value = "windows.NtCreateFile" },
+  { op = "contains", value = "macos-latest" },
+  { op = "contains", value = "windows-latest" },
 ]
 why = """
-canon reads each governed file by opening every folder and then the file with openat and O_NOFOLLOW, so no symlink anywhere in the path is followed, and Go's syscall package does not define Openat on macOS or Windows, so canon supports Linux alone.
-The README's Install section states the limit, so go install failing on macOS or Windows reads as documented rather than as a bug.
+canon opens every folder and then the file relative to the one before without following a link: openat with O_NOFOLLOW on Linux, macOS and the BSDs, and NtCreateFile with FILE_OPEN_REPARSE_POINT on Windows, refusing a reparse point.
+The check workflow runs the tests on all three, so a change that breaks one fails before release.
 """
 
 [[rule.rejected]]
 option = "Leave the platform unstated"
 why = """
 It let the README promise a go install that fails on macOS.
+"""
+
+[[rule.rejected]]
+option = "Support Linux alone"
+why = """
+canon is a tool agents run on whatever machine they are on, and the only Linux-specific code was one file opening folders, so 0.4 supports macOS and Windows too.
 """
 
 [[rule]]
@@ -666,7 +679,7 @@ The repository root holds only the six tracked folders (.github, assets, bench, 
 
 [[rule]]
 title = "Root holds only canon's allowed files"
-paths = ["*", "!.gitignore", "!LICENSE", "!README.md", "!REFERENCE.md", "!SKILL.md", "!canon.toml", "!go.mod", "!go.sum", "!main.go", "!results.json", "!results.svg"]
+paths = ["*", "!.gitattributes", "!.gitignore", "!LICENSE", "!README.md", "!REFERENCE.md", "!SKILL.md", "!canon.toml", "!go.mod", "!go.sum", "!main.go", "!results.json", "!results.svg"]
 kind = "file"
 forbidden = true
 why = """
@@ -773,7 +786,7 @@ A case missing any of the four proves less than it claims.
 
 [[rule]]
 title = "Hot-path files avoid obvious allocations"
-paths = ["src/**/*_hot.go"]
+paths = ["src/**/*_hot.go", "src/**/*_hot_*.go", "!src/**/*_test.go"]
 kind = "file"
 claims = [
   { op = "not matches", value = '\bmake\(' },
@@ -791,10 +804,23 @@ These claims ban the allocations visible in the text; the colocated AllocsPerRun
 
 [[rule]]
 title = "Every hot-path file has an allocation test"
-paths = ["src/{area}/{name}_hot.go"]
+paths = ["src/{area}/{name}_hot.go", "src/{area}/{name}_hot_{platform}.go", "!src/**/*_test.go"]
 exists = ["src/${area}/${name}_hot_test.go"]
 why = """
 Text claims cannot see escape analysis, so each hot file carries a testing.AllocsPerRun test that fails when its per-file work allocates.
+"""
+
+[[rule]]
+title = "Platform code lives in files named for their platform"
+paths = ["src/**/*.go", "main.go", "!src/**/*_unix.go", "!src/**/*_windows.go", "!src/**/*_unix_test.go", "!src/**/*_windows_test.go"]
+kind = "file"
+claims = [
+  { op = "not contains", value = '"syscall"' },
+  { op = "not contains", value = '"golang.org/x/sys/' },
+]
+why = """
+Every system call sits behind one boundary per platform, such as src/cli/read_hot_unix.go and src/cli/read_hot_windows.go, which implement the same small functions.
+The rest of canon calls only those, so it builds unchanged on every platform, and porting means adding one file.
 """
 
 # Comments

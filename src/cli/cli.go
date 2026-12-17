@@ -38,16 +38,14 @@ func Run(args []string, dir string, stdout io.Writer) int {
 	var whyByName map[string]string
 	if len(problems) == 0 {
 		paths, err := files.List(dir, file.Ignore)
-		var rootDir *os.File
+		var reader *governedReader
 		if err == nil {
-			rootDir, err = os.Open(dir)
+			reader, err = newGovernedReader(dir)
 		}
 		if err != nil {
 			return refusal(stdout, "canon: "+err.Error(), "canon could not list the project's files", "fix what the line above names, then run canon check again")
 		}
-		defer rootDir.Close()
 		var warnings []string
-		reader := newGovernedReader(int(rootDir.Fd()))
 		problems, warnings = check.Run(file, paths, reader.read)
 		reader.close()
 		for _, warning := range warnings {
