@@ -16,6 +16,16 @@ case "${1:-}" in
   test)
     go test ./...
     ;;
+  coverage)
+    report=$(go test -cover ./lib/...)
+    echo "$report"
+    short=$(grep -v 'coverage: 100.0% of statements' <<<"$report" || true)
+    if [ -n "$short" ]; then
+      echo "Every lib part needs 100% test coverage:" >&2
+      echo "$short" >&2
+      exit 1
+    fi
+    ;;
   decisions)
     go run . check
     ;;
@@ -49,7 +59,7 @@ case "${1:-}" in
     fi
     ;;
   *)
-    echo "usage: scripts/check lint|test|decisions|chart" >&2
+    echo "usage: scripts/check lint|test|coverage|decisions|chart" >&2
     exit 2
     ;;
 esac

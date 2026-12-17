@@ -664,13 +664,13 @@ Each category folder under src/engine/ holds a Go file matching its folder name,
 
 [[rule]]
 title = "Tests name each corpus by its literal path"
-paths = ["src/**/*_test.go"]
+paths = ["src/**/*_test.go", "lib/**/*_test.go"]
 claims = [
-  { op = "contains", value = "fixtures/glob/vectors.tsv" },
+  { op = "contains", value = "testdata/vectors.tsv" },
   { op = "contains", value = "fixtures/path/" },
 ]
 why = """
-The glob vectors and the Path fixtures are read by tests that write each corpus path out in one piece, as fixtures/glob/vectors.tsv and fixtures/path, so a search for the path finds the test that reads it.
+The glob vectors and the Path fixtures are read by tests that write each corpus path out in one piece, as testdata/vectors.tsv and fixtures/path, so a search for the path finds the test that reads it.
 """
 
 [[rule.rejected]]
@@ -687,9 +687,43 @@ claims = [
   { op = "not contains", value = "github.com/whaaaley/canon/src/" },
 ]
 why = """
-lib/ is a library of small parts to copy into other tools, such as pool, a worker pool with ordered results, safe, which turns a panic into an error, and guide, which writes the hint, skill and next lines an agent reads and returns the exit code.
+lib/ is a library of small parts to copy into other tools, such as pool, a worker pool with ordered results, safe, which turns a panic into an error, guide, which writes the hint, skill and next lines an agent reads and returns the exit code, and glob, which parses and matches path patterns.
 A part that imported canon's packages could not be lifted out as it is, so canon's own code lives under src/ and only uses lib/.
 A part may use another part, such as pool using safe, through this module's path, so copying the pair changes only that import's prefix.
+"""
+
+[[rule]]
+title = "LIBRARY.md sets each lib part's goal and limits"
+paths = ["LIBRARY.md"]
+claims = [
+  { op = "contains", value = "## pool" },
+  { op = "contains", value = "## safe" },
+  { op = "contains", value = "## guide" },
+  { op = "contains", value = "## glob" },
+  { op = "contains", value = "**Not in scope.**" },
+]
+why = """
+A part's limits are decisions, so a later change that finds a feature missing reads why it was left out before adding it.
+Each part under lib/ has a section in LIBRARY.md stating its goal and what is not in scope.
+"""
+
+[[rule]]
+title = "Every lib part is fully covered, checked on every pull request"
+paths = ["scripts/check", ".github/workflows/check.yaml"]
+claims = [
+  { op = "contains", value = "go test -cover ./lib/..." },
+  { op = "contains", value = "coverage: 100.0% of statements" },
+  { op = "contains", value = "run: scripts/check coverage" },
+]
+why = """
+A lib part is copied into other tools as it is, so every line of it is tested where it is written rather than wherever it lands.
+scripts/check coverage fails when any lib package is under 100% statement coverage, and the Check workflow runs it before each release.
+"""
+
+[[rule.rejected]]
+option = "A Value rule such as test.coverage >= 100 on lib/**"
+why = """
+canon checks Value rules only against other rules and never measures coverage, so the number would be declared without being enforced.
 """
 
 [[rule]]
@@ -735,11 +769,11 @@ The repository root holds only the seven tracked folders (.github, assets, bench
 
 [[rule]]
 title = "Root holds only canon's allowed files"
-paths = ["*", "!.gitattributes", "!.gitignore", "!LICENSE", "!README.md", "!REFERENCE.md", "!SKILL.md", "!canon.toml", "!go.mod", "!go.sum", "!main.go", "!results.json", "!results.svg"]
+paths = ["*", "!.gitattributes", "!.gitignore", "!LIBRARY.md", "!LICENSE", "!README.md", "!REFERENCE.md", "!SKILL.md", "!canon.toml", "!go.mod", "!go.sum", "!main.go", "!results.json", "!results.svg"]
 kind = "file"
 forbidden = true
 why = """
-The repository root holds only canon's eleven allowed files beside ignored local files.
+The repository root holds only canon's twelve allowed files beside ignored local files.
 Stray root files such as compiled binaries or notes are caught immediately.
 """
 
@@ -802,21 +836,21 @@ Files under bench/ are limited to Go source files in bench/compare/, keeping str
 """
 
 [[rule]]
-title = "fixtures holds only glob and path"
-paths = ["fixtures/**", "!fixtures/glob/**", "!fixtures/path/**"]
+title = "fixtures holds only path"
+paths = ["fixtures/**", "!fixtures/path/**"]
 kind = "file"
 forbidden = true
 why = """
-fixtures/ holds only the glob vector corpus under fixtures/glob/ and the Path check fixtures under fixtures/path/.
+fixtures/ holds only the Path check fixtures under fixtures/path/, since the glob vectors travel with lib/glob.
 """
 
 [[rule]]
-title = "fixtures/glob holds only vectors.tsv"
-paths = ["fixtures/glob/**", "!fixtures/glob/vectors.tsv"]
+title = "lib/glob/testdata holds only vectors.tsv"
+paths = ["lib/glob/testdata/**", "!lib/glob/testdata/vectors.tsv"]
 kind = "file"
 forbidden = true
 why = """
-fixtures/glob/ holds only the glob vector corpus vectors.tsv, keeping scratch files out of the corpus.
+lib/glob/testdata/ holds only the glob vector corpus vectors.tsv, keeping scratch files out of the corpus.
 """
 
 [[rule]]

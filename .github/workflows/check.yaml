@@ -45,6 +45,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: go run github.com/nishanths/exhaustive/cmd/exhaustive@v0.18.0 -typeignore '^regexp/syntax\.' ./...
 
+      - name: Library coverage
+        if: ${{ !cancelled() }}
+        run: scripts/check coverage
+
       - name: Canon rules
         if: ${{ !cancelled() }}
         run: scripts/check decisions

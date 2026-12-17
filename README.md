@@ -142,6 +142,7 @@ Canon needs no version control. It checks the tree under the folder containing `
 - [Path](REFERENCE.md#path) checks file and folder presence, gates, and targets derived from captures.
 - [Path matching](REFERENCE.md#which-paths-a-pattern-matches) covers globs, exclusions, and stale rules.
 - [Clashes](REFERENCE.md#clashes) explains when Canon can prove that rules conflict and when it warns instead.
+- [Library](LIBRARY.md) sets the goal and limits of each reusable part under `lib/`.
 - [Exit behavior](REFERENCE.md#refusals), [example output](REFERENCE.md#guidance-for-agents), and the [validation checklist](REFERENCE.md#what-it-checks) explain how to read a check result.
 
 ## Performance
@@ -211,7 +212,7 @@ What keeps it fast:
   When a pattern has no single such text, as with `(Kind|Op) == "`, canon finds a small set, here `== "` and `!= "` and their variants, and runs the pattern only on lines holding one of them.
   Go's `regexp` still does all matching, and a randomized test checks that the result never differs from running it on the whole file.
 - **Each pattern compiled on first use.** A claim's regular expression and search machine are built only once a file or a search needs them.
-- **Fast path matching and containment.** Common capture-free globs match directly without compiling regular expressions, ignored `/**` folders are skipped without descending, and clash detection compares only rules with opposing claims using literal and witness checks before building automata.
+- **Fast path matching and containment.** Common capture-free globs, `lib/*/*_test.go` included, match directly without compiling regular expressions, ignored `/**` folders are skipped without descending, and clash detection compares only rules with opposing claims using literal and witness checks before building automata.
 - **Each file read once.** Canon keeps the last folder it opened, so files in one folder open it once, and reads each governed file into one reused buffer, tests it against every claim, and then reads the next file over it.
 - **At most one allocation per clean file.** The loop over governed files lives in `_hot.go` files, chosen from a profile of `BenchmarkCheck/Wide`.
   Opening a file costs the one allocation the system call makes for its name; testing a file that holds no claim costs none.
@@ -233,7 +234,7 @@ These are facts about Go that shape the code, kept here because canon's code hol
 - [konsistent](https://github.com/vercel-labs/konsistent) states a repository's layout as conventions over path patterns with captures, such as "every component has a test beside it".
   Canon's Path checks cover its layout features, including captures, file and folder constraints, and gates based on path presence, while adding text checks, value checks, and static clash detection.
 - [minimatch](https://github.com/isaacs/minimatch) and [picomatch](https://github.com/micromatch/picomatch) set what a glob means.
-  Canon's [glob test vectors](fixtures/glob/vectors.tsv) are cases both agree on, including `src/**` matching `src` itself.
+  Canon's [glob test vectors](lib/glob/testdata/vectors.tsv) are cases both agree on, including `src/**` matching `src` itself.
 
 ## Project structure
 
@@ -242,6 +243,7 @@ canon/
   main.go                       entry point, passes arguments to cli.Run
   canon.toml                    canon's own rules, its folder layout included
   REFERENCE.md                  full rule syntax, semantics, and diagnostics
+  LIBRARY.md                    each lib part's goal and what it leaves out on purpose
   SKILL.md                      agent skill for writing rules and running canon check
   AGENTS.md, CLAUDE.md          symlinks to README.md
   src/
@@ -252,12 +254,12 @@ canon/
     cli/                        check, show, and help commands
     testtree/                   temporary-folder helpers for tests
   fixtures/
-    glob/                       glob matching vectors
     path/                       passing and breaking trees for Path checks
-  lib/                          reusable parts that know nothing of canon, to copy into other tools
+  lib/                          reusable parts that know nothing of canon, to copy into other tools (see LIBRARY.md)
     pool/                       worker pool: each worker owns its state, results keep input order
     safe/                       Call, Do and Async: a panic comes back as an error
     guide/                      hint, skill and next lines for agents, and exit codes 0, 1 and 2
+    glob/                       glob patterns with named captures, matched without regexp in common shapes
   bench/compare/                benchmark comparing canon against alint and Archgate
   results.json, results.svg     benchmark measurements and chart
   assets/                       README header graphic
@@ -271,7 +273,8 @@ Run each check from the repository's root:
 
 - `scripts/check lint` checks formatting with `gofmt`, runs `go vet`, and runs [exhaustive](https://github.com/nishanths/exhaustive), which fails a `switch` on one of canon's enum types that leaves out a value.
 - `scripts/check test` runs `go test ./...`.
-  Tests that need files build them in their own temporary folders, and the Path checks also run every case in `fixtures/path` and every vector in `fixtures/glob`.
+  Tests that need files build them in their own temporary folders, and the Path checks also run every case in `fixtures/path`, and `lib/glob` runs every vector in `lib/glob/testdata`.
+- `scripts/check coverage` runs the `lib/` tests with coverage and fails when any part is under 100% of statements.
 - `scripts/check decisions` runs `canon check` on canon's own rules.
 - `scripts/check chart` checks the README image URL against the latest commit that changed `results.svg`. It needs full Git history.
 
