@@ -9,7 +9,7 @@
 Canon is a rule checker for coding agents.
 Canon checks a project's rules against each other from the rules alone, and against the files.
 
-<img src="results.svg?v=7e5b406" width="100%" alt="Time and peak memory of canon, alint and Archgate on shared checks">
+<img src="results.svg?v=226f45b" width="100%" alt="Time and peak memory of canon, alint and Archgate on shared checks">
 
 Rules live in one file, `canon.toml`.
 Each rule targets a set of paths (such as `src/**`) and states checks across three domains: Text, Value, and Path.
@@ -171,9 +171,17 @@ go tool pprof -top -alloc_space "$profile_dir/cli.test" "$profile_dir/heap.out"
 ### Compare command-line tools
 
 The chart at the top times canon against [alint](https://github.com/asamarts/alint) and [Archgate](https://cli.archgate.dev), two other tools that check a repository's files and layout against its rules, and records each run's peak memory.
-All three run the same eleven shared text and path checks (five forbidden-text checks, two forbidden-pattern checks from the `# Types` rules, two required-text checks, and two file-existence checks) on a copy of this repository.
+All three run the same eleven shared text and path checks (five forbidden-text checks, two forbidden-pattern checks from the `# Types` rules, two required-text checks, and two file-existence checks) on two trees: a copy of this repository, and 10,000 generated Go files in 20 folders, the same shape as `BenchmarkCheck/Wide`.
 Each tool gets those checks in its own format: `canon.toml` for canon, `.alint.yml` for alint, and for Archgate one ADR whose rules file states each check as the plain test a user would write.
 `results.json` holds every median with the fastest and slowest run.
+
+The chart is measured on Linux, but each tool also ships for other platforms:
+
+| Tool | Platforms |
+| --- | --- |
+| canon | built from source with `go install` on any Unix Go supports or Windows; tested on Linux, macOS and Windows |
+| alint (v0.24.0) | release binaries for Linux, macOS and Windows, each on x86_64 and arm64 |
+| Archgate (v0.63.0) | release binaries for Linux x64, macOS arm64 and Windows x64 |
 
 [konsistent](https://github.com/vercel-labs/konsistent) is omitted from the chart because it checks repository layout rather than plain file text and does not target low latency; see [Prior art](#prior-art) for how canon's Path checks relate to konsistent.
 The chart covers the eleven shared checks above. It omits Canon's Value checks, `sync` comparisons, and rule clash analysis.
@@ -185,7 +193,7 @@ scripts/bench-compare "$(command -v alint)" "$(command -v archgate)" <folder>/.a
 ```
 
 `scripts/bench-compare` builds canon and `bench/compare` from the working tree. The comparison uses `rsync` and GNU `/usr/bin/time`, and rewrites `results.json` and `results.svg`.
-`bench/compare` copies tracked files, writes each tool's rules into the copy, warms the file cache with one untimed run, and times `BENCH_RUNS` runs (15 by default).
+`bench/compare` copies tracked files, generates the large tree, writes each tool's rules into the copy, warms the file cache with one untimed run, and times `BENCH_RUNS` runs (15 by default).
 Each run is its own process, so memory is the whole peak, including each tool's runtime.
 Memory is read through `/usr/bin/time`, because a process Linux forks inherits its parent's peak memory, which would add `bench/compare`'s own Go heap to every tool.
 
