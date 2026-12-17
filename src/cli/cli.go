@@ -1,14 +1,12 @@
 package cli
 
 import (
-	"bytes"
 	"errors"
 	"fmt"
 	"io"
 	"os"
 	"strconv"
 	"strings"
-	"syscall"
 
 	"github.com/whaaaley/canon/src/check"
 	"github.com/whaaaley/canon/src/engine/path"
@@ -49,10 +47,9 @@ func Run(args []string, dir string, stdout io.Writer) int {
 		}
 		defer rootDir.Close()
 		var warnings []string
-		var buffer bytes.Buffer
-		problems, warnings = check.Run(file, paths, func(path string) ([]byte, error) {
-			return readGovernedAt(int(rootDir.Fd()), path, &buffer)
-		})
+		reader := newGovernedReader(int(rootDir.Fd()))
+		problems, warnings = check.Run(file, paths, reader.read)
+		reader.close()
 		for _, warning := range warnings {
 			fmt.Fprintln(stdout, warning)
 		}
@@ -122,64 +119,6 @@ func runShow(dir string, paths []string, stdout io.Writer) int {
 	return 0
 }
 
-// Reads regular files below rootFD without following symlinks. The returned bytes are valid until the buffer is reused.
-func readGovernedAt(rootFD int, path string, buffer *bytes.Buffer) ([]byte, error) {
-	file, err := openNoFollowAt(rootFD, path)
-	if err != nil {
-		return nil, bare(err)
-	}
-	defer file.Close()
-	info, err := file.Stat()
-	if err != nil {
-		return nil, bare(err)
-	}
-	if !info.Mode().IsRegular() {
-		return nil, errors.New("not a regular file")
-	}
-	buffer.Reset()
-	buffer.Grow(int(min(info.Size(), fileLimit)) + 1 + bytes.MinRead)
-	if _, err := buffer.ReadFrom(io.LimitReader(file, fileLimit+1)); err != nil {
-		return nil, bare(err)
-	}
-	if buffer.Len() > fileLimit {
-		return nil, errors.New("larger than the file limit")
-	}
-	return buffer.Bytes(), nil
-}
-
-// Opens each folder and then the file with O_NOFOLLOW from the one before, so no symlink anywhere in path is followed, and O_NONBLOCK, so a FIFO swapped in opens without waiting for a writer.
-func openNoFollowAt(rootFD int, path string) (*os.File, error) {
-	parentFD := rootFD
-	owned := false
-	rest := path
-	for {
-		part := rest
-		last := true
-		if slash := strings.IndexByte(rest, '/'); slash >= 0 {
-			part = rest[:slash]
-			rest = rest[slash+1:]
-			last = false
-		}
-		flags := syscall.O_RDONLY | syscall.O_NOFOLLOW | syscall.O_CLOEXEC | syscall.O_NONBLOCK
-		if !last {
-			flags |= syscall.O_DIRECTORY
-		}
-		fd, err := syscall.Openat(parentFD, part, flags, 0)
-		if owned {
-			syscall.Close(parentFD)
-		}
-		if err != nil {
-			return nil, err
-		}
-		if last {
-			return os.NewFile(uintptr(fd), part), nil
-		}
-		parentFD = fd
-		owned = true
-	}
-}
-
-// Drops the path an os.PathError carries, since check prints the path itself in quoted form.
 func bare(err error) error {
 	var pathErr *os.PathError
 	if errors.As(err, &pathErr) {

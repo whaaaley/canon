@@ -145,6 +145,15 @@ why = """
 Inline Rejected: lines hide turned-down options inside prose, and old rule text in rejected fails to explain why the rejected option lost.
 """
 
+[[rule]]
+title = "Rules sit under a category comment"
+paths = ["canon.toml"]
+claims = [{ op = "not matches", value = '\A[^#]*\[\[rule\]\]' }]
+why = """
+Rules are grouped under # category comments, such as # Hot paths, so a reader finds related rules together.
+The claim catches a first rule with no category above it; later rules are kept in their groups by review.
+"""
+
 # What check does
 
 [[rule]]
@@ -161,7 +170,7 @@ canon check tests every rule's claims against the regular files its paths match:
 
 [[rule]]
 title = "check reads only regular files, within a size limit"
-paths = ["REFERENCE.md", "src/cli/cli.go"]
+paths = ["REFERENCE.md", "src/cli/cli.go", "src/cli/read_hot.go"]
 claims = [
   { op = "contains", value = "Canon never follows a symlink" },
   { op = "contains", value = "larger than `fileLimit` in `src/cli/cli.go`" },
@@ -402,7 +411,7 @@ Upgraded to github.com/pelletier/go-toml/v2 for faster parsing and lower memory 
 
 [[rule]]
 title = "canon builds and runs on Linux only"
-paths = ["README.md", "src/cli/cli.go"]
+paths = ["README.md", "src/cli/cli.go", "src/cli/read_hot.go"]
 claims = [
   { op = "contains", value = "builds and runs on Linux only" },
   { op = "contains", value = "syscall.Openat" },
@@ -758,4 +767,32 @@ exists = ["fixtures/path/${case}/rules.toml", "fixtures/path/${case}/pass.txt", 
 why = """
 Each case is a rules file, a tree that passes it, a tree that breaks it, and the problems the broken tree must print.
 A case missing any of the four proves less than it claims.
+"""
+
+# Hot paths
+
+[[rule]]
+title = "Hot-path files avoid obvious allocations"
+paths = ["src/**/*_hot.go"]
+kind = "file"
+claims = [
+  { op = "not matches", value = '\bmake\(' },
+  { op = "not matches", value = '\bnew\(' },
+  { op = "not matches", value = '\bappend\(' },
+  { op = "not matches", value = '\bfmt\.' },
+  { op = "not matches", value = '\[\]byte\(' },
+  { op = "not matches", value = 'func\([^)]*\)[^{]*\{[^}]*\}\)' },
+]
+why = """
+Code in a _hot.go file runs once per governed file, the loop profiling shows most of a check's time is spent in, so it must not allocate per file.
+A file is marked hot only when a profile of BenchmarkCheck/Wide shows it there.
+These claims ban the allocations visible in the text; the colocated AllocsPerRun test catches the rest, such as values escaping to the heap.
+"""
+
+[[rule]]
+title = "Every hot-path file has an allocation test"
+paths = ["src/{area}/{name}_hot.go"]
+exists = ["src/${area}/${name}_hot_test.go"]
+why = """
+Text claims cannot see escape analysis, so each hot file carries a testing.AllocsPerRun test that fails when its per-file work allocates.
 """

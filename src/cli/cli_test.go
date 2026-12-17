@@ -219,8 +219,9 @@ func readFrom(t *testing.T, root, path string) (string, error) {
 		t.Fatal(err)
 	}
 	defer dir.Close()
-	var buffer bytes.Buffer
-	content, err := readGovernedAt(int(dir.Fd()), path, &buffer)
+	reader := newGovernedReader(int(dir.Fd()))
+	defer reader.close()
+	content, err := reader.read(path)
 	return string(content), err
 }
 

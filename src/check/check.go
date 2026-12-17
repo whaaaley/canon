@@ -203,14 +203,32 @@ func (t fileTree) gatePasses(r rules.Rule, captures map[string]string) bool {
 
 // Each file is read once for all its claims and comparisons, then its buffer can be reused.
 func fileProblems(active []rules.Rule, compiled [][]*text.Claim, governed [][]string, files map[string]bool, read func(string) ([]byte, error)) []string {
+	// Count each path's claims first, so every path's list is a window of one shared slice instead of a slice grown on its own.
 	var order []string
-	readers := map[string][]*text.Claim{}
+	counts := map[string]int{}
+	pairs := 0
+	for i := range active {
+		if len(compiled[i]) == 0 {
+			continue
+		}
+		for _, p := range governed[i] {
+			if _, known := counts[p]; !known {
+				order = append(order, p)
+			}
+			counts[p] += len(compiled[i])
+			pairs += len(compiled[i])
+		}
+	}
+	shared := make([]*text.Claim, pairs)
+	readers := make(map[string][]*text.Claim, len(order))
+	offset := 0
+	for _, p := range order {
+		readers[p] = shared[offset : offset : offset+counts[p]]
+		offset += counts[p]
+	}
 	for i := range active {
 		for _, claim := range compiled[i] {
 			for _, p := range governed[i] {
-				if _, known := readers[p]; !known {
-					order = append(order, p)
-				}
 				readers[p] = append(readers[p], claim)
 			}
 		}
@@ -221,29 +239,9 @@ func fileProblems(active []rules.Rule, compiled [][]*text.Claim, governed [][]st
 			readers[p] = nil
 		}
 	})
-	type result struct {
-		claim *text.Claim
-		path  string
-	}
 	held := map[result]bool{}
 	failures := map[string]error{}
-	for _, p := range order {
-		content, err := read(p)
-		if err != nil {
-			failures[p] = err
-			continue
-		}
-		for _, claim := range readers[p] {
-			if claim.HoldsBytes(content) {
-				held[result{claim, p}] = true
-			}
-		}
-		if len(syncReads) > 0 {
-			for _, input := range syncReads[p] {
-				*input.result = extractSync(content, input.pattern, input.side)
-			}
-		}
-	}
+	scanFiles(order, readers, syncReads, read, held, failures)
 
 	var problems []string
 	reported := map[string]bool{}

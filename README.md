@@ -199,7 +199,10 @@ What keeps it fast:
   A `sync` pattern jumps to that literal too: one starting a line with a literal is tried only at lines starting with it, and one that never spans lines runs only on the lines holding its literal.
 - **Each pattern compiled on first use.** A claim's regular expression and search machine are built only once a file or a search needs them.
 - **Fast path matching and containment.** Common capture-free globs match directly without compiling regular expressions, ignored `/**` folders are skipped without descending, and clash detection compares only rules with opposing claims using literal and witness checks before building automata.
-- **Each file read once.** One open handle on the project root reads each governed file into one reused buffer, tests it against every claim, and then reads the next file over it.
+- **Each file read once.** Canon keeps the last folder it opened, so files in one folder open it once, and reads each governed file into one reused buffer, tests it against every claim, and then reads the next file over it.
+- **At most one allocation per clean file.** The loop over governed files lives in `_hot.go` files, chosen from a profile of `BenchmarkCheck/Wide`.
+  Opening a file costs the one allocation Go's `syscall` package makes for its name; testing a file that holds no claim costs none.
+  Canon's rules ban the allocations visible in a hot file's text, and an `AllocsPerRun` test beside each one fails when its per-file work allocates more.
 - **A small runtime.** Canon runs once and exits, so `main.go` triggers garbage collection sooner than Go's default.
   It also caps Go at two processors because the check runs on one goroutine and extra processors add only garbage-collection thread memory.
 
