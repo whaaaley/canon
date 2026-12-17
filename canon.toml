@@ -478,13 +478,13 @@ It let the heap double past what is live.
 
 [[rule]]
 title = "canon starts on two processors, scans large projects on up to eight, and compiles each pattern on first use"
-paths = ["main.go", "src/engine/text/text.go", "src/check/scan.go"]
+paths = ["main.go", "lib/prefilter/prefilter.go", "src/check/scan.go"]
 claims = [
   { op = "contains", value = "const procs = 2" },
   { op = "contains", value = "runtime.GOMAXPROCS(procs)" },
   { op = "contains", value = "const maxProcs = 8" },
   { op = "contains", value = "runtime.GOMAXPROCS(max(runtime.GOMAXPROCS(0), min(runtime.NumCPU(), maxProcs)))" },
-  { op = "contains", value = "c.pattern.CompareAndSwap(nil, regexp.MustCompile(c.source))" },
+  { op = "contains", value = "p.CompareAndSwap(nil, regexp.MustCompile(source))" },
   { op = "contains", value = "pool.Map(" },
 ]
 why = """
@@ -493,7 +493,7 @@ It starts on two processors, since a small project runs on one worker and each f
 A scan of more than 512 files raises the processors to the machine's count, up to eight, for the scan: on 10,000 files eight workers cut a check from 140 ms to 60 ms at the same peak memory, and past eight the gain is small.
 Compile parses each pattern, which refuses every pattern regexp.Compile refuses, and builds the regexp and the search machine only once a file or a search needs them, since the shortest-text prefilter leaves many regexps unrun.
 The regexp is stored with a compare-and-swap, so workers that need it at once build it safely and all keep the first.
-The case-folded prefilter searches with a KMP table built once per claim, so it neither copies a file's text nor retries the literal at every byte.
+The case-folded prefilter searches with a KMP table built once per pattern, so it neither copies a file's text nor retries the literal at every byte.
 """
 
 [[rule.rejected]]
@@ -681,30 +681,215 @@ A search for the corpus then finds no test reading it.
 """
 
 [[rule]]
-title = "lib holds reusable parts that know nothing of canon"
+title = "lib holds parts that know nothing of canon, each tested on its own"
 paths = ["lib/**/*.go"]
 claims = [
   { op = "not contains", value = "github.com/whaaaley/canon/src/" },
 ]
 why = """
-lib/ is a library of small parts to copy into other tools, such as pool, a worker pool with ordered results, safe, which turns a panic into an error, guide, which writes the hint, skill and next lines an agent reads and returns the exit code, and glob, which parses and matches path patterns.
+lib/ holds parts with one clear job and a boundary narrow enough to test on its own, whether or not another tool reuses them yet: pool, safe, guide, glob and prefilter.
 A part that imported canon's packages could not be lifted out as it is, so canon's own code lives under src/ and only uses lib/.
 A part may use another part, such as pool using safe, through this module's path, so copying the pair changes only that import's prefix.
 """
 
 [[rule]]
-title = "LIBRARY.md sets each lib part's goal and limits"
-paths = ["LIBRARY.md"]
+title = "pool maps a slice over workers that each own their state, keeping input order"
+paths = ["lib/pool/*.go", "!lib/pool/*_test.go"]
 claims = [
-  { op = "contains", value = "## pool" },
-  { op = "contains", value = "## safe" },
-  { op = "contains", value = "## guide" },
-  { op = "contains", value = "## glob" },
-  { op = "contains", value = "**Not in scope.**" },
+  { op = "not contains", value = '"context"' },
+  { op = "not contains", value = '"time"' },
+  { op = "not contains", value = "chan " },
 ]
 why = """
-A part's limits are decisions, so a later change that finds a feature missing reads why it was left out before adding it.
-Each part under lib/ has a section in LIBRARY.md stating its goal and what is not in scope.
+Map fills out[i] from in[i]; start makes one Worker per goroutine, so a worker keeps a reused buffer without locks.
+Workers take batches of 64, input too small for two batches runs on one worker on the calling goroutine, and Size picks a worker count from GOMAXPROCS.
+The first error stops the pool, a panic comes back as a *safe.Panic, every started worker is closed, and no item allocates.
+"""
+
+[[rule.rejected]]
+option = "Streams or channels of input and output"
+why = """
+The caller passes a slice of known length, which lets results land at their index with no reordering.
+"""
+
+[[rule.rejected]]
+option = "Cancellation by context, timeouts, retries or rate limits"
+why = """
+Each is a policy the caller owns; pool stops only on the first error.
+"""
+
+[[rule.rejected]]
+option = "Setting GOMAXPROCS inside Map"
+why = """
+The caller sets processors for its own run, as canon raises them only for large scans.
+"""
+
+[[rule.rejected]]
+option = "Returning every item's error"
+why = """
+Map returns the first; a worker that needs all of them writes them into out.
+"""
+
+[[rule]]
+title = "safe turns a panic into an error at a boundary"
+paths = ["lib/safe/*.go", "!lib/safe/*_test.go"]
+claims = [
+  { op = "not contains", value = '"log"' },
+  { op = "not contains", value = '"os"' },
+  { op = "not contains", value = "fmt.Print" },
+]
+why = """
+Call and Do run a function and return its error or a *Panic holding the panic's value and stack; Async runs one on a new goroutine and sends one Result.
+Panic unwraps to its value when that value is an error, so errors.Is sees through it, and nothing allocates when nothing panics.
+"""
+
+[[rule.rejected]]
+option = "Logging or printing the stack"
+why = """
+The caller decides what a user sees, as canon prints a refusal pointing at the issue tracker.
+"""
+
+[[rule.rejected]]
+option = "Recovering state or retrying after a panic"
+why = """
+A panic means a bug, and the part only carries it out as a value.
+"""
+
+[[rule.rejected]]
+option = "Groups of goroutines, waiting on many results, or cancellation"
+why = """
+Async is for one function; a group is the caller's or pool's job.
+"""
+
+[[rule]]
+title = "guide ends a tool's output with the lines an agent reads next and its exit code"
+paths = ["lib/guide/*.go", "!lib/guide/*_test.go"]
+claims = [
+  { op = "not contains", value = "\\x1b" },
+  { op = "not contains", value = '"encoding/json"' },
+  { op = "not contains", value = '"os"' },
+]
+why = """
+Block writes hint, skill and next lines, skipping empty ones, with no allocation; Exit has OK (0), Problems (1) and Refused (2); Refuse prints why and returns 2; Count writes 1 problem or 3 problems.
+"""
+
+[[rule.rejected]]
+option = "Colors or terminal detection"
+why = """
+Agents read the output as plain text, and escape codes would land in their context.
+"""
+
+[[rule.rejected]]
+option = "JSON or other output formats"
+why = """
+The three labeled lines are the whole contract an agent reads.
+"""
+
+[[rule.rejected]]
+option = "More exit codes"
+why = """
+A tool that needs another code defines its own beside these three.
+"""
+
+[[rule.rejected]]
+option = "Plural rules beyond one and many"
+why = """
+Count takes both words from the caller, so it never guesses a language's plural.
+"""
+
+[[rule]]
+title = "glob parses a path pattern once and matches many slash paths fast"
+paths = ["lib/glob/*.go", "!lib/glob/*_test.go"]
+claims = [
+  { op = "not contains", value = '"os"' },
+  { op = "not contains", value = '"io/fs"' },
+  { op = "not contains", value = '"path/filepath"' },
+]
+why = """
+* matches within one folder name, ? one character but /, and ** any number of folders, src/** including src.
+{name} captures part of a folder name and {name:matches(re)} constrains it; Match returns captures, and a name captured twice must match the same text.
+An exact path, dir/**, **/*.go, src/*.go and one * per folder name match without a regexp, others compile one on first use safely across goroutines, and matching allocates nothing.
+The cases in testdata/vectors.tsv are ones minimatch and picomatch agree on.
+"""
+
+[[rule.rejected]]
+option = "Walking folders or reading the file system"
+why = """
+The caller lists the paths, so one pattern serves a walk, a git index or a list in a config.
+"""
+
+[[rule.rejected]]
+option = "! negation and lists of patterns"
+why = """
+The caller keeps its included and excluded lists, as canon does in src/engine/path.
+"""
+
+[[rule.rejected]]
+option = "Comparing patterns for containment or overlap"
+why = """
+That needs canon's search machine and belongs to src/engine/path.
+"""
+
+[[rule.rejected]]
+option = "Filling a target such as ${name}.go"
+why = """
+The ${} syntax is canon's, so expansion lives in src/engine/path.
+"""
+
+[[rule.rejected]]
+option = "Brace alternation, character classes and backslash escapes"
+why = """
+{a,b} and [a-z] match themselves, keeping the syntax to what canon's rules use.
+"""
+
+[[rule.rejected]]
+option = "Windows paths and case-insensitive matching"
+why = """
+The caller converts \\ to / first, and paths compare byte for byte.
+"""
+
+[[rule]]
+title = "prefilter runs a Go regexp only where a text it needs appears"
+paths = ["lib/prefilter/*.go", "!lib/prefilter/*_test.go"]
+claims = [
+  { op = "not contains", value = '"os"' },
+  { op = "not contains", value = '"io"' },
+  { op = "contains", value = '"regexp"' },
+]
+why = """
+Compile parses a pattern once; Match and FindAllSubmatchIndex give exactly Go regexp's answers, which a differential test and a fuzz test check.
+A plain literal is searched with bytes.Contains, a pattern is run only on the lines holding a text every match needs or at lines starting with its literal, and a case-folded pattern skips text lacking its ASCII span.
+Literal builds a literal without parsing, the regexp and the line texts are built on first use, and Match allocates nothing on text that lacks the pattern.
+"""
+
+[[rule.rejected]]
+option = "Its own regex engine or syntax beyond Go's"
+why = """
+Go's regexp does every match, so results never differ from it.
+"""
+
+[[rule.rejected]]
+option = "Streaming or io.Reader input"
+why = """
+The caller reads the whole text into one buffer, which canon reuses across files.
+"""
+
+[[rule.rejected]]
+option = "Searching for many patterns at once"
+why = """
+Each pattern is its own filter; a multi-pattern search would be a new part.
+"""
+
+[[rule.rejected]]
+option = "Comparing patterns, such as subset or overlap"
+why = """
+That is canon's search machine in src/engine/text.
+"""
+
+[[rule.rejected]]
+option = "Exporting the needed texts"
+why = """
+They are a detail of when skipping is safe, so they stay beside the code that proves it.
 """
 
 [[rule]]
@@ -769,11 +954,11 @@ The repository root holds only the seven tracked folders (.github, assets, bench
 
 [[rule]]
 title = "Root holds only canon's allowed files"
-paths = ["*", "!.gitattributes", "!.gitignore", "!LIBRARY.md", "!LICENSE", "!README.md", "!REFERENCE.md", "!SKILL.md", "!canon.toml", "!go.mod", "!go.sum", "!main.go", "!results.json", "!results.svg"]
+paths = ["*", "!.gitattributes", "!.gitignore", "!LICENSE", "!README.md", "!REFERENCE.md", "!SKILL.md", "!canon.toml", "!go.mod", "!go.sum", "!main.go", "!results.json", "!results.svg"]
 kind = "file"
 forbidden = true
 why = """
-The repository root holds only canon's twelve allowed files beside ignored local files.
+The repository root holds only canon's eleven allowed files beside ignored local files.
 Stray root files such as compiled binaries or notes are caught immediately.
 """
 

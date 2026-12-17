@@ -2,7 +2,7 @@ package rules
 
 import (
 	"fmt"
-	"github.com/whaaaley/canon/src/engine/text"
+	"github.com/whaaaley/canon/lib/prefilter"
 	"maps"
 	"path/filepath"
 	"slices"
@@ -10,8 +10,8 @@ import (
 )
 
 type SyncPattern struct {
-	Item   *text.Finder
-	Within *text.Finder
+	Item   *prefilter.Regexp
+	Within *prefilter.Regexp
 }
 
 type Sync struct {
@@ -60,7 +60,7 @@ func readSync(entries []map[string]any, report func(string)) []Sync {
 	return comparisons
 }
 
-func readSyncPattern(entry map[string]any, field string, optional bool, report func(string)) *text.Finder {
+func readSyncPattern(entry map[string]any, field string, optional bool, report func(string)) *prefilter.Regexp {
 	value, present := entry[field]
 	if optional && !present {
 		return nil
@@ -70,12 +70,12 @@ func readSyncPattern(entry map[string]any, field string, optional bool, report f
 		report(field + " must be a string")
 		return nil
 	}
-	compiled, err := text.CompileFinder("(?m)" + pattern)
+	compiled, err := prefilter.Compile("(?m)" + pattern)
 	if err != nil {
 		report(fmt.Sprintf("%s does not compile: %v", field, err))
 		return nil
 	}
-	if compiled.Captures() != 1 {
+	if compiled.NumSubexp() != 1 {
 		report(field + " must have exactly one capture group")
 		return nil
 	}

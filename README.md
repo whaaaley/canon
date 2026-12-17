@@ -142,7 +142,7 @@ Canon needs no version control. It checks the tree under the folder containing `
 - [Path](REFERENCE.md#path) checks file and folder presence, gates, and targets derived from captures.
 - [Path matching](REFERENCE.md#which-paths-a-pattern-matches) covers globs, exclusions, and stale rules.
 - [Clashes](REFERENCE.md#clashes) explains when Canon can prove that rules conflict and when it warns instead.
-- [Library](LIBRARY.md) sets the goal and limits of each reusable part under `lib/`.
+- Each part under `lib/` has a rule in `canon.toml` stating its goal and, as rejected options, what it leaves out on purpose; `canon show lib/<part>/<part>.go` prints it.
 - [Exit behavior](REFERENCE.md#refusals), [example output](REFERENCE.md#guidance-for-agents), and the [validation checklist](REFERENCE.md#what-it-checks) explain how to read a check result.
 
 ## Performance
@@ -243,7 +243,6 @@ canon/
   main.go                       entry point, passes arguments to cli.Run
   canon.toml                    canon's own rules, its folder layout included
   REFERENCE.md                  full rule syntax, semantics, and diagnostics
-  LIBRARY.md                    each lib part's goal and what it leaves out on purpose
   SKILL.md                      agent skill for writing rules and running canon check
   AGENTS.md, CLAUDE.md          symlinks to README.md
   src/
@@ -255,11 +254,12 @@ canon/
     testtree/                   temporary-folder helpers for tests
   fixtures/
     path/                       passing and breaking trees for Path checks
-  lib/                          reusable parts that know nothing of canon, to copy into other tools (see LIBRARY.md)
+  lib/                          parts that know nothing of canon, each tested on its own, with its scope in canon.toml
     pool/                       worker pool: each worker owns its state, results keep input order
     safe/                       Call, Do and Async: a panic comes back as an error
     guide/                      hint, skill and next lines for agents, and exit codes 0, 1 and 2
     glob/                       glob patterns with named captures, matched without regexp in common shapes
+    prefilter/                  Go regexp run only where a text every match needs appears
   bench/compare/                benchmark comparing canon against alint and Archgate
   results.json, results.svg     benchmark measurements and chart
   assets/                       README header graphic

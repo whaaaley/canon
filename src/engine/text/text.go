@@ -1,11 +1,10 @@
 package text
 
 import (
-	"bytes"
+	"github.com/whaaaley/canon/lib/prefilter"
+
 	"regexp"
-	"regexp/syntax"
 	"strings"
-	"sync/atomic"
 	"unicode/utf8"
 )
 
@@ -14,15 +13,9 @@ type Claim struct {
 	Value            string
 	Each             bool
 	source           string
-	pattern          atomic.Pointer[regexp.Regexp]
+	filter           *prefilter.Regexp
 	machine          *machine
 	literal          bool
-	need             string
-	fold             bool
-	skips            []int
-	search           []byte
-	lines            bool
-	needs            [][]byte
 	shortestChecked  bool
 	shortestText     string
 	shortestFound    bool
@@ -30,121 +23,18 @@ type Claim struct {
 }
 
 func Compile(op Op, value string) (*Claim, error) {
+	if op.literal() && !strings.ContainsRune(value, utf8.RuneError) {
+		return &Claim{Op: op, Value: value, source: regexp.QuoteMeta(value), filter: prefilter.Literal(value), literal: true}, nil
+	}
 	source := "(?m)" + value
 	if op.literal() {
 		source = regexp.QuoteMeta(value)
 	}
-	claim := &Claim{Op: op, Value: value, source: source}
-	claim.literal = op.literal() && !strings.ContainsRune(value, utf8.RuneError)
-	if claim.literal {
-		claim.search = []byte(value)
-		return claim, nil
-	}
-	parsed, err := syntax.Parse(source, syntax.Perl)
+	filter, err := prefilter.Compile(source)
 	if err != nil {
 		return nil, err
 	}
-	simplified := parsed.Simplify()
-	claim.need, claim.fold = needed(simplified)
-	if claim.fold {
-		claim.skips = failures(claim.need)
-	} else {
-		claim.search = []byte(claim.need)
-		if !holdsNewline(simplified) && !usesText(simplified) {
-			needs := []string{claim.need}
-			if set := neededSet(simplified); shortest(set) > len(claim.need) {
-				needs = set
-			}
-			if shortest(needs) > 0 {
-				claim.lines = true
-				for _, need := range needs {
-					claim.needs = append(claim.needs, []byte(need))
-				}
-			}
-		}
-	}
-	return claim, nil
-}
-
-func needed(re *syntax.Regexp) (string, bool) {
-	switch re.Op {
-	case syntax.OpLiteral:
-		text := string(re.Rune)
-		if strings.ContainsRune(text, utf8.RuneError) {
-			return "", false
-		}
-		if re.Flags&syntax.FoldCase == 0 {
-			return text, false
-		}
-		var longest []rune
-		start := 0
-		for i, r := range re.Rune {
-			if r >= utf8.RuneSelf || strings.ContainsRune("kKsS", r) {
-				if i-start > len(longest) {
-					longest = re.Rune[start:i]
-				}
-				start = i + 1
-			}
-		}
-		if len(re.Rune)-start > len(longest) {
-			longest = re.Rune[start:]
-		}
-		return strings.ToLower(string(longest)), len(longest) != 0
-	case syntax.OpCapture:
-		return needed(re.Sub[0])
-	case syntax.OpConcat:
-		best, fold := "", false
-		for _, sub := range re.Sub {
-			if text, f := needed(sub); len(text) > len(best) {
-				best, fold = text, f
-			}
-		}
-		return best, fold
-	}
-	return "", false
-}
-
-func failures(need string) []int {
-	skips := make([]int, len(need))
-	k := 0
-	for i := 1; i < len(need); i++ {
-		for k > 0 && need[i] != need[k] {
-			k = skips[k-1]
-		}
-		if need[i] == need[k] {
-			k++
-		}
-		skips[i] = k
-	}
-	return skips
-}
-
-func containsFold(text []byte, need string, skips []int) bool {
-	k := 0
-	for i := 0; i < len(text); i++ {
-		b := text[i]
-		if 'A' <= b && b <= 'Z' {
-			b += 'a' - 'A'
-		}
-		for k > 0 && b != need[k] {
-			k = skips[k-1]
-		}
-		if b == need[k] {
-			k++
-		}
-		if k == len(need) {
-			return true
-		}
-	}
-	return false
-}
-
-func (c *Claim) matcher() *regexp.Regexp {
-	if re := c.pattern.Load(); re != nil {
-		return re
-	}
-	c.pattern.CompareAndSwap(nil, regexp.MustCompile(c.source))
-	return c.pattern.Load()
+	return &Claim{Op: op, Value: value, source: source, filter: filter}, nil
 }
 
 func (c *Claim) states() *machine {
@@ -163,66 +53,7 @@ func (c *Claim) Holds(text string) bool {
 }
 
 func (c *Claim) HoldsBytes(text []byte) bool {
-	if c.literal {
-		return bytes.Contains(text, c.search)
-	}
-	if c.lines {
-		return c.holdsOnLines(text)
-	}
-	if c.lacksNeed(text) {
-		return false
-	}
-	return c.matcher().Match(text)
-}
-
-func (c *Claim) lacksNeed(text []byte) bool {
-	if c.fold {
-		return !containsFold(text, c.need, c.skips)
-	}
-	return !bytes.Contains(text, c.search)
-}
-
-func (c *Claim) holdsOnLines(text []byte) bool {
-	re := c.matcher()
-	var next [maxNeeds]int
-	for i := range c.needs {
-		next[i] = -2
-	}
-	start := 0
-	for {
-		found := -1
-		for i, need := range c.needs {
-			if next[i] == -1 {
-				continue
-			}
-			if next[i] < start {
-				j := bytes.Index(text[start:], need)
-				if j < 0 {
-					next[i] = -1
-					continue
-				}
-				next[i] = start + j
-			}
-			if found < 0 || next[i] < found {
-				found = next[i]
-			}
-		}
-		if found < 0 {
-			return false
-		}
-		lineStart := bytes.LastIndexByte(text[:found], '\n') + 1
-		lineEnd := len(text)
-		if j := bytes.IndexByte(text[found:], '\n'); j >= 0 {
-			lineEnd = found + j
-		}
-		if re.Match(text[lineStart:lineEnd]) {
-			return true
-		}
-		if lineEnd == len(text) {
-			return false
-		}
-		start = lineEnd + 1
-	}
+	return c.filter.Match(text)
 }
 
 func (c *Claim) shortestMatch() (string, bool, bool) {
