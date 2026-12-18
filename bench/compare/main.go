@@ -156,10 +156,12 @@ func writeWide(dir string) {
 }
 
 func measure(name, dir, scratch string, runs int, tools []tool) workload {
+	cleanConfigs(dir)
+	for _, t := range tools {
+		t.write(dir, sharedChecks)
+	}
 	w := workload{Name: name, Files: countFiles(dir)}
 	for _, t := range tools {
-		cleanConfigs(dir)
-		t.write(dir, sharedChecks)
 		var seconds, mib []float64
 		probe := exec.Command(t.run[0], t.run[1:]...)
 		probe.Dir = dir
@@ -268,20 +270,25 @@ func countFiles(dir string) int {
 }
 
 func writeCanon(dir string, rules []check) {
-	lines := []string{"version = 3", `ignore = [".git/**", ".archgate/**", ".alint.yml", "canon.toml"]`, "uses = []", "", "[keys]"}
+	lines := []string{"version = 4", `ignore = [".git/**"]`, "uses = []", "", "[keys]"}
+	var patterns []string
 	for i, c := range rules {
 		lines = append(lines, "", "[[rule]]", fmt.Sprintf("title = %q", "check "+strconv.Itoa(i+1)), fmt.Sprintf("paths = [%q]", c.glob), `why = "shared check"`)
 		switch c.kind {
 		case "forbid":
 			lines = append(lines, fmt.Sprintf(`claims = [{ op = "not contains", value = %q }]`, c.text))
 		case "forbidPattern":
-			lines = append(lines, fmt.Sprintf(`claims = [{ op = "not matches", value = %q }]`, c.text))
+			name := "pattern-" + strconv.Itoa(len(patterns)/5+1)
+			lines = append(lines, fmt.Sprintf(`claims = [{ op = "not matches", pattern = %q }]`, name))
+			samples := patternSamples[c.text]
+			patterns = append(patterns, "", "[patterns."+name+"]", fmt.Sprintf("regex = %q", c.text), fmt.Sprintf("hits = [%q]", samples[0]), fmt.Sprintf("misses = [%q]", samples[1]))
 		case "require":
-			lines = append(lines, fmt.Sprintf(`claims = [{ op = "contains", value = %q }]`, c.text))
+			lines = append(lines, fmt.Sprintf(`claims = [{ op = "contains", value = %q, each = true }]`, c.text))
 		case "exists":
 			lines = append(lines, `kind = "file"`, fmt.Sprintf("exists = [%q]", c.glob))
 		}
 	}
+	lines = append(lines, patterns...)
 	must(os.WriteFile(filepath.Join(dir, "canon.toml"), []byte(strings.Join(lines, "\n")+"\n"), 0o644))
 }
 
@@ -321,7 +328,7 @@ func writeArchgate(dir string, rules []check) {
 		case "forbid", "forbidPattern":
 			ts = append(ts, fmt.Sprintf("        for (const m of await ctx.grepFiles(%s, %q)) ctx.report.violation({ message: %q, file: m.file, line: m.line })", pattern, c.glob, "forbidden "+c.text))
 		case "require":
-			ts = append(ts, fmt.Sprintf("        if ((await ctx.grepFiles(%s, %q)).length === 0) ctx.report.violation({ message: %q })", pattern, c.glob, "missing "+c.text))
+			ts = append(ts, fmt.Sprintf("        const held = new Set((await ctx.grepFiles(%s, %q)).map((m) => m.file))", pattern, c.glob), fmt.Sprintf("        for (const file of await ctx.glob(%q)) if (!held.has(file)) ctx.report.violation({ message: %q, file })", c.glob, "missing "+c.text))
 		case "exists":
 			ts = append(ts, fmt.Sprintf("        if ((await ctx.glob(%q)).length === 0) ctx.report.violation({ message: %q })", c.glob, "missing "+c.glob))
 		}
@@ -411,4 +418,9 @@ func must(err error) {
 func fail(message string) {
 	fmt.Fprintln(os.Stderr, message)
 	os.Exit(2)
+}
+
+var patternSamples = map[string][2]string{
+	`[\t(,] ?([Kk]ind|[Oo]p|[Ss]cope|[Ss]ide)(, \w+)* string\b`: {"func f(kind string) {}\n", "func f(kind Kind) {}\n"},
+	`\b([Kk]ind|[Oo]p|[Ss]cope|[Ss]ide) ?[!=]= ?"`:              {"if kind == \"dir\" {\n", "if kind == Dir {\n"},
 }

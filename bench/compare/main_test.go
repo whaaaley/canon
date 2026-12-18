@@ -81,7 +81,7 @@ func TestComparisonReportsAllTools(t *testing.T) {
 	if err := json.Unmarshal(raw, &result); err != nil {
 		t.Fatal(err)
 	}
-	if result.Project != "sample" || result.Checks != 11 || result.Runs != 1 || len(result.Workloads) != 2 || result.Workloads[0].Files != 1 || result.Workloads[1].Files != widePackages*wideFilesPerPackage+3 {
+	if result.Project != "sample" || result.Checks != 11 || result.Runs != 1 || len(result.Workloads) != 2 || result.Workloads[0].Files != 1+configFiles || result.Workloads[1].Files != widePackages*wideFilesPerPackage+3+configFiles {
 		t.Fatalf("unexpected result: %+v", result)
 	}
 	svg, err := os.ReadFile("results.svg")
@@ -103,3 +103,5 @@ func TestComparisonReportsAllTools(t *testing.T) {
 		}
 	}
 }
+
+const configFiles = 5
