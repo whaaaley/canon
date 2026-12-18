@@ -10,6 +10,9 @@ func With(t testing.TB, files map[string]string) string {
 	t.Helper()
 	root := t.TempDir()
 	for name, content := range files {
+		if !filepath.IsLocal(name) {
+			t.Fatalf("fixture path %q is outside the tree", name)
+		}
 		full := filepath.Join(root, name)
 		if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
 			t.Fatal(err)
