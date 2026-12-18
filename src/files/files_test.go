@@ -23,6 +23,31 @@ func TestList(t *testing.T) {
 		}
 	})
 
+	t.Run("refuses an ignore pattern it cannot read", func(t *testing.T) {
+		root := testtree.With(t, map[string]string{"a.txt": ""})
+
+		_, err := List(root, []string{"${name}/**"})
+
+		if err == nil {
+			t.Fatal("List accepted an ignore pattern with ${...}")
+		}
+	})
+
+	t.Run("lists the files of a root reached through a symlink", func(t *testing.T) {
+		root := testtree.With(t, map[string]string{"a.txt": ""})
+		link := filepath.Join(t.TempDir(), "link")
+		testtree.Symlink(t, root, link)
+
+		got, err := List(link, nil)
+
+		if err != nil {
+			t.Fatal(err)
+		}
+		if want := []string{"a.txt"}; !slices.Equal(got, want) {
+			t.Fatalf("List = %v, want %v", got, want)
+		}
+	})
+
 	t.Run("leaves out a symlink to a file", func(t *testing.T) {
 		root := testtree.With(t, map[string]string{"a.txt": ""})
 		testtree.Symlink(t, filepath.Join(root, "a.txt"), filepath.Join(root, "link.txt"))

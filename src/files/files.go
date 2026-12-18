@@ -1,6 +1,7 @@
 package files
 
 import (
+	"fmt"
 	"io/fs"
 	"path/filepath"
 	"strings"
@@ -17,16 +18,18 @@ func List(root string, ignore []string) ([]string, error) {
 	ignored := make([]ignorePattern, 0, len(ignore))
 	for _, glob := range ignore {
 		skipDir := glob == "**" || strings.HasSuffix(glob, "/**")
-		var matches func(string) bool
-		if tmpl, err := path.Parse(glob); err == nil {
-			matches = tmpl.Matches
-		} else {
-			matches = path.Compile(glob).MatchString
+		tmpl, err := path.Parse(glob)
+		if err != nil {
+			return nil, fmt.Errorf("ignore: %w", err)
 		}
-		ignored = append(ignored, ignorePattern{matches, skipDir})
+		ignored = append(ignored, ignorePattern{tmpl.Matches, skipDir})
+	}
+	root, err := filepath.EvalSymlinks(root)
+	if err != nil {
+		return nil, err
 	}
 	var paths []string
-	err := filepath.WalkDir(root, func(full string, entry fs.DirEntry, err error) error {
+	err = filepath.WalkDir(root, func(full string, entry fs.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
