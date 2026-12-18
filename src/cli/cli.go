@@ -4,7 +4,8 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"os"
+	gopath "path"
+	"path/filepath"
 	"strconv"
 	"strings"
 
@@ -20,7 +21,30 @@ const fileLimit = 8 << 20
 
 const usage = "usage: canon check | canon show <path>... | canon help"
 
+type recordingWriter struct {
+	w   io.Writer
+	err error
+}
+
+func (r *recordingWriter) Write(p []byte) (int, error) {
+	if r.err != nil {
+		return 0, r.err
+	}
+	n, err := r.w.Write(p)
+	r.err = err
+	return n, err
+}
+
 func Run(args []string, dir string, stdout io.Writer) int {
+	out := &recordingWriter{w: stdout}
+	code := runCommand(args, dir, out)
+	if out.err != nil {
+		return int(guide.Refused)
+	}
+	return code
+}
+
+func runCommand(args []string, dir string, stdout io.Writer) int {
 	if len(args) == 1 && (args[0] == "help" || args[0] == "--help") {
 		fmt.Fprint(stdout, page)
 		return guide.Block{Hint: "canon takes check, show with paths, or help", Next: "run canon check"}.Exit(stdout, guide.OK)
@@ -81,6 +105,10 @@ func loadRefusal(stdout io.Writer, err error) (int, bool) {
 }
 
 func runShow(dir string, paths []string, stdout io.Writer) int {
+	cleaned := make([]string, len(paths))
+	for i, p := range paths {
+		cleaned[i] = gopath.Clean(filepath.ToSlash(p))
+	}
 	file, problems, err := rules.Load(dir)
 	if code, refused := loadRefusal(stdout, err); refused {
 		return code
@@ -90,7 +118,7 @@ func runShow(dir string, paths []string, stdout io.Writer) int {
 	}
 	count := 0
 	for _, rule := range file.Rules {
-		if path.Governs(rule.Paths, paths) {
+		if path.Governs(rule.Paths, cleaned) {
 			fmt.Fprintln(stdout, rule.Name)
 			printWhy(stdout, "why", rule.Why)
 			for _, rejected := range rule.Rejected {
@@ -107,14 +135,6 @@ func runShow(dir string, paths []string, stdout io.Writer) int {
 		next = "follow the rule printed above, then run canon check"
 	}
 	return guide.Block{Hint: guide.Count(count, "matching rule", "matching rules"), Next: next}.Exit(stdout, guide.OK)
-}
-
-func bare(err error) error {
-	var pathErr *os.PathError
-	if errors.As(err, &pathErr) {
-		return pathErr.Err
-	}
-	return err
 }
 
 func refusal(stdout io.Writer, message, hint, next string) int {
