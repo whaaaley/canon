@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-if [ "$#" -lt 3 ] || [ "$#" -gt 4 ]; then
-  echo "usage: scripts/bench-compare <alint> <archgate> <rules.d.ts> [project]" >&2
+if [ "$#" -lt 2 ] || [ "$#" -gt 3 ]; then
+  echo "usage: scripts/bench-compare <alint> <ast-grep> [project]" >&2
   exit 2
 fi
 runs=${BENCH_RUNS:-15}
@@ -12,7 +12,6 @@ trap 'rm -rf "$work"' EXIT
 go build -o "$work/canon" .
 go build -o "$work/compare" ./bench/compare
 alint=$(realpath "$1")
-archgate=$(realpath "$2")
-types=$(realpath "$3")
-project=${4:-.}
-"$work/compare" "$runs" "$work/canon" "$alint" "$archgate" "$types" "$project"
+astgrep=$(realpath "$2")
+project=${3:-.}
+"$work/compare" "$runs" "$work/canon" "$alint" "$astgrep" "$project"

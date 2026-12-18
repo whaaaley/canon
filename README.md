@@ -9,7 +9,7 @@
 Canon is a rule checker for coding agents.
 Canon checks a project's rules against each other from the rules alone, and against the files.
 
-<img src="results.svg?v=6258aa8" width="100%" alt="Time and peak memory of canon, alint and Archgate on shared checks">
+<img src="results.svg?v=6258aa8" width="100%" alt="Time and peak memory of canon, alint and ast-grep on shared checks">
 
 Rules live in one file, `canon.toml`.
 Each rule targets a set of paths (such as `src/**`) and states checks across three domains: Text, Value, and Path.
@@ -147,7 +147,7 @@ Canon needs no version control. It checks the tree under the folder containing `
 
 ## Performance
 
-The chart at the top times canon against alint and Archgate on eleven shared text and path checks, on a copy of this repository and on 10,000 generated Go files.
+The chart at the top times canon against alint and ast-grep on nine shared text checks, on a copy of this repository and on 10,000 generated Go files.
 canon is the fastest of the three on both trees, and uses the least memory.
 [BENCHMARKS.md](BENCHMARKS.md) explains how to run canon's own Go benchmarks, profile a workload, and rerun the comparison.
 [PERFORMANCE.md](PERFORMANCE.md) explains each technique that keeps a check fast.
@@ -167,18 +167,20 @@ Canon's code holds no comments but upstream URLs, so the Go facts that shape it 
 The chart's two other tools differ from canon in what they offer, as each tool's own documentation states.
 A dash means that tool's documentation does not mention the feature.
 
-| Feature | canon | [alint](https://github.com/asamarts/alint) | [Archgate](https://cli.archgate.dev) |
+| Feature | canon | [alint](https://github.com/asamarts/alint) | [ast-grep](https://ast-grep.github.io) |
 | --- | --- | --- | --- |
-| Rules written in | TOML | YAML | Markdown decision records with TypeScript checks |
-| Required and forbidden text | yes | yes | in TypeScript |
-| File and folder presence | yes | yes | in TypeScript |
+| Rules written in | TOML | YAML | YAML |
+| Forbidden text | yes | yes | yes |
+| Required text in every file | yes | yes | as a rule matching a file that lacks it |
+| File and folder presence | yes | yes | — |
+| Patterns over syntax trees | — | — | yes |
 | Clashes between rules found from the rules alone | yes | — | — |
-| Every claim's regular expression tested by its own samples | yes | — | — |
+| Every claim's regular expression tested by its own samples | yes | — | optional, with `ast-grep test` |
 | Value constraints checked against each other | yes | — | — |
-| Structured config files (JSON, YAML, TOML) | — | yes | in TypeScript |
-| Fixes files | — | yes | — |
+| Structured config files (JSON, YAML, TOML) | — | yes | JSON and YAML |
+| Fixes files | — | yes | yes |
 | Bundled rulesets per language | — | yes | — |
-| Output formats | text | eight, including JSON and SARIF | four, including JSON and SARIF |
+| Output formats | text | eight, including JSON and SARIF | text, JSON, GitHub and SARIF |
 
 ## Prior art
 
@@ -213,7 +215,7 @@ canon/
     guide/                      hint, skill and next lines for agents, and exit codes 0, 1 and 2
     glob/                       glob patterns with named captures, matched without regexp in common shapes
     prefilter/                  Go regexp run only where a text every match needs appears
-  bench/compare/                benchmark comparing canon against alint and Archgate
+  bench/compare/                benchmark comparing canon against alint and ast-grep
   results.json, results.svg     benchmark measurements and chart
   assets/                       README header graphic
   scripts/                      check, bench-compare, ci/create-release.sh, and hooks/post-commit

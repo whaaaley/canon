@@ -30,8 +30,6 @@ var sharedChecks = []check{
 	{"forbidPattern", "**/*.go", `\b([Kk]ind|[Oo]p|[Ss]cope|[Ss]ide) ?[!=]= ?"`},
 	{"require", "**/*.go", "package main"},
 	{"require", "**/*.md", "## License"},
-	{"exists", "README.md", ""},
-	{"exists", "go.mod", ""},
 }
 
 type spread struct {
@@ -74,11 +72,9 @@ type tool struct {
 	write func(dir string, rules []check)
 }
 
-var ruleTypes []byte
-
 func main() {
-	if len(os.Args) != 7 {
-		fail("usage: compare <runs> <canon> <alint> <archgate> <rules.d.ts> <project>")
+	if len(os.Args) != 6 {
+		fail("usage: compare <runs> <canon> <alint> <ast-grep> <project>")
 	}
 	runs, err := strconv.Atoi(os.Args[1])
 	if err != nil || runs < 1 {
@@ -88,14 +84,10 @@ func main() {
 	if gnuTime == "" {
 		fail("compare: needs GNU time, as /usr/bin/time on Linux or gtime from Homebrew's gnu-time on macOS")
 	}
-	ruleTypes, err = os.ReadFile(os.Args[5])
-	if err != nil {
-		fail("compare: reading Archgate's rules.d.ts: " + err.Error())
-	}
 	tools := []tool{
 		{"canon", []string{os.Args[2], "check"}, writeCanon},
 		{"alint", []string{os.Args[3], "check", "--format", "json"}, writeAlint},
-		{"Archgate", []string{os.Args[4], "check"}, writeArchgate},
+		{"ast-grep", []string{os.Args[4], "scan", "--no-ignore", "vcs"}, writeAstGrep},
 	}
 
 	scratch, err := os.MkdirTemp("", "compare")
@@ -104,17 +96,17 @@ func main() {
 	}
 	defer os.RemoveAll(scratch)
 
-	abs, err := filepath.Abs(os.Args[6])
+	abs, err := filepath.Abs(os.Args[5])
 	must(err)
 	project := filepath.Base(abs)
 	dir := filepath.Join(scratch, project)
 	must(os.MkdirAll(dir, 0o755))
 	listed, err := exec.Command("git", "-C", abs, "ls-files", "-z").Output()
 	must(err)
-	cmd := exec.Command("rsync", "-a", "--from0", "--files-from=-", "--exclude=.archgate", "--exclude=.alint.yml", "--exclude=canon.toml", "--exclude=decisions.toml", abs+"/", dir+"/")
+	cmd := exec.Command("rsync", "-a", "--from0", "--files-from=-", "--exclude=sgconfig.yml", "--exclude=sgrules", "--exclude=.alint.yml", "--exclude=canon.toml", "--exclude=decisions.toml", abs+"/", dir+"/")
 	cmd.Stdin = strings.NewReader(string(listed))
 	if outText, err := cmd.CombinedOutput(); err != nil {
-		fail("compare: copying " + os.Args[6] + ": " + string(outText))
+		fail("compare: copying " + os.Args[5] + ": " + string(outText))
 	}
 	must(exec.Command("git", "-C", dir, "init", "-q").Run())
 
@@ -206,7 +198,8 @@ func cleanConfigs(dir string) {
 	_ = os.Remove(filepath.Join(dir, "canon.toml"))
 	_ = os.Remove(filepath.Join(dir, "decisions.toml"))
 	_ = os.Remove(filepath.Join(dir, ".alint.yml"))
-	_ = os.RemoveAll(filepath.Join(dir, ".archgate"))
+	_ = os.Remove(filepath.Join(dir, "sgconfig.yml"))
+	_ = os.RemoveAll(filepath.Join(dir, "sgrules"))
 }
 
 func timeWall(dir string, args []string) float64 {
@@ -284,8 +277,6 @@ func writeCanon(dir string, rules []check) {
 			patterns = append(patterns, "", "[patterns."+name+"]", fmt.Sprintf("regex = %q", c.text), fmt.Sprintf("hits = [%q]", samples[0]), fmt.Sprintf("misses = [%q]", samples[1]))
 		case "require":
 			lines = append(lines, fmt.Sprintf(`claims = [{ op = "contains", value = %q, each = true }]`, c.text))
-		case "exists":
-			lines = append(lines, `kind = "file"`, fmt.Sprintf("exists = [%q]", c.glob))
 		}
 	}
 	lines = append(lines, patterns...)
@@ -303,39 +294,33 @@ func writeAlint(dir string, rules []check) {
 			lines = append(lines, "    kind: file_content_forbidden", fmt.Sprintf("    paths: %q", c.glob), fmt.Sprintf("    pattern: %q", c.text))
 		case "require":
 			lines = append(lines, "    kind: file_content_matches", fmt.Sprintf("    paths: %q", c.glob), fmt.Sprintf("    pattern: %q", regexp.QuoteMeta(c.text)))
-		case "exists":
-			lines = append(lines, "    kind: file_exists", fmt.Sprintf("    paths: %q", c.glob))
 		}
 	}
 	must(os.WriteFile(filepath.Join(dir, ".alint.yml"), []byte(strings.Join(lines, "\n")+"\n"), 0o644))
 }
 
-func writeArchgate(dir string, rules []check) {
-	adrs := filepath.Join(dir, ".archgate", "adrs")
-	must(os.MkdirAll(adrs, 0o755))
-	must(os.WriteFile(filepath.Join(dir, ".archgate", "rules.d.ts"), ruleTypes, 0o644))
-	adr := []string{"---", "id: ARCH-001", "title: Shared checks", "domain: architecture", "rules: true", `files: ["**"]`, "---", "", "# Shared checks", ""}
-	must(os.WriteFile(filepath.Join(adrs, "ARCH-001-shared-checks.md"), []byte(strings.Join(adr, "\n")), 0o644))
-	ts := []string{`/// <reference path="../rules.d.ts" />`, "", "export default {", "  rules: {"}
+func writeAstGrep(dir string, rules []check) {
+	var lines []string
 	for i, c := range rules {
-		source := regexp.QuoteMeta(c.text)
+		pattern := regexp.QuoteMeta(c.text)
 		if c.kind == "forbidPattern" {
-			source = c.text
+			pattern = c.text
 		}
-		pattern := "/" + strings.ReplaceAll(source, "/", `\/`) + "/"
-		ts = append(ts, fmt.Sprintf("    %q: {", "check-"+strconv.Itoa(i+1)), `      description: "shared check",`, "      async check(ctx) {")
-		switch c.kind {
-		case "forbid", "forbidPattern":
-			ts = append(ts, fmt.Sprintf("        for (const m of await ctx.grepFiles(%s, %q)) ctx.report.violation({ message: %q, file: m.file, line: m.line })", pattern, c.glob, "forbidden "+c.text))
-		case "require":
-			ts = append(ts, fmt.Sprintf("        const held = new Set((await ctx.grepFiles(%s, %q)).map((m) => m.file))", pattern, c.glob), fmt.Sprintf("        for (const file of await ctx.glob(%q)) if (!held.has(file)) ctx.report.violation({ message: %q, file })", c.glob, "missing "+c.text))
-		case "exists":
-			ts = append(ts, fmt.Sprintf("        if ((await ctx.glob(%q)).length === 0) ctx.report.violation({ message: %q })", c.glob, "missing "+c.glob))
+		language, root := "go", "source_file"
+		if strings.HasSuffix(c.glob, ".md") {
+			language, root = "markdown", "document"
 		}
-		ts = append(ts, "      },", "    },")
+		lines = append(lines, "---", fmt.Sprintf("id: check-%d", i+1), "language: "+language, "severity: error", "message: shared check", fmt.Sprintf("files: [%q]", c.glob), "rule:", "  kind: "+root)
+		quoted := "'" + strings.ReplaceAll(pattern, "'", "''") + "'"
+		if c.kind == "require" {
+			lines = append(lines, "  not:", "    regex: "+quoted)
+		} else {
+			lines = append(lines, "  regex: "+quoted)
+		}
 	}
-	ts = append(ts, "  },", "} satisfies RuleSet;", "")
-	must(os.WriteFile(filepath.Join(adrs, "ARCH-001-shared-checks.rules.ts"), []byte(strings.Join(ts, "\n")), 0o644))
+	must(os.MkdirAll(filepath.Join(dir, "sgrules"), 0o755))
+	must(os.WriteFile(filepath.Join(dir, "sgrules", "shared.yml"), []byte(strings.Join(lines, "\n")+"\n"), 0o644))
+	must(os.WriteFile(filepath.Join(dir, "sgconfig.yml"), []byte("ruleDirs: [sgrules]\n"), 0o644))
 }
 
 func spreadOf(values []float64) spread {
@@ -346,7 +331,7 @@ func spreadOf(values []float64) spread {
 
 func draw(out results) string {
 	const width, barX, barMax, barH, rowStep = 720, 110, 520.0, 14, 22
-	title := "Canon compared with alint and Archgate"
+	title := "Canon compared with alint and ast-grep"
 	subtitle := fmt.Sprintf("Median of %d runs, %s on %s %s", out.Runs, out.Go, out.Platform, out.Arch)
 	lines := []string{
 		`<style>.label, .value, .title, .heading { font: 13px ui-sans-serif, system-ui, sans-serif; fill: #6e7781 } .title { font-size: 14px; font-weight: 600 } .value { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px } .heading { font-weight: 600; fill: #8c959f } .section { font: 600 13px ui-sans-serif, system-ui, sans-serif; fill: #6e7781 } .theirs { fill: #8c959f; fill-opacity: 0.6 } .ours { fill: #2f81f7 }</style>`,

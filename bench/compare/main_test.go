@@ -51,26 +51,24 @@ func TestComparisonReportsAllTools(t *testing.T) {
 	}{
 		{"canon", "v1.2.3", "canon.toml", "not contains"},
 		{"alint", "2.3.4", ".alint.yml", "file_content_forbidden"},
-		{"Archgate", "3.4.5", ".archgate/adrs/ARCH-001-shared-checks.rules.ts", "ctx.report.violation"},
+		{"ast-grep", "3.4.5", "sgrules/shared.yml", "kind: source_file"},
 	}
 	args := []string{"compare", "1"}
 	for _, tool := range tools {
 		executable := filepath.Join(root, tool.name)
 		write(executable, "#!/bin/sh\nset -eu\n"+
 			"if [ \"$1\" = --version ]; then echo '"+tool.name+" "+tool.version+"'; exit 0; fi\n"+
-			"test \"$1\" = check || exit 2\n"+
+			"case \"$1\" in check|scan) ;; *) exit 2 ;; esac\n"+
 			"test -f README.md || exit 2\n"+
 			"test ! -e untracked.txt || exit 2\n"+
 			"grep -q '"+tool.marker+"' '"+tool.config+"' || exit 2\n"+
 			"exit 1\n", 0o755)
 		args = append(args, executable)
 	}
-	types := filepath.Join(root, "rules.d.ts")
-	write(types, "// fixture\n", 0o644)
 	t.Chdir(project)
 	originalArgs := os.Args
 	t.Cleanup(func() { os.Args = originalArgs })
-	os.Args = append(args, types, project)
+	os.Args = append(args, project)
 	main()
 
 	raw, err := os.ReadFile("results.json")
@@ -81,7 +79,7 @@ func TestComparisonReportsAllTools(t *testing.T) {
 	if err := json.Unmarshal(raw, &result); err != nil {
 		t.Fatal(err)
 	}
-	if result.Project != "sample" || result.Checks != 11 || result.Runs != 1 || len(result.Workloads) != 2 || result.Workloads[0].Files != 1+configFiles || result.Workloads[1].Files != widePackages*wideFilesPerPackage+3+configFiles {
+	if result.Project != "sample" || result.Checks != 9 || result.Runs != 1 || len(result.Workloads) != 2 || result.Workloads[0].Files != 1+configFiles || result.Workloads[1].Files != widePackages*wideFilesPerPackage+3+configFiles {
 		t.Fatalf("unexpected result: %+v", result)
 	}
 	svg, err := os.ReadFile("results.svg")
@@ -104,4 +102,4 @@ func TestComparisonReportsAllTools(t *testing.T) {
 	}
 }
 
-const configFiles = 5
+const configFiles = 4

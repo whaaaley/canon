@@ -33,16 +33,21 @@ go tool pprof -top -alloc_space "$profile_dir/cli.test" "$profile_dir/heap.out"
 
 ## Compare command-line tools
 
-The chart at the top of the [README](README.md) times canon against [alint](https://github.com/asamarts/alint) and [Archgate](https://cli.archgate.dev), two other tools that check a repository's files and layout against its rules, and records each run's peak memory.
-All three run the same eleven text and path checks:
+The chart at the top of the [README](README.md) times canon against [alint](https://github.com/asamarts/alint) and [ast-grep](https://ast-grep.github.io), two other tools that check a repository's files against its rules, and records each run's peak memory.
+All three run the same nine text checks on Go and Markdown files:
 
 - five forbidden-text checks;
 - two forbidden-pattern checks, taken from canon's own rule that a closed set of values gets its own type;
-- two required-text checks that every governed file must hold;
-- two file-existence checks.
+- two required-text checks that every governed file must hold.
+
+ast-grep reports only matches inside the files it reads, so it cannot state that a file exists, and the chart leaves out canon's and alint's file-existence checks.
+ast-grep also skips a file of zero bytes, so it cannot report an empty file that lacks a required text; the trees in the chart hold no empty Go or Markdown file.
+A test in `bench/compare` runs all three tools on one small tree and checks that they report the same problems in the same files, apart from that empty file.
 
 They run on two trees: a copy of this repository, and 10,000 generated Go files in 20 folders, the same shape as `BenchmarkCheck/Wide`.
-Each tool gets those checks in its own format: `canon.toml` for canon, `.alint.yml` for alint, and for Archgate one architecture decision record (ADR) whose rules file states each check as the plain test a user would write.
+Each tool gets those checks in its own format: `canon.toml` for canon, `.alint.yml` for alint, and `sgconfig.yml` with one rules file for ast-grep.
+Each ast-grep rule matches a whole file by regular expression, or for a required text, a whole file that lacks it.
+ast-grep runs with `--no-ignore vcs`, so it reads files `.gitignore` would hide, as canon and alint do; it still skips hidden folders, which hold no Go or Markdown files here.
 `results.json` holds every median with the fastest and slowest run.
 
 The chart is measured on Linux, and each tool also ships for other platforms:
@@ -51,16 +56,23 @@ The chart is measured on Linux, and each tool also ships for other platforms:
 | --- | --- |
 | canon | built from source with `go install` on any Unix Go supports or Windows; tested on Linux, macOS and Windows |
 | alint (v0.24.0) | release binaries for Linux, macOS and Windows, each on x86_64 and arm64 |
-| Archgate (v0.63.0) | release binaries for Linux x64, macOS arm64 and Windows x64 |
+| ast-grep (v0.51.4) | installed with Cargo, npm, pip or Homebrew, on Linux, macOS and Windows |
 
-[konsistent](https://github.com/vercel-labs/konsistent) is omitted from the chart because it checks repository layout rather than plain file text and does not target low latency; see [Prior art](README.md#prior-art) for how canon's Path checks relate to konsistent.
-The chart covers the eleven shared checks above.
+### Tools left out of the chart
+
+These tools were tried or considered and left out:
+
+- [Semgrep](https://semgrep.dev) ran all nine text checks with the same results as canon and alint, but one run over the 10,000-file tree took about 50 seconds, against about 60 ms for canon; it is built for deep code analysis, not fast checks.
+- [Archgate](https://cli.archgate.dev) states rules as decision records with TypeScript checks run by its own runtime, and is far less used than the tools in the chart.
+- [konsistent](https://github.com/vercel-labs/konsistent) checks repository layout rather than file text and does not target low latency; see [Prior art](README.md#prior-art) for how canon's Path checks relate to it.
+
+The chart covers the nine shared checks above.
 It leaves out canon's Value checks, `sync` comparisons and rule clash analysis, which the other tools do not have.
 
-To run it, install alint and Archgate, run `archgate init` in any folder to get the `rules.d.ts` its rules files reference, set `folder` to that folder, then from this repository's root:
+To run it, install alint and ast-grep, then from this repository's root:
 
 ```sh
-scripts/bench-compare "$(command -v alint)" "$(command -v archgate)" "$folder/.archgate/rules.d.ts"
+scripts/bench-compare "$(command -v alint)" "$(command -v ast-grep)"
 ```
 
 `scripts/bench-compare` builds canon and `bench/compare` from the working tree, then rewrites `results.json` and `results.svg`.

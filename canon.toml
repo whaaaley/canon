@@ -717,14 +717,14 @@ Captures bind path segments, and targets name them with ${name} or ${name:pascal
 """
 
 [[rule]]
-title = "The README charts canon against alint and Archgate on shared checks"
+title = "The README charts canon against alint and ast-grep on shared checks"
 paths = ["README.md"]
 claims = [
   { op = "matches", pattern = "chart-image-url" },
-  { op = "contains", value = "eleven shared text and path checks" },
+  { op = "contains", value = "nine shared text checks" },
 ]
 why = """
-The benchmark times canon against alint and Archgate on eleven shared text and path checks, each written in the tool's own format, on a copy of this repository and on 10,000 generated Go files, plotting median time and peak memory.
+The benchmark times canon against alint and ast-grep on nine shared text checks, each written in the tool's own format, on a copy of this repository and on 10,000 generated Go files, plotting median time and peak memory.
 Value checks and clashes between rules have no counterpart in the other tools, so the chart leaves them out.
 The chart URL uses a Git commit as its cache key. The chart revision check verifies that commit against Git history.
 """
@@ -1177,7 +1177,7 @@ paths = ["bench/*", "!bench/compare"]
 kind = "dir"
 forbidden = true
 why = """
-bench/ holds only bench/compare, which scripts/bench-compare builds to time canon against alint and Archgate.
+bench/ holds only bench/compare, which scripts/bench-compare builds to time canon against alint and ast-grep.
 Unused benchmark programs beside it add code nobody runs or tests.
 """
 
