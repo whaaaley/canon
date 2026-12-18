@@ -7,6 +7,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"regexp"
 	"regexp/syntax"
 	"slices"
 	"strconv"
@@ -21,12 +22,21 @@ import (
 
 const FileName = "canon.toml"
 
-const Version = 3
+const Version = 4
 
 type File struct {
-	Keys   map[string]Key
-	Ignore []string
-	Rules  []Rule
+	Keys     map[string]Key
+	Ignore   []string
+	Patterns map[string]Pattern
+	Rules    []Rule
+}
+
+type Pattern struct {
+	Name   string
+	Regex  string
+	Hits   []string
+	Misses []string
+	valid  bool
 }
 
 type Key = value.Key
@@ -34,9 +44,10 @@ type Key = value.Key
 type ValueRule = value.Rule
 
 type Claim struct {
-	Op    text.Op
-	Value string
-	Each  bool
+	Op      text.Op
+	Value   string
+	Pattern string
+	Each    bool
 }
 
 type Rejected struct {
@@ -69,7 +80,7 @@ func (r Refusal) Error() string {
 	return r.Message
 }
 
-var topLevel = map[string]bool{"version": true, "keys": true, "ignore": true, "uses": true, "rule": true}
+var topLevel = map[string]bool{"version": true, "keys": true, "ignore": true, "uses": true, "patterns": true, "rule": true}
 
 var fields = map[string]bool{
 	"title": true, "paths": true, "kind": true,
@@ -85,6 +96,8 @@ var claimOps = map[text.Op]bool{text.Contains: true, text.NotContains: true, tex
 
 var required = []string{"title", "paths", "why"}
 
+var patternName = regexp.MustCompile(`^[a-z][a-z0-9]*(-[a-z0-9]+)*$`)
+
 func Load(dir string) (File, []string, error) {
 	raw, problems, err := read(dir)
 	if err != nil || len(problems) > 0 {
@@ -92,7 +105,7 @@ func Load(dir string) (File, []string, error) {
 	}
 	version, isInt := raw["version"].(int64)
 	if !isInt || version != Version {
-		return File{}, nil, Refusal{Message: fmt.Sprintf("canon: %s has version %s, and this canon reads version %d", FileName, shownVersion(raw), Version)}
+		return File{}, nil, Refusal{Message: fmt.Sprintf("canon: %s has version %s, and this canon reads version %d, where each matches and not matches claim names a pattern in [patterns]", FileName, shownVersion(raw), Version)}
 	}
 	if uses, ok := raw["uses"].([]any); ok && len(uses) > 0 {
 		return File{}, nil, Refusal{Message: "canon: uses is reserved and must be empty"}
@@ -104,6 +117,7 @@ func Load(dir string) (File, []string, error) {
 	}
 	file := File{Keys: readKeys(raw, &problems)}
 	file.Ignore = topList(raw, "ignore", &problems)
+	file.Patterns = readPatterns(raw, &problems)
 	topList(raw, "uses", &problems)
 	var ruleTables []map[string]any
 	if _, present := raw["rule"]; present {
@@ -112,7 +126,7 @@ func Load(dir string) (File, []string, error) {
 		})
 	}
 	for index, table := range ruleTables {
-		file.Rules = append(file.Rules, readRule(index, table, &problems))
+		file.Rules = append(file.Rules, readRule(index, table, file.Patterns, &problems))
 	}
 	count := map[string]int{}
 	for _, r := range file.Rules {
@@ -170,7 +184,7 @@ func topList(raw map[string]any, key string, problems *[]string) []string {
 	return list
 }
 
-func readRule(index int, table map[string]any, problems *[]string) Rule {
+func readRule(index int, table map[string]any, patterns map[string]Pattern, problems *[]string) Rule {
 	title, _ := table["title"].(string)
 	name := strconv.Quote(title)
 	if title == "" {
@@ -236,7 +250,7 @@ func readRule(index int, table map[string]any, problems *[]string) Rule {
 	rule.Unless, _ = readStrings("unless")
 	validatePathsAndTargets(rule, report)
 	rule.Values = readValues(tables(table, "rules", report), report)
-	rule.Claims = readClaims(tables(table, "claims", report), report)
+	rule.Claims = readClaims(tables(table, "claims", report), patterns, report)
 	if _, present := table["sync"]; present {
 		rule.Sync = readSync(tables(table, "sync", report), report)
 		if rule.Kind == path.KindDir {
@@ -437,25 +451,37 @@ func finite(val any) bool {
 	return !isFloat || (!math.IsInf(number, 0) && !math.IsNaN(number))
 }
 
-func readClaims(entries []map[string]any, report func(string)) []Claim {
+func readClaims(entries []map[string]any, patterns map[string]Pattern, report func(string)) []Claim {
 	var claims []Claim
 	for index, entry := range entries {
 		name := fmt.Sprintf("claim %d", index+1)
 		opText, opOK := entry["op"].(string)
 		op := text.Op(opText)
 		value, valuePresent := entry["value"]
+		reference, patternPresent := entry["pattern"]
 		eachValue, eachPresent := entry["each"]
 		each, eachOK := eachValue.(bool)
-		fields := 2
-		if eachPresent {
-			fields = 3
+		known := 1
+		for _, present := range []bool{valuePresent, patternPresent, eachPresent} {
+			if present {
+				known++
+			}
 		}
-		if !opOK || !valuePresent || len(entry) != fields {
-			report(name + " needs op and value, and takes only each besides")
+		if !opOK || (!valuePresent && !patternPresent) || len(entry) != known {
+			report(name + " needs op and value or pattern, and takes only each besides")
 			continue
 		}
 		if !claimOps[op] {
 			report(name + " op " + opText + " is not a claim operator")
+			continue
+		}
+		regex := op == text.Matches || op == text.NotMatches
+		if regex && valuePresent {
+			report(name + " op " + opText + " takes pattern, not value")
+			continue
+		}
+		if !regex && patternPresent {
+			report(name + " op " + opText + " takes value, not pattern")
 			continue
 		}
 		if eachPresent && !eachOK {
@@ -466,20 +492,90 @@ func readClaims(entries []map[string]any, report func(string)) []Claim {
 			report(name + " each applies only to contains and matches, since " + opText + " already holds in every governed file")
 			continue
 		}
-		pattern, ok := value.(string)
+		if regex {
+			patternName, ok := reference.(string)
+			if !ok {
+				report(name + " pattern must be a string")
+				continue
+			}
+			pattern, found := patterns[patternName]
+			if !found {
+				report(name + " names unknown pattern " + patternName)
+				continue
+			}
+			if pattern.valid {
+				claims = append(claims, Claim{Op: op, Value: pattern.Regex, Pattern: patternName, Each: each})
+			}
+			continue
+		}
+		literal, ok := value.(string)
 		if !ok {
 			report(name + " value must be text")
 			continue
 		}
-		if op == text.Matches || op == text.NotMatches {
-			if _, err := syntax.Parse("(?m)"+pattern, syntax.Perl); err != nil {
-				report(fmt.Sprintf("%s pattern %q does not compile: %v", name, pattern, err))
-				continue
-			}
-		}
-		claims = append(claims, Claim{Op: op, Value: pattern, Each: each})
+		claims = append(claims, Claim{Op: op, Value: literal, Each: each})
 	}
 	return claims
+}
+
+func readPatterns(raw map[string]any, problems *[]string) map[string]Pattern {
+	section, present := raw["patterns"]
+	if !present {
+		return nil
+	}
+	entries, ok := section.(map[string]any)
+	if !ok {
+		*problems = append(*problems, "patterns must be a table")
+		return nil
+	}
+	patterns := map[string]Pattern{}
+	for _, name := range slices.Sorted(maps.Keys(entries)) {
+		prefix := "patterns." + name
+		entry, ok := entries[name].(map[string]any)
+		if !ok {
+			*problems = append(*problems, prefix+" must be a table")
+			continue
+		}
+		report := func(message string) { *problems = append(*problems, prefix+": "+message) }
+		pattern := Pattern{Name: name, valid: true}
+		if !patternName.MatchString(name) {
+			report("name must be lowercase words joined by -")
+		}
+		for _, key := range slices.Sorted(maps.Keys(entry)) {
+			switch key {
+			case "regex", "hits", "misses":
+			default:
+				report("unknown key " + key)
+			}
+		}
+		regex, ok := entry["regex"].(string)
+		switch {
+		case !ok:
+			report("regex must be a string")
+			pattern.valid = false
+		default:
+			if _, err := syntax.Parse("(?m)"+regex, syntax.Perl); err != nil {
+				report(fmt.Sprintf("regex does not compile: %v", err))
+				pattern.valid = false
+			}
+		}
+		pattern.Regex = regex
+		samples := func(key string) []string {
+			value, present := entry[key]
+			list, ok := stringList(value)
+			switch {
+			case present && !ok:
+				report(key + " must be a list of strings")
+			case len(list) == 0:
+				report(key + " must list at least one text")
+			}
+			return list
+		}
+		pattern.Hits = samples("hits")
+		pattern.Misses = samples("misses")
+		patterns[name] = pattern
+	}
+	return patterns
 }
 
 func readRejected(entries []map[string]any, report func(string)) []Rejected {

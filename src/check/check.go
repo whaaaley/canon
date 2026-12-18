@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"maps"
 	gopath "path"
+	"regexp"
 	"slices"
 
 	"github.com/whaaaley/canon/src/engine"
@@ -14,8 +15,7 @@ import (
 )
 
 func Run(file rules.File, paths []string, open func() (Reader, error)) ([]string, []string, error) {
-	var problems []string
-	engineKeys := file.Keys
+	problems := patternProblems(file)
 	tree := buildTree(paths)
 	governedText := make([][]string, len(file.Rules))
 	governedValue := make([][]string, len(file.Rules))
@@ -81,9 +81,9 @@ func Run(file rules.File, paths []string, open func() (Reader, error)) ([]string
 			}
 		}
 		if len(r.Sync) > 0 {
-			problems = append(problems, syncStale(name, positive, negative, tree.fileAll, hit)...)
+			problems = append(problems, stalePatterns(name, positive, negative, tree.fileAll, hit)...)
 		}
-		problems = append(problems, ruleProblems(r, engineKeys)...)
+		problems = append(problems, ruleProblems(r, file.Keys)...)
 	}
 
 	compiled := make([][]*text.Claim, len(file.Rules))
@@ -97,6 +97,7 @@ func Run(file rules.File, paths []string, open func() (Reader, error)) ([]string
 				continue
 			}
 			claim.Each = c.Each
+			claim.Pattern = c.Pattern
 			compiled[i] = append(compiled[i], claim)
 		}
 		vals := r.Values
@@ -118,9 +119,9 @@ func Run(file rules.File, paths []string, open func() (Reader, error)) ([]string
 		}
 	}
 
-	conflicts, warnings := engine.Clashes(engineRules, engineKeys, tree.all)
+	conflicts, warnings := engine.Clashes(engineRules, file.Keys, tree.all)
 	problems = append(problems, conflicts...)
-	problems = append(problems, engine.TreeValueClashes(engineRules, engineKeys, tree.all)...)
+	problems = append(problems, engine.TreeValueClashes(engineRules, file.Keys, tree.all)...)
 	problems = append(problems, pathProblems...)
 	found, err := fileProblems(file.Rules, compiled, governedText, tree.files, open)
 	if err != nil {
@@ -249,15 +250,19 @@ func fileProblems(active []rules.Rule, compiled [][]*text.Claim, governed [][]st
 
 	var problems []string
 	reported := map[string]bool{}
+	unreadable := func(p string) bool {
+		err, failed := failures[p]
+		if failed && !reported[p] {
+			reported[p] = true
+			problems = append(problems, fmt.Sprintf("%s: cannot read: %v", engine.ShownPath(p), err))
+		}
+		return failed
+	}
 	for i, r := range active {
 		for _, claim := range compiled[i] {
 			var holders, lacking []string
 			for _, p := range governed[i] {
-				if err, failed := failures[p]; failed {
-					if !reported[p] {
-						reported[p] = true
-						problems = append(problems, fmt.Sprintf("%s: cannot read: %v", engine.ShownPath(p), err))
-					}
+				if unreadable(p) {
 					continue
 				}
 				switch {
@@ -269,18 +274,18 @@ func fileProblems(active []rules.Rule, compiled [][]*text.Claim, governed [][]st
 			}
 			gatedOff := (len(r.If) > 0 || len(r.Unless) > 0) && len(governed[i]) == 0
 			if claim.Each && len(lacking) > 0 {
-				problems = append(problems, fmt.Sprintf("%s: each %s %q is not held by %s", r.Name, claim.Op, claim.Value, engine.ShownPaths(lacking)))
+				problems = append(problems, fmt.Sprintf("%s: each %s %s is not held by %s", r.Name, claim.Op, claim.ShownValue(), engine.ShownPaths(lacking)))
 				continue
 			}
 			if claim.Required() && len(holders) == 0 && !gatedOff {
-				problems = append(problems, fmt.Sprintf("%s: %s %q is held by no governed file", r.Name, claim.Op, claim.Value))
+				problems = append(problems, fmt.Sprintf("%s: %s %s is held by no governed file", r.Name, claim.Op, claim.ShownValue()))
 			}
 			if !claim.Required() && len(holders) > 0 {
-				problems = append(problems, fmt.Sprintf("%s: %s %q is held by %s", r.Name, claim.Op, claim.Value, engine.ShownPaths(holders)))
+				problems = append(problems, fmt.Sprintf("%s: %s %s is held by %s", r.Name, claim.Op, claim.ShownValue(), engine.ShownPaths(holders)))
 			}
 		}
 	}
-	return append(problems, syncProblems(comparisons, failures)...), nil
+	return append(problems, syncProblems(comparisons, unreadable)...), nil
 }
 
 func ruleProblems(r rules.Rule, keys map[string]value.Key) []string {
@@ -294,6 +299,56 @@ func ruleProblems(r rules.Rule, keys map[string]value.Key) []string {
 		}
 		for _, val := range value.Unlisted(v, key) {
 			problems = append(problems, fmt.Sprintf("%s: rule %s value %#v is not in the key's values", name, v.Key, val))
+		}
+	}
+	return problems
+}
+
+func stalePatterns(name string, positive, negative []*path.Template, files []string, hit []bool) []string {
+	var problems []string
+	for i, pattern := range positive {
+		if len(hit) > 0 && !hit[i] {
+			continue
+		}
+		if !slices.ContainsFunc(files, func(p string) bool {
+			return pattern.Matches(p) && !path.AnyMatches(negative, p)
+		}) {
+			problem := name + ": " + pattern.Source + " matches no file"
+			if !slices.Contains(problems, problem) {
+				problems = append(problems, problem)
+			}
+		}
+	}
+	return problems
+}
+
+func patternProblems(file rules.File) []string {
+	used := map[string]bool{}
+	for _, r := range file.Rules {
+		for _, c := range r.Claims {
+			used[c.Pattern] = true
+		}
+	}
+	var problems []string
+	for _, name := range slices.Sorted(maps.Keys(file.Patterns)) {
+		pattern := file.Patterns[name]
+		prefix := "patterns." + name + ": "
+		if !used[name] {
+			problems = append(problems, prefix+"no claim uses it")
+		}
+		re, err := regexp.Compile("(?m)" + pattern.Regex)
+		if err != nil {
+			continue
+		}
+		for _, sample := range pattern.Hits {
+			if !re.MatchString(sample) {
+				problems = append(problems, fmt.Sprintf("%sregex does not match its hits sample %q", prefix, sample))
+			}
+		}
+		for _, sample := range pattern.Misses {
+			if re.MatchString(sample) {
+				problems = append(problems, fmt.Sprintf("%sregex matches its misses sample %q", prefix, sample))
+			}
 		}
 	}
 	return problems

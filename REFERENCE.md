@@ -10,7 +10,7 @@ Each refusal prints a message and exits 2:
 
 - an unknown command or extra argument: `usage: canon check | canon show <path>... | canon help`;
 - `canon.toml` is missing: `canon: canon.toml not found`;
-- `version` is not 3: `canon: canon.toml has version <v>, and this canon reads version 3`;
+- `version` is not 4: `canon: canon.toml has version <v>, and this canon reads version 4, where each matches and not matches claim names a pattern in [patterns]`;
 - `uses` is not empty: `canon: uses is reserved and must be empty`;
 - `canon show` on a `canon.toml` with schema problems: `canon: <first problem>`;
 - `canon.toml` or the project folder cannot be read: `canon: <reason>`.
@@ -64,10 +64,10 @@ next: fix what the line above names, then run canon check again
 
 Canon uses TOML for its multiline strings, numeric values, and strict parsing.
 
-`canon.toml` starts with its version, two lists and a `[keys]` table, then one `[[rule]]` table per rule:
+`canon.toml` starts with its version, two lists and a `[keys]` table, then a `[patterns]` table holding each regular expression claims use, then one `[[rule]]` table per rule:
 
 ```toml
-version = 3
+version = 4
 ignore = [".git/**", "build/**"]
 uses = []
 
@@ -101,7 +101,7 @@ Panics crash the CLI without printing the exit code or guidance lines.
 - `paths` lists the path patterns the rule applies to, at least one; a pattern starting with `!` removes paths, as [Which paths a pattern matches](#which-paths-a-pattern-matches) describes.
 - `why` is required prose explaining the rule, printed indented beneath every problem its rule causes, every clash (labeled by each rule's title), and every `canon show` match; write it as a multi-line string, one sentence per line.
 - `kind` is `"file"` or `"dir"`, and limits `paths` to files or to folders; without it `paths` matches both.
-- `claims` is a list of Text checks, each `{ op, value }`, as [Text](#text) describes.
+- `claims` is a list of Text checks, each `{ op, value }` or `{ op, pattern }`, as [Text](#text) describes; `pattern` names an entry in `[patterns]`, as [Named patterns](#named-patterns) describes.
 - `sync` compares text captured in different files, as [Cross-file Text](#cross-file-text) describes.
 - `rules` is a list of Value checks, each `{ key, op, value }`, on a key in `[keys]`, as [Value](#value) describes.
 - `forbidden`, `exists`, `absent`, `if` and `unless` are the Path checks, as [Path](#path) describes.
@@ -124,14 +124,14 @@ Edit a rule in place when it changes, update its `why`, and record turned-down a
 
 ### Text
 
-A claim is a TOML table of `op` and `value`, and optionally `each`, stating what the governed files hold:
+A claim is a TOML table of `op` and either `value` or `pattern`, and optionally `each`, stating what the governed files hold:
 
-| op | value | holds when |
+| op | takes | holds when |
 | --- | --- | --- |
-| `contains` | text | some governed file contains it |
-| `not contains` | text | no governed file contains it |
-| `matches` | regular&nbsp;expression | some governed file matches it, where `^` and `$` match at every line boundary |
-| `not matches` | regular&nbsp;expression | no governed file matches it |
+| `contains` | `value`,&nbsp;text | some governed file contains it |
+| `not contains` | `value`,&nbsp;text | no governed file contains it |
+| `matches` | `pattern`,&nbsp;a&nbsp;name&nbsp;in&nbsp;`[patterns]` | some governed file matches its regex, where `^` and `$` match at every line boundary |
+| `not matches` | `pattern`,&nbsp;a&nbsp;name&nbsp;in&nbsp;`[patterns]` | no governed file matches its regex |
 
 A rule's claims are tested against the regular files its `paths` match.
 Folders are ignored, regular expressions use Go's RE2 syntax, a `contains` or `matches` claim passes once any governed file holds it, and a `not contains` or `not matches` claim fails naming every governed file that holds it:
@@ -156,7 +156,38 @@ claims = [{ op = "contains", value = "testing.AllocsPerRun(", each = true }]
 "Every part pins its allocations": each contains "testing.AllocsPerRun(" is not held by lib/safe/safe_test.go
 ```
 
-A required claim whose pattern no text can match, such as `matches "^a^"`, is reported on its own as `"No empty match": matches "^a^" can hold on no file`.
+A required claim whose regex no text can match, such as a pattern `never` holding `^a^`, is reported on its own as `"No empty match": matches never ('^a^') can hold on no file`.
+
+#### Named patterns
+
+Every regular expression a claim uses is defined once in the top-level `[patterns]` table, under a name, with texts it must match and texts it must not:
+
+```toml
+[patterns.legacy]
+regex = '(?i)legacy'
+hits = ["legacy fields", "LegacyKey"]
+misses = ["legal paths only"]
+
+[[rule]]
+title = "No legacy handling"
+paths = ["src/**"]
+claims = [{ op = "not matches", pattern = "legacy" }]
+why = """
+canon reads only the current format.
+"""
+```
+
+- The name is lowercase words joined by `-`, such as `legacy` or `closed-set-field`.
+- `regex` uses Go's RE2 syntax and is compiled with `(?m)`, as every claim is.
+- `hits` and `misses` each list at least one text.
+  `canon check` reports a hit the regex does not match and a miss it does match, so a wrong regex fails before any file is read.
+  canon tests each sample as if it were a whole file's contents.
+- `matches` and `not matches` take `pattern` and never `value`. `contains` and `not contains` take `value` and never `pattern`.
+- A pattern no claim names is reported as `patterns.<name>: no claim uses it`.
+- A problem names the pattern and shows its regex: `"No legacy handling": not matches legacy ('(?i)legacy') is held by src/a.go`.
+
+`canon show` refuses a `canon.toml` with a schema problem in `[patterns]` or in a claim's `pattern`, as it refuses every schema problem.
+It still prints rules when a sample is misjudged, which only `canon check` reports.
 
 #### Cross-file Text
 
@@ -172,9 +203,9 @@ The example uses the format version Canon accepts.
 """
 ```
 
-- `path` names a literal regular file under the project root. The source must be visible after applying ignore patterns and skipping symlinks.
+- `path` names a literal regular file under the project root. `path`, `source`, `target` and `relation` are required. The source must be visible after applying ignore patterns and skipping symlinks.
 - `source` and `target` are regexes with exactly one capture group. Optional `source_within` and `target_within` regexes also take one capture group. Each captured region is a separate input to the item pattern, with its own start and end anchors.
-- Captures compare byte for byte. Duplicate values count once. A source with no items or a supplied region pattern with no matches fails. A target with no items is an empty set. An unmatched capture fails. Each side allows up to 1,024 regions and 1,024 item matches per file before deduplication.
+- Captures compare byte for byte. An empty capture is a value, the empty text. Duplicate values count once. A source with no items or a supplied region pattern with no matches fails. A target with no items is an empty set. An unmatched capture fails. Each side allows up to 1,024 regions and 1,024 item matches per file before deduplication.
 - A rule with `sync` needs a regular-file match for each positive path pattern after exclusions. Gates can skip the comparison for a matched file. A rule with `sync` cannot use `kind = "dir"` or `forbidden = true`.
 
 Canon compares the captured contents during `check`. The `sync` check does not take part in rule clash analysis.

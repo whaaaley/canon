@@ -9,7 +9,7 @@ Run commands from the directory containing `canon.toml`. Before editing governed
 
 ## Choose a check
 
-- **Text** uses `claims`. Positive `contains` and `matches` need a match in at least one governed file. Negative claims fail if any governed file matches. Regex claims use Go's RE2 syntax, with `^` and `$` matching at line boundaries. A broad positive claim cannot enforce a condition in every file.
+- **Text** uses `claims`. Positive `contains` and `matches` need a match in at least one governed file. Negative claims fail if any governed file matches. `matches` and `not matches` take `pattern`, the name of an entry in `[patterns]`, such as `{ op = "not matches", pattern = "legacy" }`. Define each pattern once as `[patterns.<name>]` with `regex`, at least one `hits` text it must match, and at least one `misses` text it must not. `canon check` tests every sample. Regexes use Go's RE2 syntax, with `^` and `$` matching at line boundaries. A positive claim passes once any governed file holds it; add `each = true` to require it in every governed file.
 - **Path** uses `forbidden`, `exists`, or `absent`. Use captures in targets such as `src/${name}.test.go` to require a companion per match. `if` and `unless` gate checks but do not define checks themselves.
 - **Value** uses `rules` and keys declared in `[keys]` to compare declared constraints at project or file scope. Use Text claims to check config file contents.
 
@@ -17,7 +17,7 @@ A trailing `/**` also matches its base folder. Use `kind = "file"` or `kind = "d
 
 ## Write and verify
 
-Start a new config with `version = 3`, `ignore`, `uses = []`, and `[keys]` before the first `[[rule]]`. Each rule needs a unique `title`, at least one `paths` pattern, a multiline `why`, and a check. Edit changed rules in place. Record meaningful alternatives with `[[rule.rejected]]`, giving each an `option` and a multiline `why`.
+Start a new config with `version = 4`, `ignore`, `uses = []`, and `[keys]` before the first `[[rule]]`. Each rule needs a unique `title`, at least one `paths` pattern, a multiline `why`, and a check. Edit changed rules in place. Record meaningful alternatives with `[[rule.rejected]]`, giving each an `option` and a multiline `why`.
 
 Prefer a check on the actual requirement over an exact quotation of surrounding documentation. Try a passing and a failing case for each new check. Use a temporary fixture if testing a failure would change unrelated files.
 

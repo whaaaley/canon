@@ -147,7 +147,7 @@ func emptyClaimProblems(rules []Rule) []string {
 	for _, r := range rules {
 		for _, c := range r.Claims {
 			if c.Required() && c.Empty() {
-				problems = append(problems, fmt.Sprintf("%s: %s %q can hold on no file", r.Name, c.Op, c.Value))
+				problems = append(problems, fmt.Sprintf("%s: %s %s can hold on no file", r.Name, c.Op, c.ShownValue()))
 			}
 		}
 	}
@@ -209,7 +209,7 @@ func textClashes(rules []Rule) ([]string, []string) {
 					switch verdict {
 					case text.Escapes:
 					case text.Clashes:
-						problems = append(problems, fmt.Sprintf("Conflict: %s on %s: %s %s %q requires %q, which %s %s %q forbids", clashHead(a.rule.Name, b.rule.Name), clashPlace(inside, target, shared), a.rule.Name, claimOp(required), required.Value, witness, b.rule.Name, forbidden.Op, forbidden.Value))
+						problems = append(problems, fmt.Sprintf("Conflict: %s on %s: %s %s %s requires %q, which %s %s %s forbids", clashHead(a.rule.Name, b.rule.Name), clashPlace(inside, target, shared), a.rule.Name, claimOp(required), required.ShownValue(), witness, b.rule.Name, forbidden.Op, forbidden.ShownValue()))
 					case text.Undecided:
 						warnings = append(warnings, fmt.Sprintf("warning: %s and %s were not decided within the search limit", a.rule.Name, b.rule.Name))
 					}
@@ -259,7 +259,7 @@ func requiredPairs(rules []scoped) ([]string, []string) {
 			}
 			switch text.Coexist(a.claim, b.claim) {
 			case text.Clashes:
-				problems = append(problems, fmt.Sprintf("Conflict: %s on %s: no file can hold both %s %s %q and %s %s %q", clashHead(a.rule.Name, b.rule.Name), where, a.rule.Name, claimOp(a.claim), a.claim.Value, b.rule.Name, claimOp(b.claim), b.claim.Value))
+				problems = append(problems, fmt.Sprintf("Conflict: %s on %s: no file can hold both %s %s %s and %s %s %s", clashHead(a.rule.Name, b.rule.Name), where, a.rule.Name, claimOp(a.claim), a.claim.ShownValue(), b.rule.Name, claimOp(b.claim), b.claim.ShownValue()))
 			case text.Undecided:
 				warnings = append(warnings, fmt.Sprintf("warning: %s and %s were not decided within the search limit", a.rule.Name, b.rule.Name))
 			case text.Escapes:

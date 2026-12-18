@@ -9,7 +9,7 @@ import (
 	"github.com/whaaaley/canon/src/testtree"
 )
 
-const header = "version = 3\nignore = []\nuses = []\n[keys]\n\"test.coverage\" = { scope = \"file\" }\n"
+const header = "version = 4\nignore = []\nuses = []\n[keys]\n\"test.coverage\" = { scope = \"file\" }\n"
 
 const rule = "[[rule]]\ntitle = \"t\"\npaths = [\"a\"]\nwhy = \"reason\"\nclaims = [{ op = \"contains\", value = \"x\" }]\n"
 
@@ -70,7 +70,7 @@ func TestLoad(t *testing.T) {
 		name, line, shown string
 	}{
 		{"refuses a file with no version", "", "none"},
-		{"refuses a version 4 file", "version = 4\n", "4"},
+		{"refuses a version 5 file", "version = 5\n", "5"},
 		{"refuses a version written as text", "version = \"3\"\n", "\"3\""},
 	}
 	for _, c := range versions {
@@ -78,14 +78,14 @@ func TestLoad(t *testing.T) {
 			_, err := load(t, c.line+"ignore = []\nuses = []\n[keys]\n")
 
 			got := refused(t, err)
-			if want := (Refusal{Message: "canon: canon.toml has version " + c.shown + ", and this canon reads version 3"}); got != want {
+			if want := (Refusal{Message: "canon: canon.toml has version " + c.shown + ", and this canon reads version 4, where each matches and not matches claim names a pattern in [patterns]"}); got != want {
 				t.Fatalf("refusal %+v, want %+v", got, want)
 			}
 		})
 	}
 
 	t.Run("reports a file that is not valid TOML", func(t *testing.T) {
-		problems, err := load(t, "version = 3\nignore = [\n")
+		problems, err := load(t, "version = 4\nignore = [\n")
 
 		if err != nil || len(problems) != 1 || !strings.HasPrefix(problems[0], "canon.toml: line ") {
 			t.Fatalf("problems %v err %v", problems, err)
@@ -101,7 +101,7 @@ func TestLoad(t *testing.T) {
 	})
 
 	t.Run("refuses a non-empty uses list", func(t *testing.T) {
-		_, err := load(t, "version = 3\nignore = []\nuses = [\"shared\"]\n[keys]\n")
+		_, err := load(t, "version = 4\nignore = []\nuses = [\"shared\"]\n[keys]\n")
 
 		if got, want := refusal(t, err), "canon: uses is reserved and must be empty"; got != want {
 			t.Fatalf("refusal %q, want %q", got, want)
@@ -117,7 +117,7 @@ func TestLoad(t *testing.T) {
 	})
 
 	t.Run("reports a missing uses list", func(t *testing.T) {
-		problems, err := load(t, "version = 3\nignore = []\n[keys]\n"+rule)
+		problems, err := load(t, "version = 4\nignore = []\n[keys]\n"+rule)
 
 		if want := []string{"missing top-level uses"}; err != nil || !slices.Equal(problems, want) {
 			t.Fatalf("problems %v err %v, want %v", problems, err, want)
@@ -148,7 +148,7 @@ func TestLoad(t *testing.T) {
 	}
 
 	t.Run("reports unclaimed as an unknown top-level key", func(t *testing.T) {
-		problems, err := load(t, "version = 3\nignore = []\nuses = []\nunclaimed = []\n[keys]\n"+rule)
+		problems, err := load(t, "version = 4\nignore = []\nuses = []\nunclaimed = []\n[keys]\n"+rule)
 
 		if want := []string{"unknown top-level key unclaimed"}; err != nil || !slices.Equal(problems, want) {
 			t.Fatalf("problems %v err %v, want %v", problems, err, want)
@@ -191,11 +191,11 @@ func TestLoad(t *testing.T) {
 		name, text string
 		want       []string
 	}{
-		{"reports a missing ignore list", "version = 3\nuses = []\n[keys]\n" + rule, []string{"missing top-level ignore"}},
-		{"reports a missing keys table", "version = 3\nignore = []\nuses = []\n" + rule, []string{"missing top-level keys"}},
-		{"reports an ignore list that is not strings", "version = 3\nignore = [1]\nuses = []\n[keys]\n" + rule, []string{"top-level ignore must be an array of strings"}},
-		{"reports a keys entry with an unknown scope", "version = 3\nignore = []\nuses = []\n[keys]\n\"k\" = { scope = \"folder\" }\n" + rule, []string{"keys k: scope must be file or project"}},
-		{"reports key values that are not finite", "version = 3\nignore = []\nuses = []\n[keys]\n\"k\" = { scope = \"file\", values = [nan] }\n" + rule, []string{"keys k: values must be finite text, numbers or bools of one type"}},
+		{"reports a missing ignore list", "version = 4\nuses = []\n[keys]\n" + rule, []string{"missing top-level ignore"}},
+		{"reports a missing keys table", "version = 4\nignore = []\nuses = []\n" + rule, []string{"missing top-level keys"}},
+		{"reports an ignore list that is not strings", "version = 4\nignore = [1]\nuses = []\n[keys]\n" + rule, []string{"top-level ignore must be an array of strings"}},
+		{"reports a keys entry with an unknown scope", "version = 4\nignore = []\nuses = []\n[keys]\n\"k\" = { scope = \"folder\" }\n" + rule, []string{"keys k: scope must be file or project"}},
+		{"reports key values that are not finite", "version = 4\nignore = []\nuses = []\n[keys]\n\"k\" = { scope = \"file\", values = [nan] }\n" + rule, []string{"keys k: values must be finite text, numbers or bools of one type"}},
 		{"reports a rule missing its title", header + "[[rule]]\npaths = [\"a\"]\nwhy = \"reason\"\nclaims = [{ op = \"contains\", value = \"x\" }]\n", []string{"rule 1: missing title"}},
 		{"reports a rule with an empty title", header + "[[rule]]\ntitle = \"\"\npaths = [\"a\"]\nwhy = \"reason\"\nclaims = [{ op = \"contains\", value = \"x\" }]\n", []string{"rule 1: title must not be empty"}},
 		{"reports a rule missing its why", header + "[[rule]]\ntitle = \"t\"\npaths = [\"a\"]\nclaims = [{ op = \"contains\", value = \"x\" }]\n", []string{"\"t\": missing why"}},
@@ -213,7 +213,7 @@ func TestLoad(t *testing.T) {
 		{"reports an unknown claim operator", header + "[[rule]]\ntitle = \"t\"\npaths = [\"a\"]\nwhy = \"reason\"\nclaims = [{ op = \"has\", value = \"x\" }]\n", []string{"\"t\": claim 1 op has is not a claim operator", "\"t\": states no check"}},
 		{"reports each on a forbidding claim", header + "[[rule]]\ntitle = \"t\"\npaths = [\"a\"]\nwhy = \"reason\"\nclaims = [{ op = \"not contains\", value = \"x\", each = true }]\n", []string{"\"t\": claim 1 each applies only to contains and matches, since not contains already holds in every governed file", "\"t\": states no check"}},
 		{"reports each that is not true or false", header + "[[rule]]\ntitle = \"t\"\npaths = [\"a\"]\nwhy = \"reason\"\nclaims = [{ op = \"contains\", value = \"x\", each = \"yes\" }]\n", []string{"\"t\": claim 1 each must be true or false", "\"t\": states no check"}},
-		{"reports a claim with a field besides op, value and each", header + "[[rule]]\ntitle = \"t\"\npaths = [\"a\"]\nwhy = \"reason\"\nclaims = [{ op = \"contains\", value = \"x\", every = true }]\n", []string{"\"t\": claim 1 needs op and value, and takes only each besides", "\"t\": states no check"}},
+		{"reports a claim with a field besides op, value and each", header + "[[rule]]\ntitle = \"t\"\npaths = [\"a\"]\nwhy = \"reason\"\nclaims = [{ op = \"contains\", value = \"x\", every = true }]\n", []string{"\"t\": claim 1 needs op and value or pattern, and takes only each besides", "\"t\": states no check"}},
 		{"reports a claim whose value is not text", header + "[[rule]]\ntitle = \"t\"\npaths = [\"a\"]\nwhy = \"reason\"\nclaims = [{ op = \"contains\", value = 1 }]\n", []string{"\"t\": claim 1 value must be text", "\"t\": states no check"}},
 	}
 	for _, c := range schema {
@@ -225,14 +225,6 @@ func TestLoad(t *testing.T) {
 			}
 		})
 	}
-
-	t.Run("reports a pattern that does not compile", func(t *testing.T) {
-		problems, err := load(t, header+"[[rule]]\ntitle = \"t\"\npaths = [\"a\"]\nwhy = \"reason\"\nclaims = [{ op = \"matches\", value = \"(\" }, { op = \"not matches\", value = \"[\" }, { op = \"contains\", value = \"x\" }]\n")
-
-		if err != nil || len(problems) != 2 || !strings.HasPrefix(problems[0], "\"t\": claim 1 pattern \"(\" does not compile") || !strings.HasPrefix(problems[1], "\"t\": claim 2 pattern \"[\" does not compile") {
-			t.Fatalf("problems %v err %v", problems, err)
-		}
-	})
 
 	t.Run("reads forbidden, exists, absent, if and unless on a rule", func(t *testing.T) {
 		text := header + "[[rule]]\ntitle = \"t\"\npaths = [\"src/{name}\"]\nkind = \"dir\"\nwhy = \"reason\"\nforbidden = true\nexists = [\"src/${name}/index.ts\"]\nabsent = [\"src/${name}/legacy\"]\nif = [\"src/${name}/schema.ts\"]\nunless = [\"src/${name}/skip\"]\n"
@@ -295,5 +287,27 @@ func TestLoad(t *testing.T) {
 				t.Fatalf("problems %v err %v, want substring %q", problems, err, c.wantSub)
 			}
 		})
+	}
+}
+
+func TestSyncPathIsSlashSeparated(t *testing.T) {
+	entry := `sync = [{ path = "%s", source = '^(.*)$', target = '^(.*)$', relation = "equal" }]` + "\n"
+	for _, c := range []struct {
+		path string
+		ok   bool
+	}{
+		{`docs/source.txt`, true},
+		{`docs\\source.txt`, false},
+	} {
+		problems, err := load(t, header+rule+strings.Replace(entry, "%s", c.path, 1))
+		if err != nil {
+			t.Fatal(err)
+		}
+		bad := slices.ContainsFunc(problems, func(p string) bool {
+			return strings.Contains(p, "path must be a literal project-relative path")
+		})
+		if bad == c.ok {
+			t.Errorf("path %s: problems = %q", c.path, problems)
+		}
 	}
 }

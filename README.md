@@ -13,7 +13,7 @@ Canon checks a project's rules against each other from the rules alone, and agai
 
 Rules live in one file, `canon.toml`.
 Each rule targets a set of paths (such as `src/**`) and states checks across three domains: Text, Value, and Path.
-Because each check defines a set of allowed texts, values, or paths, canon proves most clashes from `canon.toml` alone, without reading any file (gated rules and non-nested file-scoped Value rules are checked against the tree):
+Because each check defines a set of allowed texts, values, or paths, canon proves most clashes from `canon.toml` alone, without reading any file (some rules also need the files, such as rules gated by `if` or `unless`, as [Clashes](REFERENCE.md#clashes) explains):
 
 - Text: what the files say, such as `{ op = "not contains", value = "panic(" }`;
 - Value: a declared setting checked only against other rules (never read from files), such as `{ key = "test.coverage", op = ">=", value = 80 }`;
@@ -87,7 +87,7 @@ It opens each governed file relative to its folder with symlinks refused: throug
 
 ## A first run
 
-1. Write `canon.toml` with `version = 3`, the `ignore` and `uses` lists, a `[keys]` table and your first rules, as [The rules file](REFERENCE.md#the-rules-file) shows.
+1. Write `canon.toml` with `version = 4`, the `ignore` and `uses` lists, a `[keys]` table and your first rules, as [The rules file](REFERENCE.md#the-rules-file) shows.
 2. Run `canon check`. It prints each problem on its own line.
 3. Fix each problem by changing the governed files or the rules, and run `canon check` again until it exits 0.
 
@@ -137,7 +137,7 @@ FILES
 Canon needs no version control. It checks the tree under the folder containing `canon.toml`, skips ignored paths and symlinks, and reports invalid rules, conflicts, stale patterns, and file violations.
 
 - [Rules file](REFERENCE.md#the-rules-file) covers required fields, project keys, and rejected alternatives.
-- [Text](REFERENCE.md#text) checks file contents. Required claims need a match in at least one governed file. [Cross-file checks](REFERENCE.md#cross-file-text) compare captured values.
+- [Text](REFERENCE.md#text) checks file contents. Required claims need a match in at least one governed file. A `matches` or `not matches` claim names a [pattern](REFERENCE.md#named-patterns) defined once with texts it must and must not match, and `canon check` tests those samples. Add `each = true` to a `contains` or `matches` claim to require it in every governed file. [Cross-file checks](REFERENCE.md#cross-file-text) compare captured values.
 - [Value](REFERENCE.md#value) checks whether declared constraints agree at project or file scope.
 - [Path](REFERENCE.md#path) checks file and folder presence, gates, and targets derived from captures.
 - [Path matching](REFERENCE.md#which-paths-a-pattern-matches) covers globs, exclusions, and stale rules.
@@ -172,7 +172,7 @@ go tool pprof -top -alloc_space "$profile_dir/cli.test" "$profile_dir/heap.out"
 ### Compare command-line tools
 
 The chart at the top times canon against [alint](https://github.com/asamarts/alint) and [Archgate](https://cli.archgate.dev), two other tools that check a repository's files and layout against its rules, and records each run's peak memory.
-All three run the same eleven shared text and path checks (five forbidden-text checks, two forbidden-pattern checks from the `# Types` rules, two required-text checks, and two file-existence checks) on two trees: a copy of this repository, and 10,000 generated Go files in 20 folders, the same shape as `BenchmarkCheck/Wide`.
+All three run the same eleven shared text and path checks (five forbidden-text checks, two forbidden-pattern checks taken from canon's own rule that a closed set of values gets its own type, two required-text checks that every governed file must hold, and two file-existence checks) on two trees: a copy of this repository, and 10,000 generated Go files in 20 folders, the same shape as `BenchmarkCheck/Wide`.
 Each tool gets those checks in its own format: `canon.toml` for canon, `.alint.yml` for alint, and for Archgate one ADR whose rules file states each check as the plain test a user would write.
 `results.json` holds every median with the fastest and slowest run.
 
@@ -246,7 +246,7 @@ canon/
   SKILL.md                      agent skill for writing rules and running canon check
   AGENTS.md, CLAUDE.md          symlinks to README.md
   src/
-    engine/                     rule comparison across text/, value/, and path/ (imports nothing outside itself)
+    engine/                     rule comparison across text/, value/, and path/ (imports nothing outside itself and lib/)
     rules/                      reads canon.toml and checks its schema
     files/                      lists non-ignored files in the tree
     check/                      evaluates rules against the tree
@@ -278,8 +278,8 @@ Run each check from the repository's root:
 - `scripts/check decisions` runs `canon check` on canon's own rules.
 - `scripts/check chart` checks the README image URL against the latest commit that changed `results.svg`. It needs full Git history.
 
-After each commit, `scripts/hooks/post-commit` runs `parity check --skip-missing` in `../via` and `../parity`, the checkouts that compare themselves with canon, and always exits 0.
-Run `git config core.hooksPath scripts/hooks` once per clone to turn it on.
+A maintainer can turn on an optional post-commit hook: `scripts/hooks/post-commit` runs `parity check --skip-missing` in the two sibling checkouts named in the script that compare themselves with canon, skips any that are absent, and always exits 0.
+Run `git config core.hooksPath scripts/hooks` once per clone to turn it on; without such checkouts it does nothing.
 
 ## Releases
 

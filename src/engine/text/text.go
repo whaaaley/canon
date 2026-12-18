@@ -1,16 +1,18 @@
 package text
 
 import (
-	"github.com/whaaaley/canon/lib/prefilter"
-
 	"regexp"
+	"strconv"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/whaaaley/canon/lib/prefilter"
 )
 
 type Claim struct {
 	Op               Op
 	Value            string
+	Pattern          string
 	Each             bool
 	source           string
 	filter           *prefilter.Regexp
@@ -191,4 +193,14 @@ func SubsetWitness(a, b string) (Verdict, string) {
 		return Escapes, ""
 	}
 	return Clashes, witness
+}
+
+func (c *Claim) ShownValue() string {
+	if c.Pattern == "" {
+		return strconv.Quote(c.Value)
+	}
+	if strings.ContainsAny(c.Value, "'\n") {
+		return c.Pattern + " (" + strconv.Quote(c.Value) + ")"
+	}
+	return c.Pattern + " ('" + c.Value + "')"
 }

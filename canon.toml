@@ -1,4 +1,4 @@
-version = 3
+version = 4
 ignore = [".git/**", ".saga/**", "poc/**", "PLAN.md", "TODO.md"]
 uses = []
 
@@ -6,6 +6,142 @@ uses = []
 "code.language" = { scope = "project" }
 
 # The rules file
+
+
+[patterns.ref-not-in-row]
+regex = '^\|[^|\n]*`not in`[^|\n]*\|[^|\n]*\|[^\n]*none of the listed values'
+hits = ["| `not in` | list | none of the listed values |\n"]
+misses = ["| `not in` | list | any listed value |\n"]
+
+[patterns.ref-not-matches-row]
+regex = '^\|[^|\n]*`not matches`[^|\n]*\|[^|\n]*\|[^\n]*no governed file matches it'
+hits = ["| `not matches` | regular expression | no governed file matches it |\n"]
+misses = ["| `matches` | regular expression | some governed file matches it |\n"]
+
+[patterns.claims-table-array]
+regex = '^\[\[rule\.(claims|rules|sync)\]\]'
+hits = ["[[rule]]\n[[rule.claims]]\nop = \"contains\"\n", "[[rule.sync]]\n"]
+misses = ["[[rule]]\nclaims = [{ op = \"contains\", value = \"x\" }]\n"]
+
+[patterns.one-line-why]
+regex = '^why = "([^"]|"($|[^"]))'
+hits = ["why = \"one line\"\n", "why = \"\"x\n"]
+misses = ["why = \"\"\"\nreason\n\"\"\"\n"]
+
+[patterns.rule-without-heading]
+regex = '\A[^#]*\[\[rule\]\]'
+hits = ["version = 3\n\n[[rule]]\n"]
+misses = ["# Docs\n\n[[rule]]\n"]
+
+[patterns.ts-word]
+regex = '(?i)typescript'
+hits = ["func parseTypeScript() {}\n", "// handles typescript files\n"]
+misses = ["func parse(text string) {}\n"]
+
+[patterns.older-format]
+regex = '(?i)\bolder[ ](canon|decide|version|format)'
+hits = ["skip older canon files\n", "reads an Older Format\n"]
+misses = ["older files are listed first\n"]
+
+[patterns.previous-format]
+regex = '(?i)previous[ ](canon|decide|version|format)'
+hits = ["the previous version of the file\n"]
+misses = ["previous rule wins\n"]
+
+[patterns.legacy]
+regex = '(?i)legacy'
+hits = ["legacy fields\n", "LegacyKey\n"]
+misses = ["legal paths only\n"]
+
+[patterns.backwards-compat]
+regex = '(?i)backwards?[ -]compat'
+hits = ["backwards compat shim\n", "backward-compatible reader\n"]
+misses = ["keep it compact\n"]
+
+[patterns.deprecated]
+regex = '(?i)deprecat'
+hits = ["deprecated field\n", "Deprecation warning\n"]
+misses = ["depends on x\n"]
+
+[patterns.no-longer]
+regex = '(?i)no longer (written|used|supported)'
+hits = ["no longer used\n", "no longer supported here\n"]
+misses = ["no longer than 80 columns\n"]
+
+[patterns.is-replaced-by]
+regex = '(?i)is replaced by'
+hits = ["body is replaced by why\n"]
+misses = ["is replaced in place\n"]
+
+[patterns.version-one]
+regex = '(?i)version 1\b'
+hits = ["version 1\n", "Version 1 files\n"]
+misses = ["version 10\n", "version 3\n"]
+
+[patterns.blue-literal]
+regex = '\\?"blue\\?"'
+hits = ["value = \"blue\"\n", "value = \\\"blue\\\"\n"]
+misses = ["value = \"red\"\n"]
+
+[patterns.ref-forbidden-row]
+regex = '^\|[^|\n]*\bforbidden\b[^|\n]*\btrue\b[^|\n]*\|[^|\n]*\|[^\n]*no path.*matches exists'
+hits = ["| <code>forbidden&nbsp;=&nbsp;true</code> | bool | no path `paths` matches exists |\n"]
+misses = ["| <code>forbidden&nbsp;=&nbsp;false</code> | bool | no path `paths` matches exists |\n", "| `forbidden` | bool | no path exists |\n"]
+
+[patterns.ref-exists-row]
+regex = '^\|[^|\n]*\bexists\b[^|\n]*\|[^|\n]*\|[^\n]*for each match, every target exists'
+hits = ["| `exists` | list | for each match, every target exists |\n"]
+misses = ["| `exists` | list | every target exists |\n"]
+
+[patterns.ref-absent-row]
+regex = '^\|[^|\n]*\babsent\b[^|\n]*\|[^|\n]*\|[^\n]*for each match, no target exists'
+hits = ["| `absent` | list | for each match, no target exists |\n"]
+misses = ["| `absent` | list | no target exists |\n"]
+
+[patterns.ref-if-row]
+regex = '^\|[^|\n]*\bif\b[^|\n]*\|[^|\n]*\|[^\n]*only when every target exists'
+hits = ["| `if` | list | applies only when every target exists |\n"]
+misses = ["| `if` | list | applies when any target exists |\n"]
+
+[patterns.ref-unless-row]
+regex = '^\|[^|\n]*\bunless\b[^|\n]*\|[^|\n]*\|[^\n]*only when no target exists'
+hits = ["| `unless` | list | applies only when no target exists |\n"]
+misses = ["| `unless` | list | applies when a target exists |\n"]
+
+[patterns.chart-image-url]
+regex = '^<img src="results\.svg\?v=[0-9a-f]{7,64}"'
+hits = ["<img src=\"results.svg?v=9e1f764\" width=\"100%\">\n"]
+misses = ["<img src=\"results.svg?v=abc\" width=\"100%\">\n", "<img src=\"results.svg\">\n"]
+
+[patterns.non-engine-import]
+regex = '"github\.com/whaaaley/canon/src/([^e]|e[^n]|en[^g]|eng[^i]|engi[^n]|engin[^e]|engine[^/"])'
+hits = ["\"github.com/whaaaley/canon/src/rules\"\n", "\"github.com/whaaaley/canon/src/enginex\"\n"]
+misses = ["\"github.com/whaaaley/canon/src/engine/text\"\n", "\"github.com/whaaaley/canon/lib/glob\"\n"]
+
+[patterns.inline-func-literal]
+regex = 'func\([^)]*\)[^{]*\{[^}]*\}\)'
+hits = ["sort.Slice(xs, func(i, j int) bool { return xs[i] < xs[j] })\n"]
+misses = ["func f() {}\n", "go func() { work() }\n"]
+
+[patterns.comment-not-url]
+regex = '(^|[^:/"`])//($|[^ g\n]|g($|[^o])|go($|[^:])| ($|[^h])| h($|[^t])| ht($|[^t])| htt($|[^p])| http($|[^s:])| https($|[^:]))'
+hits = ["x := 1 // explain\n", "//nolint\n", "// http.Get call\n", "\n//\nfunc f() {}\n"]
+misses = ["x := 1 // https://github.com/golang/go/issues/1\n", "//go:build linux\n", "u := \"https://example.com\"\n"]
+
+[patterns.closed-set-field]
+regex = '[\t(,] ?([Kk]ind|[Oo]p|[Ss]cope|[Ss]ide|[Rr]elation)(, \w+)* +string\b'
+hits = ["func f(kind string) {}\n", "func f(a int, op string) {}\n", "\tRelation string\n", "\trelation  string\n"]
+misses = ["func f(kind Kind) {}\n"]
+
+[patterns.closed-set-compare]
+regex = '\b([Kk]ind|[Oo]p|[Ss]cope|[Ss]ide|[Rr]elation) ?[!=]= ?"'
+hits = ["if kind == \"dir\" {\n", "if Op != \"x\" {\n", "if relation == \"equal\" {\n"]
+misses = ["if kind == Dir {\n"]
+
+[patterns.closed-set-type]
+regex = '^type \w+ (string|u?int(8|16|32|64)?)$'
+hits = ["type Kind string\n", "type Count uint32\n"]
+misses = ["type Pair struct{}\n", "type Names []string\n"]
 
 [[rule]]
 title = "The rules file is TOML, with unique rule titles"
@@ -65,10 +201,10 @@ title = "The reference documents the rule fields and operators"
 paths = ["REFERENCE.md"]
 claims = [
   { op = "contains", value = "`rules` is a list of Value checks, each `{ key, op, value }`" },
-  { op = "matches", value = '^\|[^|\n]*`not in`[^|\n]*\|[^|\n]*\|[^\n]*none of the listed values' },
+  { op = "matches", pattern = "ref-not-in-row" },
   { op = "contains", value = "a pattern starting with `!` removes paths" },
   { op = "contains", value = "`claims` is a list of Text checks, each `{ op, value }`" },
-  { op = "matches", value = '^\|[^|\n]*`not matches`[^|\n]*\|[^|\n]*\|[^\n]*no governed file matches it' },
+  { op = "matches", pattern = "ref-not-matches-row" },
 ]
 sync = [
   { path = "src/rules/rules.go", source_within = '(?s)var fields = map\[string\]bool\{(.*?)\n\}', source = '"([a-z][a-z0-9_]*)": true', target_within = '(?s)(\n- `title`.*?)\n\n', target = '(?:^- |, | and )`([a-z][a-z0-9_]*)`', relation = "equal" },
@@ -96,11 +232,11 @@ It needed override rules instead of splitting into separate rules.
 title = "canon.toml uses inline keys and check arrays"
 paths = ["canon.toml"]
 claims = [
-  { op = "not matches", value = "^\\[keys\\." },
-  { op = "not matches", value = "^\\[\\[rule\\.(claims|rules|sync)\\]\\]" },
-  { op = "matches", value = "^claims = \\[" },
-  { op = "matches", value = "^rules = \\[" },
-  { op = "matches", value = "^sync = \\[" },
+  { op = "not contains", value = "\n[keys." },
+  { op = "not matches", pattern = "claims-table-array" },
+  { op = "contains", value = "\nclaims = [" },
+  { op = "contains", value = "\nrules = [" },
+  { op = "contains", value = "\nsync = [" },
 ]
 why = """
 canon.toml uses inline entries under [keys] and inline claims, rules and sync arrays on [[rule]], keeping array-of-tables headers for [[rule]] and [[rule.rejected]] as REFERENCE.md shows.
@@ -120,8 +256,8 @@ claims = [
   { op = "contains", value = "var required = []string{\"title\", \"paths\", \"why\"}" },
   { op = "contains", value = "printWhy(stdout, \"why\", rule.Why)" },
   { op = "contains", value = "printWhy(stdout, \"rejected \"+strconv.Quote(rejected.Option), rejected.Why)" },
-  { op = "not matches", value = "^why = \"([^\"]|\"($|[^\"]))" },
-  { op = "matches", value = "^why = \"\"\"$" },
+  { op = "not matches", pattern = "one-line-why" },
+  { op = "contains", value = "\nwhy = \"\"\"\n" },
 ]
 why = """
 Each rule requires a non-empty why, so canon check prints the rationale under every problem and clash and canon show prints both why and rejected options.
@@ -132,7 +268,7 @@ Every why is a multi-line string in canon.toml and the documentation, one senten
 title = "Turned-down options live in rejected, not as prose in why"
 paths = ["canon.toml"]
 claims = [
-  { op = "not matches", value = "^Rejected:" },
+  { op = "not contains", value = "\nRejected:" },
 ]
 why = """
 Each option a rule turned down lives in its own [[rule.rejected]] table with why it lost, never as prose inside why.
@@ -148,10 +284,44 @@ Inline Rejected: lines hide turned-down options inside prose, and old rule text 
 [[rule]]
 title = "Rules sit under a category comment"
 paths = ["canon.toml"]
-claims = [{ op = "not matches", value = '\A[^#]*\[\[rule\]\]' }]
+claims = [{ op = "not matches", pattern = "rule-without-heading" }]
 why = """
 Rules are grouped under # category comments, such as # Hot paths, so a reader finds related rules together.
 The claim catches a first rule with no category above it; later rules are kept in their groups by review.
+"""
+
+[[rule]]
+title = "Every regular expression in a claim is a named pattern with samples"
+paths = ["src/rules/rules.go", "src/check/check.go"]
+claims = [
+  { op = "contains", value = " takes pattern, not value" },
+  { op = "contains", value = "must list at least one text" },
+  { op = "contains", value = "regex does not match its hits sample" },
+  { op = "contains", value = "regex matches its misses sample" },
+]
+why = """
+A matches or not matches claim names an entry in [patterns], which holds the regex once with hits it must match and misses it must not.
+canon check runs every sample, so a regex that is wrong fails before any file is read, in every project, not only this one.
+A regex written inline in a claim is a schema error, since a rule that can silently be wrong enforces nothing.
+Decided by Dustin on 2026-12-17.
+"""
+
+[[rule.rejected]]
+option = "A Go test beside canon.toml holding each pattern's samples"
+why = """
+It proved this repository's patterns only, and other projects got regexes nothing checked.
+"""
+
+[[rule.rejected]]
+option = "passes and fails samples inline on each claim"
+why = """
+Samples on every claim lengthened the rules they were meant to clarify, a regex used twice carried its samples twice, and the meaning of passes flipped between matches and not matches.
+"""
+
+[[rule.rejected]]
+option = "A separate canon.patterns file"
+why = """
+Every setting canon reads lives in canon.toml, so [patterns] is a section of it.
 """
 
 # What check does
@@ -280,7 +450,7 @@ Overlap alone leaves paths that meet both rules, so such a clash could be false.
 [[rule]]
 title = "canon stays language-agnostic, with no TypeScript-specific checks"
 paths = ["src/**"]
-claims = [{ op = "not matches", value = "(?i)typescript" }]
+claims = [{ op = "not matches", pattern = "ts-word" }]
 why = """
 canon checks any project's files as paths and text, so no rule, claim or plugin knows a particular programming language.
 Syntax-aware checks such as imports and exports belong in tools that parse source.
@@ -302,14 +472,14 @@ It would make canon's results depend on one language's parser.
 title = "No legacy handling"
 paths = ["src/**", "!src/**/*_test.go", "!src/testtree/**"]
 claims = [
-  { op = "not matches", value = "(?i)\\bolder[ ](canon|decide|version|format)" },
-  { op = "not matches", value = "(?i)previous[ ](canon|decide|version|format)" },
-  { op = "not matches", value = "(?i)legacy" },
-  { op = "not matches", value = "(?i)backwards?[ -]compat" },
-  { op = "not matches", value = "(?i)deprecat" },
-  { op = "not matches", value = "(?i)no longer (written|used|supported)" },
-  { op = "not matches", value = "(?i)is replaced by" },
-  { op = "not matches", value = "(?i)version 1" },
+  { op = "not matches", pattern = "older-format" },
+  { op = "not matches", pattern = "previous-format" },
+  { op = "not matches", pattern = "legacy" },
+  { op = "not matches", pattern = "backwards-compat" },
+  { op = "not matches", pattern = "deprecated" },
+  { op = "not matches", pattern = "no-longer" },
+  { op = "not matches", pattern = "is-replaced-by" },
+  { op = "not matches", pattern = "version-one" },
 ]
 why = """
 canon reads only the files and state the current version writes, with no code that loads, converts, explains or cleans up what a previous version left behind, since breaking changes are fine and every such path is a branch no current input reaches.
@@ -337,9 +507,9 @@ The usage line names exactly these three.
 title = "Exit codes, hint and next"
 paths = ["README.md", "REFERENCE.md", "src/cli/cli.go"]
 claims = [
-  { op = "matches", value = "^    2   canon refused to run" },
-  { op = "matches", value = "^- `next:` " },
-  { op = "matches", value = "^- `hint:` " },
+  { op = "contains", value = "\n    2   canon refused to run" },
+  { op = "contains", value = "\n- `next:` " },
+  { op = "contains", value = "\n- `hint:` " },
   { op = "contains", value = "Every run ends with a `hint:` line and a `next:` line" },
   { op = "not contains", value = "don't:" },
 ]
@@ -358,12 +528,12 @@ Every subcommand uses the same guidance format.
 title = "The README's Usage section is a man page"
 paths = ["README.md"]
 claims = [
-  { op = "matches", value = "^NAME$" },
-  { op = "matches", value = "^SYNOPSIS$" },
-  { op = "matches", value = "^DESCRIPTION$" },
-  { op = "matches", value = "^COMMANDS$" },
-  { op = "matches", value = "^EXIT STATUS$" },
-  { op = "matches", value = "^FILES$" },
+  { op = "contains", value = "\nNAME\n" },
+  { op = "contains", value = "\nSYNOPSIS\n" },
+  { op = "contains", value = "\nDESCRIPTION\n" },
+  { op = "contains", value = "\nCOMMANDS\n" },
+  { op = "contains", value = "\nEXIT STATUS\n" },
+  { op = "contains", value = "\nFILES\n" },
 ]
 why = """
 canon's usage is one man page in man(7) section order, NAME, SYNOPSIS, DESCRIPTION, COMMANDS, EXIT STATUS and FILES, held as the single fenced block under the README's Usage heading.
@@ -374,7 +544,7 @@ title = "canon help prints the README's Usage page"
 paths = ["README.md", "src/cli/cli.go"]
 claims = [
   { op = "contains", value = "`canon help` prints this page, and `canon --help` prints the same." },
-  { op = "matches", value = "^    help, --help$" },
+  { op = "contains", value = "\n    help, --help\n" },
   { op = "contains", value = "args[0] == \"help\" || args[0] == \"--help\"" },
 ]
 why = """
@@ -523,7 +693,7 @@ claims = [
   { op = "contains", value = "db.engine" },
   { op = "not contains", value = "ui.background" },
   { op = "not contains", value = "No blue" },
-  { op = "not matches", value = "\\\\?\"blue\\\\?\"" },
+  { op = "not matches", pattern = "blue-literal" },
 ]
 why = """
 Examples in the docs use settings a real project decides, such as the database engine or test coverage, rather than colors like red and blue.
@@ -534,11 +704,11 @@ A toy example hides why a project would write the rule at all, which is what a r
 title = "The reference explains each Path check"
 paths = ["REFERENCE.md"]
 claims = [
-  { op = "matches", value = '^\|[^|\n]*\bforbidden\b[^|\n]*\btrue\b[^|\n]*\|[^|\n]*\|[^\n]*no path.*matches exists' },
-  { op = "matches", value = '^\|[^|\n]*\bexists\b[^|\n]*\|[^|\n]*\|[^\n]*for each match, every target exists' },
-  { op = "matches", value = '^\|[^|\n]*\babsent\b[^|\n]*\|[^|\n]*\|[^\n]*for each match, no target exists' },
-  { op = "matches", value = '^\|[^|\n]*\bif\b[^|\n]*\|[^|\n]*\|[^\n]*only when every target exists' },
-  { op = "matches", value = '^\|[^|\n]*\bunless\b[^|\n]*\|[^|\n]*\|[^\n]*only when no target exists' },
+  { op = "matches", pattern = "ref-forbidden-row" },
+  { op = "matches", pattern = "ref-exists-row" },
+  { op = "matches", pattern = "ref-absent-row" },
+  { op = "matches", pattern = "ref-if-row" },
+  { op = "matches", pattern = "ref-unless-row" },
   { op = "contains", value = "`${name:pascal}` for it in PascalCase" },
 ]
 why = """
@@ -550,7 +720,7 @@ Captures bind path segments, and targets name them with ${name} or ${name:pascal
 title = "The README charts canon against alint and Archgate on shared checks"
 paths = ["README.md"]
 claims = [
-  { op = "matches", value = '^<img src="results\.svg\?v=[0-9a-f]{7,64}"' },
+  { op = "matches", pattern = "chart-image-url" },
   { op = "contains", value = "eleven shared text and path checks" },
 ]
 why = """
@@ -605,7 +775,7 @@ The comparison builds the runner and Canon from the working tree so measurements
 [[rule]]
 title = "The engine imports nothing outside itself"
 paths = ["src/engine/**"]
-claims = [{ op = "not matches", value = "\"github\\.com/whaaaley/canon/src/([^e]|e[^n]|en[^g]|eng[^i]|engi[^n]|engin[^e]|engine[^/\"])" }]
+claims = [{ op = "not matches", pattern = "non-engine-import" }]
 why = """
 src/engine/ holds the three categories, text/, value/ and path/, and engine.go, which compares rules within and across them, and imports nothing from the rest of canon, so the comparison can be read and tested apart from the file reading and the CLI.
 """
@@ -1064,12 +1234,12 @@ title = "Hot-path files avoid obvious allocations"
 paths = ["src/**/*_hot.go", "src/**/*_hot_*.go", "!src/**/*_test.go"]
 kind = "file"
 claims = [
-  { op = "not matches", value = '\bmake\(' },
-  { op = "not matches", value = '\bnew\(' },
-  { op = "not matches", value = '\bappend\(' },
-  { op = "not matches", value = '\bfmt\.' },
-  { op = "not matches", value = '\[\]byte\(' },
-  { op = "not matches", value = 'func\([^)]*\)[^{]*\{[^}]*\}\)' },
+  { op = "not contains", value = "make(" },
+  { op = "not contains", value = "new(" },
+  { op = "not contains", value = "append(" },
+  { op = "not contains", value = "fmt." },
+  { op = "not contains", value = "[]byte(" },
+  { op = "not matches", pattern = "inline-func-literal" },
 ]
 why = """
 Code in a _hot.go file runs once per governed file, the loop profiling shows most of a check's time is spent in, so it must not allocate per file.
@@ -1100,7 +1270,7 @@ title = "Go code holds no comments but upstream URLs"
 paths = ["**/*.go"]
 kind = "file"
 claims = [
-  { op = "not matches", value = '(^|[^:/"`])//($|[^ g\n]|g($|[^o])|go($|[^:])| ($|[^h])| h($|[^t])| ht($|[^t])| htt($|[^p])| http($|[^s:])| https($|[^:]))' },
+  { op = "not matches", pattern = "comment-not-url" },
 ]
 why = """
 A comment in the code tends to argue for why the code is the way it is, which goes stale and invites the next change to argue back instead of fixing it.
@@ -1116,8 +1286,8 @@ title = "A closed set of states has its own type"
 paths = ["src/**/*.go", "lib/**/*.go", "!**/*_test.go", "!**/types.go"]
 kind = "file"
 claims = [
-  { op = "not matches", value = '[\t(,] ?([Kk]ind|[Oo]p|[Ss]cope|[Ss]ide)(, \w+)* string\b' },
-  { op = "not matches", value = '\b([Kk]ind|[Oo]p|[Ss]cope|[Ss]ide) ?[!=]= ?"' },
+  { op = "not matches", pattern = "closed-set-field" },
+  { op = "not matches", pattern = "closed-set-compare" },
 ]
 why = """
 A field or parameter that holds one of a fixed set of values, such as a rule's kind or a claim's op, gets a named type with a constant per value, as path.Kind and text.Op do.
@@ -1128,7 +1298,7 @@ rules.Load turns each string from canon.toml into that type once, after checking
 title = "Each package declares its closed sets in types.go"
 paths = ["src/**/*.go", "lib/**/*.go", "!**/types.go", "!**/*_test.go"]
 kind = "file"
-claims = [{ op = "not matches", value = '^type \w+ (string|u?int(8|16|32|64)?)$' }]
+claims = [{ op = "not matches", pattern = "closed-set-type" }]
 why = """
 A named string or integer type with a constant per value is a closed set of states, and every such type sits in its package's types.go with its constants.
 One file per package lists every state the package can be in, so a reader or an agent finds them all in one place.

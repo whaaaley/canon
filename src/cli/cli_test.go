@@ -2,6 +2,8 @@ package cli
 
 import (
 	"bytes"
+	"errors"
+	"io"
 	"os"
 	"path/filepath"
 	"strings"
@@ -10,7 +12,7 @@ import (
 	"github.com/whaaaley/canon/src/testtree"
 )
 
-const header = `version = 3
+const header = `version = 4
 ignore = []
 uses = []
 
@@ -151,29 +153,29 @@ func TestRefusals(t *testing.T) {
 
 	t.Run("refuses a version 2 file", func(t *testing.T) {
 		files := rulesWith()
-		files["canon.toml"] = strings.Replace(files["canon.toml"], "version = 3", "version = 2", 1)
+		files["canon.toml"] = strings.Replace(files["canon.toml"], "version = 4", "version = 2", 1)
 
 		code, out := run(t, files, "check")
 
-		expect(t, code, out, 2, "canon: canon.toml has version 2, and this canon reads version 3")
+		expect(t, code, out, 2, "canon: canon.toml has version 2, and this canon reads version 4, where each matches and not matches claim names a pattern in [patterns]")
 	})
 
 	t.Run("refuses a file whose version is not an integer", func(t *testing.T) {
 		files := rulesWith()
-		files["canon.toml"] = strings.Replace(files["canon.toml"], "version = 3", `version = "3"`, 1)
+		files["canon.toml"] = strings.Replace(files["canon.toml"], "version = 4", `version = "4"`, 1)
 
 		code, out := run(t, files, "check")
 
-		expect(t, code, out, 2, "and this canon reads version 3")
+		expect(t, code, out, 2, "and this canon reads version 4, where each matches and not matches claim names a pattern in [patterns]")
 	})
 
 	t.Run("refuses a file with no version", func(t *testing.T) {
 		files := rulesWith()
-		files["canon.toml"] = strings.Replace(files["canon.toml"], "version = 3\n", "", 1)
+		files["canon.toml"] = strings.Replace(files["canon.toml"], "version = 4\n", "", 1)
 
 		code, out := run(t, files, "check")
 
-		expect(t, code, out, 2, "and this canon reads version 3")
+		expect(t, code, out, 2, "and this canon reads version 4, where each matches and not matches claim names a pattern in [patterns]")
 	})
 
 	t.Run("refuses a non-empty uses list", func(t *testing.T) {
@@ -196,8 +198,10 @@ func TestCheckPasses(t *testing.T) {
 	t.Run("prints an undecided pair as a warning and still passes", func(t *testing.T) {
 		wide := strings.Repeat("(a|b)", 24)
 		files := rulesWith(
-			rule("Rule one", `["src/c.txt"]`, `claims = [{ op = "matches", value = "(a|b)*a`+wide+`" }]`),
-			rule("Rule two", `["src/c.txt"]`, `claims = [{ op = "not matches", value = "(a|b)*b`+wide+`" }]`),
+			rule("Rule one", `["src/c.txt"]`, `claims = [{ op = "matches", pattern = "one" }]`),
+			rule("Rule two", `["src/c.txt"]`, `claims = [{ op = "not matches", pattern = "two" }]`),
+			patternTable("one", "(a|b)*a"+wide, strings.Repeat("a", 25), "b"),
+			patternTable("two", "(a|b)*b"+wide, "b"+strings.Repeat("a", 24), "a"),
 		)
 		files["src/c.txt"] = strings.Repeat("a", 25)
 
@@ -221,14 +225,14 @@ func readFrom(t *testing.T, root, path string) (string, error) {
 
 func TestCheckReads(t *testing.T) {
 	t.Run("checks multiple claims before reusing each file buffer", func(t *testing.T) {
-		files := rulesWith(rule("Rule one", `["src/**"]`, `claims = [{ op = "contains", value = "required" }, { op = "not matches", value = "(?i)pastry" }, { op = "not contains", value = "stale tail" }]`))
+		files := rulesWith(rule("Rule one", `["src/**"]`, `claims = [{ op = "contains", value = "required" }, { op = "not matches", pattern = "pastry" }, { op = "not contains", value = "stale tail" }]`), patternTable("pastry", "(?i)pastry", "PASTRY", "past"))
 		files["src/a.txt"] = "required Paſtry stale tail"
 		files["src/b.txt"] = "short"
 
 		code, out := run(t, files, "check")
 
 		expect(t, code, out, 1)
-		expectLine(t, out, `"Rule one": not matches "(?i)pastry" is held by src/a.txt`)
+		expectLine(t, out, `"Rule one": not matches pastry ('(?i)pastry') is held by src/a.txt`)
 		expectLine(t, out, `"Rule one": not contains "stale tail" is held by src/a.txt`)
 		if strings.Contains(out, "held by no governed file") || strings.Contains(out, "src/b.txt") {
 			t.Fatal(out)
@@ -350,9 +354,9 @@ func TestCheckSchema(t *testing.T) {
 	})
 
 	t.Run("reports a pattern that does not compile", func(t *testing.T) {
-		code, out := run(t, rulesWith(rule("Rule one", `["src/**"]`, `claims = [{ op = "matches", value = "(" }]`)), "check")
+		code, out := run(t, rulesWith(rule("Rule one", `["src/**"]`, `claims = [{ op = "matches", pattern = "open" }]`), patternTable("open", "(", "x", "y")), "check")
 
-		expect(t, code, out, 1, `"Rule one"`, "(")
+		expect(t, code, out, 1, "patterns.open: regex does not compile")
 	})
 }
 
@@ -402,14 +406,18 @@ func TestCheckConflicts(t *testing.T) {
 		{"passes = under <=", `rules = [{ key = "code.lines", op = "=", value = 2 }]`, `rules = [{ key = "code.lines", op = "<=", value = 3 }]`, false},
 		{"reports = below >=", `rules = [{ key = "code.lines", op = "=", value = 2 }]`, `rules = [{ key = "code.lines", op = ">=", value = 3 }]`, true},
 		{"reports a text claimed contained and not contained", `claims = [{ op = "contains", value = "package" }]`, `claims = [{ op = "not contains", value = "package" }]`, true},
-		{"reports a pattern claimed matched and not matched", `claims = [{ op = "matches", value = "^package" }]`, `claims = [{ op = "not matches", value = "^package" }]`, true},
+		{"reports a pattern claimed matched and not matched", `claims = [{ op = "matches", pattern = "package" }]`, `claims = [{ op = "not matches", pattern = "package" }]`, true},
 		{"reports >= one above <= past float precision", `rules = [{ key = "code.lines", op = "<=", value = 9007199254740992 }]`, `rules = [{ key = "code.lines", op = ">=", value = 9007199254740993 }]`, true},
 		{"reports an integer >= one above a float <= past float precision", `rules = [{ key = "code.lines", op = "<=", value = 9007199254740992.0 }]`, `rules = [{ key = "code.lines", op = ">=", value = 9007199254740993 }]`, true},
 		{"passes contains and not contains of different text", `claims = [{ op = "contains", value = "package" }]`, `claims = [{ op = "not contains", value = "panic(" }]`, false},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			code, out := run(t, rulesWith(rule("Rule one", `["src/*.go"]`, c.claimA), rule("Rule two", `["src/**"]`, c.claimB)), "check")
+			tables := []string{rule("Rule one", `["src/*.go"]`, c.claimA), rule("Rule two", `["src/**"]`, c.claimB)}
+			if strings.Contains(c.claimA, "pattern") {
+				tables = append(tables, packagePattern)
+			}
+			code, out := run(t, rulesWith(tables...), "check")
 
 			if !c.conflict {
 				expect(t, code, out, 0)
@@ -451,7 +459,7 @@ func TestCheckConflicts(t *testing.T) {
 	})
 
 	t.Run("passes opposing pattern claims on rules sharing no file", func(t *testing.T) {
-		code, out := run(t, rulesWith(rule("Rule one", `["src/**"]`, `claims = [{ op = "matches", value = "^package" }]`), rule("Rule two", `["README.md"]`, `claims = [{ op = "not matches", value = "^package" }]`)), "check")
+		code, out := run(t, rulesWith(rule("Rule one", `["src/**"]`, `claims = [{ op = "matches", pattern = "package" }]`), rule("Rule two", `["README.md"]`, `claims = [{ op = "not matches", pattern = "package" }]`), packagePattern), "check")
 
 		expect(t, code, out, 0)
 	})
@@ -495,6 +503,28 @@ func TestShow(t *testing.T) {
 		want := "\"Rule one\"\n  why: reason\nhint: 1 matching rule\nnext: follow the rule printed above, then run canon check\n"
 		if code != 0 || out != want {
 			t.Fatalf("exit %d, output %q, want %q", code, out, want)
+		}
+	})
+
+	t.Run("matches a path written with a leading ./", func(t *testing.T) {
+		files := rulesWith(rule("Rule one", `["src/**"]`, `claims = [{ op = "contains", value = "package" }]`))
+
+		code, out := project(t, files).run(t, "show", "./src/a.go")
+
+		want := "\"Rule one\"\n  why: reason\nhint: 1 matching rule\nnext: follow the rule printed above, then run canon check\n"
+		if code != 0 || out != want {
+			t.Fatalf("exit %d, output %q, want %q", code, out, want)
+		}
+	})
+
+	t.Run("leaves the caller's arguments as given", func(t *testing.T) {
+		at := project(t, rulesWith(rule("Rule one", `["src/**"]`, `claims = [{ op = "contains", value = "package" }]`)))
+		args := []string{"show", "./src/a.go"}
+
+		Run(args, at.root, io.Discard)
+
+		if args[1] != "./src/a.go" {
+			t.Fatalf("args[1] = %q, want ./src/a.go", args[1])
 		}
 	})
 
@@ -651,4 +681,17 @@ func TestRuleWhyOutput(t *testing.T) {
 			t.Fatalf("exit %d, output %q, want %q", code, out, want)
 		}
 	})
+}
+
+type failingWriter struct{}
+
+func (failingWriter) Write([]byte) (int, error) { return 0, errors.New("no space left on device") }
+
+func TestRunRefusesWhenItsOutputCannotBeWritten(t *testing.T) {
+	for _, args := range [][]string{{"help"}, {"check"}} {
+		at := project(t, rulesWith(rule("Rule one", `["src/**"]`, `claims = [{ op = "contains", value = "package" }]`)))
+		if code := Run(args, at.root, failingWriter{}); code != 2 {
+			t.Errorf("canon %s with a failing stdout exits %d, want 2", args[0], code)
+		}
+	}
 }
