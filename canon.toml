@@ -1124,7 +1124,7 @@ The repository root holds only the seven tracked folders (.github, assets, bench
 
 [[rule]]
 title = "Root holds only canon's allowed files"
-paths = ["*", "!.gitattributes", "!.gitignore", "!LICENSE", "!README.md", "!REFERENCE.md", "!SKILL.md", "!canon.toml", "!go.mod", "!go.sum", "!main.go", "!results.json", "!results.svg"]
+paths = ["*", "!.gitattributes", "!.gitignore", "!LICENSE", "!README.md", "!PERFORMANCE.md", "!REFERENCE.md", "!SKILL.md", "!canon.toml", "!go.mod", "!go.sum", "!main.go", "!results.json", "!results.svg"]
 kind = "file"
 forbidden = true
 why = """

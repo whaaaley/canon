@@ -1,0 +1,52 @@
+# What keeps canon fast
+
+[Back to the README](README.md#performance)
+
+## Each step worked out once
+
+The pattern search numbers every set of pattern states it reaches and keeps each step between those sets, since a search reaches the same set again and again.
+
+## Small tables
+
+Steps sit in rows that are made only when a step reads them, and each set is stored once, found by a hash of its contents.
+
+## No search where none is needed
+
+Two `contains` claims are compared directly, and a `contains` claim is never searched for whether some text can hold it.
+A pair whose required claim's shortest text escapes the forbidden claim is settled by that text alone.
+
+## A pattern skipped when it cannot match
+
+A file lacking the literal every match of a pattern needs is never run through the pattern.
+A `sync` pattern that starts a line with a literal is tried only at lines starting with it, and one that never spans lines runs only on the lines holding its literal.
+
+## A claim run only on lines that could match
+
+A `matches` claim that never spans lines runs only on the lines holding a text every match needs.
+When a pattern has no single such text, as with `(Kind|Op) == "`, canon finds a small set, here `== "` and `!= "` and their variants, and runs the pattern only on lines holding one of them.
+Go's `regexp` still does all matching, and a randomized test checks that the result never differs from running it on the whole file.
+
+## Each pattern compiled on first use
+
+A claim's regular expression and search machine are built only once a file or a search needs them.
+
+## Fast path matching and containment
+
+Common capture-free globs, `lib/*/*_test.go` included, match directly without compiling regular expressions, and ignored `/**` folders are skipped without descending.
+Clash detection compares only rules with opposing claims, using literal and witness checks before building automata.
+
+## Each file read once
+
+Canon keeps the last folder it opened, so files in one folder open it once.
+It reads each governed file into one reused buffer, tests it against every claim, and then reads the next file over it.
+
+## At most one allocation per clean file
+
+The loop over governed files lives in `_hot.go` files, chosen from a profile of `BenchmarkCheck/Wide`.
+Opening a file costs the one allocation the system call makes for its name, and testing a file that holds no claim costs none.
+Canon's rules ban the allocations visible in a hot file's text, and an `AllocsPerRun` test beside each one fails when its per-file work allocates more.
+
+## A small runtime
+
+Canon runs once and exits, so `main.go` triggers garbage collection sooner than Go's default.
+It starts on two processors, and a project over 512 governed files is read and tested by a pool of up to eight workers, one per processor, each with its own reader and buffer.
