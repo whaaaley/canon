@@ -465,3 +465,37 @@ func TestClashesPath(t *testing.T) {
 		}
 	})
 }
+
+func TestClashesRequiredPairs(t *testing.T) {
+	each := func(val string) *text.Claim {
+		c := claim(t, "matches", val)
+		c.Each = true
+		return c
+	}
+	cases := []struct {
+		name  string
+		rules []Rule
+		want  string
+	}{
+		{"two each claims on the same paths", []Rule{
+			{Name: "r1", Paths: []string{"src/*.go"}, Claims: []*text.Claim{each(`\Aa`)}},
+			{Name: "r2", Paths: []string{"src/*.go"}, Claims: []*text.Claim{each(`\Ab`)}},
+		}, `Conflict: r1 and r2 cannot both hold on src/*.go: no file can hold both r1 each matches "\\Aa" and r2 each matches "\\Ab"`},
+		{"two claims on one file", []Rule{
+			{Name: "r1", Paths: []string{"README.md"}, Claims: []*text.Claim{claim(t, "matches", `\Aa`)}},
+			{Name: "r2", Paths: []string{"README.md"}, Claims: []*text.Claim{claim(t, "matches", `\Ab`)}},
+		}, `Conflict: r1 and r2 cannot both hold on README.md: no file can hold both r1 matches "\\Aa" and r2 matches "\\Ab"`},
+		{"an each claim over a file another rule names", []Rule{
+			{Name: "r1", Paths: []string{"src/**"}, Claims: []*text.Claim{each(`\Aa`)}},
+			{Name: "r2", Paths: []string{"src/a.go"}, Claims: []*text.Claim{claim(t, "matches", `\Ab`)}},
+		}, `Conflict: r1 and r2 cannot both hold on src/a.go: no file can hold both r1 each matches "\\Aa" and r2 matches "\\Ab"`},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			problems, warnings := Clashes(c.rules, nil, nil)
+			if !slices.Equal(problems, []string{c.want}) || len(warnings) != 0 {
+				t.Fatalf("problems = %q, warnings = %q, want %q", problems, warnings, c.want)
+			}
+		})
+	}
+}

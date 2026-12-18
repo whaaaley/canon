@@ -239,3 +239,20 @@ func TestExactMeets(t *testing.T) {
 		}
 	}
 }
+
+func TestSearchChargesTransitionsThatLeadNowhere(t *testing.T) {
+	previous := workLimit
+	workLimit = 1
+	defer func() { workLimit = previous }()
+	a, err := compileExactMachine("x")
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := compileExactMachine("y")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, found, complete := seek(a, b, meet); found || complete {
+		t.Fatalf("search = found %v, complete %v, want stopped at the work limit", found, complete)
+	}
+}

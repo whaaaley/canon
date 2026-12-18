@@ -23,10 +23,6 @@ func Parse(source string) (*Template, error) {
 	return glob.Parse(source)
 }
 
-func Compile(source string) *regexp.Regexp {
-	return glob.Compile(source)
-}
-
 var refPattern = regexp.MustCompile(`\$\{([a-zA-Z][a-zA-Z0-9_]*)(?::([a-zA-Z]+))?\}`)
 
 func toPascalCase(s string) string {

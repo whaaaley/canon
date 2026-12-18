@@ -8,7 +8,7 @@ import (
 
 const stateLimit = 200000
 
-const workLimit = 20000000
+var workLimit = 20000000
 
 type machine struct {
 	prog                                  *syntax.Prog
@@ -302,6 +302,10 @@ func seek(a, b *machine, want goal) (string, bool, bool) {
 			cost += len(b.sets[n.b])
 		}
 		for k, r := range runes {
+			work += cost
+			if work >= workLimit {
+				return "", false, false
+			}
 			na := a.step(int(n.a), n.prev, k, r)
 			if len(a.sets[na]) == 0 {
 				continue
@@ -312,10 +316,6 @@ func seek(a, b *machine, want goal) (string, bool, bool) {
 				if want == meet && len(b.sets[next.b]) == 0 {
 					continue
 				}
-			}
-			work += cost
-			if work >= workLimit {
-				return "", false, false
 			}
 			if _, ok := seen[next.state]; ok {
 				continue
