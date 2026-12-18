@@ -5,9 +5,9 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"unicode/utf8"
 
 	"github.com/whaaaley/canon/src/engine"
-	"github.com/whaaaley/canon/src/engine/path"
 	"github.com/whaaaley/canon/src/rules"
 )
 
@@ -18,42 +18,20 @@ type syncResult struct {
 	problem string
 }
 
-type syncTarget struct {
-	path   string
-	result syncResult
-}
-
 type syncComparison struct {
 	name      string
 	source    string
-	relation  string
+	relation  rules.Relation
 	available bool
 	result    syncResult
-	targets   []syncTarget
+	targets   []string
+	results   []syncResult
 }
 
 type syncRead struct {
 	pattern rules.SyncPattern
 	side    syncSide
 	result  *syncResult
-}
-
-func syncStale(name string, positive, negative []*path.Template, files []string, hit []bool) []string {
-	var problems []string
-	for i, pattern := range positive {
-		if len(hit) > 0 && !hit[i] {
-			continue
-		}
-		if !slices.ContainsFunc(files, func(p string) bool {
-			return pattern.Matches(p) && !path.AnyMatches(negative, p)
-		}) {
-			problem := name + ": " + pattern.Source + " matches no file"
-			if !slices.Contains(problems, problem) {
-				problems = append(problems, problem)
-			}
-		}
-	}
-	return problems
 }
 
 func planSync(active []rules.Rule, governed [][]string, files map[string]bool, schedule func(string)) ([]*syncComparison, map[string][]syncRead) {
@@ -77,11 +55,10 @@ func planSync(active []rules.Rule, governed [][]string, files map[string]bool, s
 				reads = map[string][]syncRead{}
 			}
 			add(sync.Path, syncRead{sync.Source, sideSource, &comparison.result})
-			comparison.targets = make([]syncTarget, len(governed[i]))
+			comparison.targets = governed[i]
+			comparison.results = make([]syncResult, len(governed[i]))
 			for j, p := range governed[i] {
-				target := &comparison.targets[j]
-				target.path = p
-				add(p, syncRead{sync.Target, sideTarget, &target.result})
+				add(p, syncRead{sync.Target, sideTarget, &comparison.results[j]})
 			}
 		}
 	}
@@ -129,7 +106,7 @@ func extractSync(content []byte, pattern rules.SyncPattern, side syncSide) syncR
 	return syncResult{values: values}
 }
 
-func syncProblems(comparisons []*syncComparison, failures map[string]error) []string {
+func syncProblems(comparisons []*syncComparison, unreadable func(string) bool) []string {
 	var problems []string
 	for _, comparison := range comparisons {
 		prefix := comparison.name + ": "
@@ -138,36 +115,40 @@ func syncProblems(comparisons []*syncComparison, failures map[string]error) []st
 			problems = append(problems, prefix+"source "+source+" is not a regular file in the checked tree")
 			continue
 		}
-		if problem := syncReadProblem(comparison.source, comparison.result, failures); problem != "" {
+		if unreadable(comparison.source) {
+			continue
+		}
+		if problem := syncReadProblem(comparison.source, comparison.result); problem != "" {
 			problems = append(problems, prefix+problem)
 			continue
 		}
-		for _, target := range comparison.targets {
-			if problem := syncReadProblem(target.path, target.result, failures); problem != "" {
+		for j, target := range comparison.targets {
+			result := comparison.results[j]
+			if unreadable(target) {
+				continue
+			}
+			if problem := syncReadProblem(target, result); problem != "" {
 				problems = append(problems, prefix+problem)
 				continue
 			}
 			var differences []string
-			if missing := syncDifference(comparison.result.values, target.result.values); missing != "" {
+			if missing := syncDifference(comparison.result.values, result.values); missing != "" {
 				differences = append(differences, "missing "+missing)
 			}
-			if comparison.relation == "equal" {
-				if extra := syncDifference(target.result.values, comparison.result.values); extra != "" {
+			if comparison.relation == rules.RelationEqual {
+				if extra := syncDifference(result.values, comparison.result.values); extra != "" {
 					differences = append(differences, "extra "+extra)
 				}
 			}
 			if len(differences) > 0 {
-				problems = append(problems, prefix+engine.ShownPath(target.path)+" differs from "+source+": "+strings.Join(differences, "; "))
+				problems = append(problems, prefix+engine.ShownPath(target)+" differs from "+source+": "+strings.Join(differences, "; "))
 			}
 		}
 	}
 	return problems
 }
 
-func syncReadProblem(p string, result syncResult, failures map[string]error) string {
-	if err := failures[p]; err != nil {
-		return fmt.Sprintf("%s: cannot read: %v", engine.ShownPath(p), err)
-	}
+func syncReadProblem(p string, result syncResult) string {
 	if result.problem != "" {
 		return engine.ShownPath(p) + ": " + result.problem
 	}
@@ -186,8 +167,12 @@ func syncDifference(a, b map[string]struct{}) string {
 	const previewBytes = 80
 	shown := make([]string, 0, min(len(values), previewItems))
 	for _, value := range values[:min(len(values), previewItems)] {
-		quoted := strconv.Quote(value[:min(len(value), previewBytes)])
-		if len(value) > previewBytes {
+		cut := min(len(value), previewBytes)
+		for cut < len(value) && cut > 0 && !utf8.RuneStart(value[cut]) {
+			cut--
+		}
+		quoted := strconv.Quote(value[:cut])
+		if cut < len(value) {
 			quoted += "..."
 		}
 		shown = append(shown, quoted)

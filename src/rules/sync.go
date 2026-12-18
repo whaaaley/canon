@@ -2,11 +2,13 @@ package rules
 
 import (
 	"fmt"
-	"github.com/whaaaley/canon/lib/prefilter"
 	"maps"
+	gopath "path"
 	"path/filepath"
 	"slices"
 	"strings"
+
+	"github.com/whaaaley/canon/lib/prefilter"
 )
 
 type SyncPattern struct {
@@ -18,7 +20,7 @@ type Sync struct {
 	Path     string
 	Source   SyncPattern
 	Target   SyncPattern
-	Relation string
+	Relation Relation
 }
 
 func readSync(entries []map[string]any, report func(string)) []Sync {
@@ -37,11 +39,14 @@ func readSync(entries []map[string]any, report func(string)) []Sync {
 			}
 		}
 		p, _ := entry["path"].(string)
-		if !filepath.IsLocal(p) || p == "." || filepath.Clean(p) != p || strings.ContainsAny(p, "*?{}\x00") {
+		if !filepath.IsLocal(p) || p == "." || gopath.Clean(p) != p || strings.ContainsAny(p, "*?{}\\\x00") {
 			problem("path must be a literal project-relative path")
 		}
-		relation, _ := entry["relation"].(string)
-		if relation != "equal" && relation != "subset" {
+		text, _ := entry["relation"].(string)
+		relation := Relation(text)
+		switch relation {
+		case RelationEqual, RelationSubset:
+		default:
 			problem("relation must be equal or subset")
 		}
 		comparisons = append(comparisons, Sync{

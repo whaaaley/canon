@@ -7,3 +7,10 @@ const (
 	numberShape
 	listShape
 )
+
+type Relation string
+
+const (
+	RelationEqual  Relation = "equal"
+	RelationSubset Relation = "subset"
+)

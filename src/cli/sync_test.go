@@ -118,6 +118,7 @@ func TestSyncSchema(t *testing.T) {
 		{"not a table", "sync = [true]", "sync must be an array of tables"},
 		{"unknown key", "sync = [" + strings.Replace(entry, " }", ", typo = 1 }", 1) + "]", "sync 1: unknown key typo"},
 		{"invalid relation", "sync = [" + strings.Replace(entry, `"equal"`, `"includes"`, 1) + "]", "sync 1: relation must be equal or subset"},
+		{"missing relation", "sync = [" + strings.Replace(entry, `, relation = "equal"`, "", 1) + "]", "sync 1: relation must be equal or subset"},
 		{"unsafe source", "sync = [" + strings.Replace(entry, "source.txt", "src/../source.txt", 1) + "]", "sync 1: path must be a literal project-relative path"},
 		{"invalid regex", "sync = [" + strings.Replace(entry, "'^(.*)$'", "'('", 1) + "]", "sync 1: source does not compile"},
 		{"missing regex", "sync = [" + strings.Replace(entry, "target = '^(.*)$', ", "", 1) + "]", "sync 1: target must be a string"},
