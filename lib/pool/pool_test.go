@@ -132,3 +132,14 @@ func TestMapAllocatesNothingPerItem(t *testing.T) {
 		}
 	}
 }
+
+func TestMapStartsNoWorkerForNoItems(t *testing.T) {
+	started := 0
+	err := Map[int, int](nil, nil, 4, func() (*square, error) {
+		started++
+		return &square{closed: &atomic.Int32{}}, nil
+	})
+	if err != nil || started != 0 {
+		t.Fatalf("Map of no items: err = %v, started %d workers, want none", err, started)
+	}
+}

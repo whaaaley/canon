@@ -253,8 +253,8 @@ func TestParseCaptures(t *testing.T) {
 
 func TestParseRefuses(t *testing.T) {
 	for _, source := range []string{"src/{p:matches(a}", "src/{p:matches(a)", "src/{p:matches([)}"} {
-		if _, err := Parse(source); err == nil {
-			t.Fatalf("Parse(%q) succeeded, want an error", source)
+		if _, err := Parse(source); err == nil || !strings.HasPrefix(err.Error(), source+": ") {
+			t.Fatalf("Parse(%q) error = %v, want one naming the whole pattern", source, err)
 		}
 	}
 }

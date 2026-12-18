@@ -26,6 +26,9 @@ func Map[In, Out any, W Worker[In, Out]](in []In, out []Out, size int, start fun
 	if len(in) != len(out) {
 		return errLengths
 	}
+	if len(in) == 0 {
+		return nil
+	}
 	workers, err := startWorkers(start, max(1, min(size, batches(len(in)))))
 	defer closeWorkers(workers)
 	if err != nil {

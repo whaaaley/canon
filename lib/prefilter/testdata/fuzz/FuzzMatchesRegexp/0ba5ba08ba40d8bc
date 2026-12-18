@@ -1,0 +1,4 @@
+go test fuzz v1
+string("(?m)^f\\Q")
+string("f")
+int(2)

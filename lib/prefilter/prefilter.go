@@ -131,7 +131,15 @@ func (r *Regexp) regexp() *regexp.Regexp {
 }
 
 func (r *Regexp) startRegexp() *regexp.Regexp {
-	return load(&r.anchored, `\A(?:`+r.source+`)`)
+	if re := r.anchored.Load(); re != nil {
+		return re
+	}
+	source := r.source
+	if strings.Contains(source, `\Q`) {
+		parsed, _ := syntax.Parse(source, syntax.Perl)
+		source = parsed.String()
+	}
+	return load(&r.anchored, `\A(?:`+source+`)`)
 }
 
 func load(p *atomic.Pointer[regexp.Regexp], source string) *regexp.Regexp {
@@ -461,6 +469,77 @@ func needed(re *syntax.Regexp) (string, bool) {
 	return "", false
 }
 
+func containsFold(text []byte, need string, skips []int) bool {
+	first, other := need[0], need[0]
+	if 'a' <= first && first <= 'z' {
+		other = first - ('a' - 'A')
+	}
+	last := len(text) - len(need)
+	lower, upper := -1, -1
+	spent := 0
+	for at := 0; at <= last; {
+		if spent > at+len(need) {
+			return scanFold(text[at:], need, skips)
+		}
+		if lower < at {
+			lower = nextByte(text, at, first)
+		}
+		if upper < at {
+			upper = nextByte(text, at, other)
+		}
+		p := min(lower, upper)
+		if p > last {
+			return false
+		}
+		if equalFold(text[p+1:p+len(need)], need[1:]) {
+			return true
+		}
+		spent += len(need)
+		at = p + 1
+	}
+	return false
+}
+
+func nextByte(text []byte, at int, b byte) int {
+	if i := bytes.IndexByte(text[at:], b); i >= 0 {
+		return at + i
+	}
+	return len(text)
+}
+
+func equalFold(text []byte, need string) bool {
+	for i := range len(need) {
+		if fold(text[i]) != need[i] {
+			return false
+		}
+	}
+	return true
+}
+
+func scanFold(text []byte, need string, skips []int) bool {
+	k := 0
+	for _, b := range text {
+		b = fold(b)
+		for k > 0 && b != need[k] {
+			k = skips[k-1]
+		}
+		if b == need[k] {
+			k++
+		}
+		if k == len(need) {
+			return true
+		}
+	}
+	return false
+}
+
+func fold(b byte) byte {
+	if 'A' <= b && b <= 'Z' {
+		return b + 'a' - 'A'
+	}
+	return b
+}
+
 func failures(need string) []int {
 	skips := make([]int, len(need))
 	k := 0
@@ -474,24 +553,4 @@ func failures(need string) []int {
 		skips[i] = k
 	}
 	return skips
-}
-
-func containsFold(text []byte, need string, skips []int) bool {
-	k := 0
-	for i := 0; i < len(text); i++ {
-		b := text[i]
-		if 'A' <= b && b <= 'Z' {
-			b += 'a' - 'A'
-		}
-		for k > 0 && b != need[k] {
-			k = skips[k-1]
-		}
-		if b == need[k] {
-			k++
-		}
-		if k == len(need) {
-			return true
-		}
-	}
-	return false
 }

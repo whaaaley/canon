@@ -72,7 +72,7 @@ func parseCapture(s string) (name, constraint string, consumed int, ok bool, err
 		i++
 	}
 	if depth != 0 || i+1 >= len(s) || s[i+1] != '}' {
-		return "", "", 0, false, fmt.Errorf("%s: capture %s constraint does not compile: unclosed matches(...)", s, name)
+		return "", "", 0, false, fmt.Errorf("capture %s constraint does not compile: unclosed matches(...)", name)
 	}
 	return name, s[start:i], i + 2, true, nil
 }
@@ -122,7 +122,7 @@ func Parse(source string) (*Pattern, error) {
 		case rest[0] == '{':
 			name, constraint, consumed, ok, err := parseCapture(rest)
 			if err != nil {
-				return nil, err
+				return nil, fmt.Errorf("%s: %w", source, err)
 			}
 			if !ok {
 				match.WriteString(regexp.QuoteMeta(rest[:1]))

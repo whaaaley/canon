@@ -1,6 +1,7 @@
 package prefilter
 
 import (
+	"github.com/whaaaley/canon/lib/safe"
 	"math/rand/v2"
 	"os"
 	"regexp"
@@ -290,6 +291,28 @@ func TestLiteralMatchesRegexp(t *testing.T) {
 			if !slices.EqualFunc(got, want, slices.Equal[[]int]) {
 				t.Fatalf("Literal(%q) FindAll %q = %v, want %v", text, input, got, want)
 			}
+		}
+	}
+}
+
+func TestFindAllKeepsAQuoteRunningToTheEnd(t *testing.T) {
+	for _, pattern := range []string{`(?m)^f\Q`, `(?m)^f\Q)`} {
+		re := regexp.MustCompile(pattern)
+		got, err := safe.Call(func() ([][]int, error) {
+			return MustCompile(pattern).FindAllSubmatchIndex([]byte("f\nf)"), -1), nil
+		})
+		if want := re.FindAllSubmatchIndex([]byte("f\nf)"), -1); err != nil || !slices.EqualFunc(got, want, slices.Equal[[]int]) {
+			t.Errorf("%q FindAll = %v, %v, want %v", pattern, got, err, want)
+		}
+	}
+}
+
+func TestFoldedSearchOnRepetitiveText(t *testing.T) {
+	pattern := "(?i)" + strings.Repeat("a", 19) + "b"
+	re := regexp.MustCompile(pattern)
+	for _, input := range []string{strings.Repeat("a", 4096), strings.Repeat("A", 4096) + "b", strings.Repeat("a", 100) + "x" + strings.Repeat("a", 19) + "B"} {
+		if got, want := MustCompile(pattern).Match([]byte(input)), re.MatchString(input); got != want {
+			t.Errorf("%q Match of %d bytes = %v, want %v", pattern, len(input), got, want)
 		}
 	}
 }
