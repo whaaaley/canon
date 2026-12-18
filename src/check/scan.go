@@ -2,12 +2,37 @@ package check
 
 import (
 	"runtime"
+	"sync"
 
 	"github.com/whaaaley/canon/lib/pool"
 	"github.com/whaaaley/canon/src/engine/text"
 )
 
 const maxProcs = 8
+
+var procs struct {
+	sync.Mutex
+	scans    int
+	previous int
+}
+
+func raiseProcs() {
+	procs.Lock()
+	defer procs.Unlock()
+	if procs.scans == 0 {
+		procs.previous = runtime.GOMAXPROCS(max(runtime.GOMAXPROCS(0), min(runtime.NumCPU(), maxProcs)))
+	}
+	procs.scans++
+}
+
+func restoreProcs() {
+	procs.Lock()
+	defer procs.Unlock()
+	procs.scans--
+	if procs.scans == 0 {
+		runtime.GOMAXPROCS(procs.previous)
+	}
+}
 
 func scanFiles(order []string, readers map[string][]*text.Claim, syncReads map[string][]syncRead, open func() (Reader, error), held map[result]bool, failures map[string]error) error {
 	s := &scan{order: order, readers: readers, syncReads: syncReads, first: make([]int, len(order)+1)}
@@ -20,8 +45,8 @@ func scanFiles(order []string, readers map[string][]*text.Claim, syncReads map[s
 		index[i] = i
 	}
 	if len(order) > filesPerWorker {
-		previous := runtime.GOMAXPROCS(max(runtime.GOMAXPROCS(0), min(runtime.NumCPU(), maxProcs)))
-		defer runtime.GOMAXPROCS(previous)
+		raiseProcs()
+		defer restoreProcs()
 	}
 	errs := make([]error, len(order))
 	err := pool.Map(index, errs, pool.Size(len(order), filesPerWorker), func() (scanner, error) {

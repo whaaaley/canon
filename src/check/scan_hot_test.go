@@ -47,3 +47,11 @@ func TestScanFilesDoesNotAllocate(t *testing.T) {
 		t.Fatalf("scanning %d clean files allocates %v times and holds %d claims, want 0 and 0", len(order), n, held)
 	}
 }
+
+type ReadFunc func(path string) ([]byte, error)
+
+func (f ReadFunc) Read(path string) ([]byte, error) { return f(path) }
+
+func (ReadFunc) Close() {}
+
+func (f ReadFunc) Open() (Reader, error) { return f, nil }

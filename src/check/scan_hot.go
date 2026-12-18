@@ -12,14 +12,6 @@ type Reader interface {
 	Close()
 }
 
-type ReadFunc func(path string) ([]byte, error)
-
-func (f ReadFunc) Read(path string) ([]byte, error) { return f(path) }
-
-func (ReadFunc) Close() {}
-
-func (f ReadFunc) Open() (Reader, error) { return f, nil }
-
 const filesPerWorker = 512
 
 type scan struct {
