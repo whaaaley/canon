@@ -147,68 +147,11 @@ Canon needs no version control. It checks the tree under the folder containing `
 
 ## Performance
 
-### Benchmark Canon
-
-Run the Go benchmarks from the repository root:
-
-```sh
-go test ./src/cli -run '^$' -bench '^BenchmarkCheck$' -benchmem
-```
-
-The benchmarks time a check inside a running process:
-
-- `Self` checks this checkout with its own rules.
-- `Wide` checks a generated tree of 10,000 Go files with 21 rules.
-
-Each builds its fixture and runs one untimed check before measuring.
-
-For a before-and-after comparison, run the same command with `-count=10` on both revisions and save the results to separate files. Compare them with `benchstat before.txt after.txt`. Use `-bench '^BenchmarkCheck/Wide$'` for a fixed workload across revisions.
-
-To profile one workload:
-
-```sh
-profile_dir=$(mktemp -d)
-go test ./src/cli -run '^$' -bench '^BenchmarkCheck/Wide$' -benchtime=5s \
-  -o "$profile_dir/cli.test" -cpuprofile "$profile_dir/cpu.out" -memprofile "$profile_dir/heap.out"
-go tool pprof -top "$profile_dir/cli.test" "$profile_dir/cpu.out"
-go tool pprof -top -alloc_space "$profile_dir/cli.test" "$profile_dir/heap.out"
-```
-
-### Compare command-line tools
-
-The chart at the top times canon against [alint](https://github.com/asamarts/alint) and [Archgate](https://cli.archgate.dev), two other tools that check a repository's files and layout against its rules, and records each run's peak memory.
-All three run the same eleven shared text and path checks (five forbidden-text checks, two forbidden-pattern checks taken from canon's own rule that a closed set of values gets its own type, two required-text checks that every governed file must hold, and two file-existence checks) on two trees: a copy of this repository, and 10,000 generated Go files in 20 folders, the same shape as `BenchmarkCheck/Wide`.
-Each tool gets those checks in its own format: `canon.toml` for canon, `.alint.yml` for alint, and for Archgate one ADR whose rules file states each check as the plain test a user would write.
-`results.json` holds every median with the fastest and slowest run.
-
-The chart is measured on Linux, and each tool also ships for other platforms:
-
-| Tool | Platforms |
-| --- | --- |
-| canon | built from source with `go install` on any Unix Go supports or Windows; tested on Linux, macOS and Windows |
-| alint (v0.24.0) | release binaries for Linux, macOS and Windows, each on x86_64 and arm64 |
-| Archgate (v0.63.0) | release binaries for Linux x64, macOS arm64 and Windows x64 |
-
-[konsistent](https://github.com/vercel-labs/konsistent) is omitted from the chart because it checks repository layout rather than plain file text and does not target low latency; see [Prior art](#prior-art) for how canon's Path checks relate to konsistent.
-The chart covers the eleven shared checks above. It omits Canon's Value checks, `sync` comparisons, and rule clash analysis.
-
-To run it, install alint and Archgate, run `archgate init` in any folder to get the `rules.d.ts` its rules files reference, then from this repository's root:
-
-```sh
-scripts/bench-compare "$(command -v alint)" "$(command -v archgate)" <folder>/.archgate/rules.d.ts
-```
-
-`scripts/bench-compare` builds canon and `bench/compare` from the working tree. The comparison uses `rsync` and GNU time, found as `/usr/bin/time` on Linux or as `gtime` from Homebrew's `gnu-time` on macOS, and rewrites `results.json` and `results.svg`.
-`bench/compare` copies tracked files, generates the large tree, writes each tool's rules into the copy, warms the file cache with one untimed run, and times `BENCH_RUNS` runs (15 by default).
-Each run is its own process, so memory is the whole peak, including each tool's runtime.
-Memory is read through GNU time, because a process Linux forks inherits its parent's peak memory, which would add `bench/compare`'s own Go heap to every tool.
-On Linux, `bench/compare` turns off transparent huge pages for the tools it runs, since whether a process is given one 2 MiB page more or less would otherwise move its peak memory by 2 MiB from run to run.
-
-When the chart changes, commit `results.json` and `results.svg` first. Then run `git log -1 --abbrev=7 --format=%h -- results.svg`, use the returned commit hash as the README image's `v` parameter, and commit the README change separately. Run `scripts/check chart` to verify the URL before pushing both commits.
-
-### What keeps it fast
-
-[PERFORMANCE.md](PERFORMANCE.md) explains each technique that keeps a check fast, from caching search steps to reading each file once.
+The chart at the top times canon against alint and Archgate on eleven shared text and path checks, on a copy of this repository and on 10,000 generated Go files.
+canon is the fastest of the three on both trees, and uses the least memory.
+[BENCHMARKS.md](BENCHMARKS.md) explains how to run canon's own Go benchmarks, profile a workload, and rerun the comparison.
+[PERFORMANCE.md](PERFORMANCE.md) explains each technique that keeps a check fast.
+[Compared with other tools](#compared-with-other-tools) sets out what each tool checks beyond the shared checks.
 
 ### Limits the code works around
 
@@ -218,6 +161,24 @@ Canon's code holds no comments but upstream URLs, so the Go facts that shape it 
 - Go's `regexp` reads each invalid UTF-8 byte as U+FFFD, so a claim whose value holds U+FFFD is never tested as a plain literal, and no literal holding U+FFFD is used to skip a file.
 - Under `(?i)`, `k` and `s` also match the Kelvin sign and the long s, which are not ASCII, so a case-folded skip-ahead literal uses only an ASCII span without `k` or `s`.
 - `unix.Openat` copies each file name into a C string, and Windows' `NtCreateFile` into a UTF-16 string, the one allocation per file canon cannot avoid.
+
+## Compared with other tools
+
+The chart's two other tools differ from canon in what they offer, as each tool's own documentation states.
+A dash means that tool's documentation does not mention the feature.
+
+| Feature | canon | [alint](https://github.com/asamarts/alint) | [Archgate](https://cli.archgate.dev) |
+| --- | --- | --- | --- |
+| Rules written in | TOML | YAML | Markdown decision records with TypeScript checks |
+| Required and forbidden text | yes | yes | in TypeScript |
+| File and folder presence | yes | yes | in TypeScript |
+| Clashes between rules found from the rules alone | yes | — | — |
+| Every claim's regular expression tested by its own samples | yes | — | — |
+| Value constraints checked against each other | yes | — | — |
+| Structured config files (JSON, YAML, TOML) | — | yes | in TypeScript |
+| Fixes files | — | yes | — |
+| Bundled rulesets per language | — | yes | — |
+| Output formats | text | eight, including JSON and SARIF | four, including JSON and SARIF |
 
 ## Prior art
 
@@ -233,6 +194,7 @@ canon/
   main.go                       entry point, passes arguments to cli.Run
   canon.toml                    canon's own rules, its folder layout included
   REFERENCE.md                  full rule syntax, semantics, and diagnostics
+  BENCHMARKS.md                 running the benchmarks and the tool comparison
   PERFORMANCE.md                what keeps a check fast
   SKILL.md                      agent skill for writing rules and running canon check
   AGENTS.md, CLAUDE.md          symlinks to README.md

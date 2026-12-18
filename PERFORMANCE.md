@@ -4,16 +4,17 @@
 
 ## Each step worked out once
 
-The pattern search numbers every set of pattern states it reaches and keeps each step between those sets, since a search reaches the same set again and again.
+To find clashes, canon runs a search machine built from each pattern.
+It numbers every set of machine states the search reaches and keeps each step between two sets, since a search reaches the same set again and again.
 
 ## Small tables
 
-Steps sit in rows that are made only when a step reads them, and each set is stored once, found by a hash of its contents.
+The table of steps gets a row only when the search first asks for a step from that set, and each set is stored once, found by a hash of its contents.
 
 ## No search where none is needed
 
 Two `contains` claims are compared directly, and a `contains` claim is never searched for whether some text can hold it.
-A pair whose required claim's shortest text escapes the forbidden claim is settled by that text alone.
+For any other pair, canon first tries the shortest text the required claim allows; if the forbidden claim does not hold on that text, the pair cannot clash and no full search runs.
 
 ## A pattern skipped when it cannot match
 
@@ -26,14 +27,15 @@ A `matches` claim that never spans lines runs only on the lines holding a text e
 When a pattern has no single such text, as with `(Kind|Op) == "`, canon finds a small set, here `== "` and `!= "` and their variants, and runs the pattern only on lines holding one of them.
 Go's `regexp` still does all matching, and a randomized test checks that the result never differs from running it on the whole file.
 
-## Each pattern compiled on first use
+## Search machines built on first use
 
-A claim's regular expression and search machine are built only once a file or a search needs them.
+`canon check` compiles each named pattern once at the start, to test its hits and misses before any file is read.
+A claim's search machine for clash detection is built only once a search needs it.
 
 ## Fast path matching and containment
 
 Common capture-free globs, `lib/*/*_test.go` included, match directly without compiling regular expressions, and ignored `/**` folders are skipped without descending.
-Clash detection compares only rules with opposing claims, using literal and witness checks before building automata.
+Clash detection compares only rule pairs that could clash, and settles most of them from their literal texts or one short sample text before any full search of both claims together.
 
 ## Each file read once
 

@@ -395,7 +395,7 @@ title = "Claim pairs settle by literals, then the shortest text, then a bounded 
 paths = ["src/engine/text/text.go", "REFERENCE.md"]
 claims = [
   { op = "contains", value = "if found && !forbidden.Holds(shortest) {" },
-  { op = "contains", value = "is settled by that text when the forbidden claim does not hold it" },
+  { op = "contains", value = "when the forbidden claim does not hold on it, the pair cannot clash" },
   { op = "contains", value = "they clash exactly when the forbidden text is part of the required text" },
   { op = "contains", value = "`workLimit` on the steps it takes" },
   { op = "contains", value = "Only a pair that test leaves open" },
@@ -724,7 +724,7 @@ claims = [
   { op = "contains", value = "eleven shared text and path checks" },
 ]
 why = """
-The benchmark times canon against alint and Archgate on eleven shared text and path checks, each written in the tool's own format, on a copy of this repository, plotting median time and peak memory.
+The benchmark times canon against alint and Archgate on eleven shared text and path checks, each written in the tool's own format, on a copy of this repository and on 10,000 generated Go files, plotting median time and peak memory.
 Value checks and clashes between rules have no counterpart in the other tools, so the chart leaves them out.
 The chart URL uses a Git commit as its cache key. The chart revision check verifies that commit against Git history.
 """
@@ -732,7 +732,7 @@ The chart URL uses a Git commit as its cache key. The chart revision check verif
 [[rule.rejected]]
 option = "Include konsistent in the benchmark chart"
 why = """
-konsistent does not check plain file text and does not target low latency, so it cannot run the shared text-and-path suite and skews the chart; README.md mentions it in prose instead.
+konsistent does not check plain file text and does not target low latency, so it cannot run the shared text-and-path suite and skews the chart; BENCHMARKS.md explains the omission in prose instead.
 """
 
 [[rule.rejected]]
@@ -1124,11 +1124,11 @@ The repository root holds only the seven tracked folders (.github, assets, bench
 
 [[rule]]
 title = "Root holds only canon's allowed files"
-paths = ["*", "!.gitattributes", "!.gitignore", "!LICENSE", "!README.md", "!PERFORMANCE.md", "!REFERENCE.md", "!SKILL.md", "!canon.toml", "!go.mod", "!go.sum", "!main.go", "!results.json", "!results.svg"]
+paths = ["*", "!.gitattributes", "!.gitignore", "!LICENSE", "!README.md", "!BENCHMARKS.md", "!PERFORMANCE.md", "!REFERENCE.md", "!SKILL.md", "!canon.toml", "!go.mod", "!go.sum", "!main.go", "!results.json", "!results.svg"]
 kind = "file"
 forbidden = true
 why = """
-The repository root holds only canon's eleven allowed files beside ignored local files.
+The repository root holds only canon's fourteen allowed files beside ignored local files.
 Stray root files such as compiled binaries or notes are caught immediately.
 """
 

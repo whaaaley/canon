@@ -181,7 +181,7 @@ canon reads only the current format.
 - `regex` uses Go's RE2 syntax and is compiled with `(?m)`, as every claim is.
 - `hits` and `misses` each list at least one text.
   `canon check` reports a hit the regex does not match and a miss it does match, so a wrong regex fails before any file is read.
-  canon tests each sample as if it were a whole file's contents.
+  Each sample is tested as if it were a whole file's contents.
 - `matches` and `not matches` take `pattern` and never `value`. `contains` and `not contains` take `value` and never `pattern`.
 - A pattern no claim names is reported as `patterns.<name>: no claim uses it`.
 - A problem names the pattern and shows its regex: `"No legacy handling": not matches legacy ('(?i)legacy') is held by src/a.go`.
@@ -378,7 +378,7 @@ Where an exact comparison is not built yet, canon compares less and may miss a c
 - a pair whose search hits the fixed limits in `src/engine/text/machine.go` (`stateLimit` on states visited or `workLimit` on the steps it takes) is skipped without failing; canon prints `warning: "Codex review" and "No agent flags" were not decided within the search limit` instead.
 
 Two `contains`-style claims, `contains` against `not contains`, need no search: they clash exactly when the forbidden text is part of the required text.
-Any other Text pair first searches for the shortest text the required claim accepts, and is settled by that text when the forbidden claim does not hold it.
+Any other Text pair first finds the shortest text the required claim accepts; when the forbidden claim does not hold on it, the pair cannot clash.
 Only a pair that test leaves open is searched in full.
 
 ### What it checks
