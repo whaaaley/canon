@@ -519,7 +519,7 @@ func crossAbsentClashes(rules []Rule) ([]string, []string) {
 			if b.Gated || b.Name == a.Name || len(b.Absent) == 0 || b.Kind != path.KindAny || path.HasNegation(b.Paths) {
 				continue
 			}
-			if !slices.Equal(slices.Sorted(slices.Values(a.Paths)), slices.Sorted(slices.Values(b.Paths))) {
+			if !allIn(a.Paths, b.Paths) {
 				continue
 			}
 			markers := captureMarkers(a)
@@ -546,4 +546,13 @@ func crossAbsentClashes(rules []Rule) ([]string, []string) {
 		}
 	}
 	return problems, warnings
+}
+
+func allIn(patterns, within []string) bool {
+	for _, p := range patterns {
+		if !slices.Contains(within, p) {
+			return false
+		}
+	}
+	return true
 }

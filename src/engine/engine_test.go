@@ -426,6 +426,28 @@ func TestClashesPath(t *testing.T) {
 		same(t, problems)
 	})
 
+	t.Run("finds exists vs absent when the ban's paths are wider", func(t *testing.T) {
+		rules := []Rule{
+			{Name: "r1", Paths: []string{"src/{name}.tsx"}, Exists: []string{"src/${name}.test.ts"}},
+			{Name: "r2", Paths: []string{"src/{name}.tsx", "src/{name}.jsx"}, Absent: []string{"src/${name}.test.ts"}},
+		}
+
+		problems, _ := Clashes(rules, nil, nil)
+
+		same(t, problems, "Conflict: r1 and r2 cannot both hold: r1 needs src/a.test.ts, which r2 forbids")
+	})
+
+	t.Run("skips exists vs absent when the ban's paths are narrower", func(t *testing.T) {
+		rules := []Rule{
+			{Name: "r1", Paths: []string{"src/{name}.tsx", "src/{name}.jsx"}, Exists: []string{"src/${name}.test.ts"}},
+			{Name: "r2", Paths: []string{"src/{name}.tsx"}, Absent: []string{"src/${name}.test.ts"}},
+		}
+
+		problems, _ := Clashes(rules, nil, nil)
+
+		same(t, problems)
+	})
+
 	t.Run("skips exists vs absent in rules with other paths", func(t *testing.T) {
 		rules := []Rule{
 			{Name: "r1", Paths: []string{"src/{name}.tsx"}, Exists: []string{"src/${name}.test.ts"}},
