@@ -165,24 +165,24 @@ The charts time canon against alint and ast-grep at the versions they name.
 
 ### Time
 
-<img src="results-time.svg?v=3932df5" width="100%" alt="Time per check of canon, alint and ast-grep on each workload">
+<img src="results-time.svg?v=967d652" width="100%" alt="Time per check of canon, alint and ast-grep on each workload">
 
-On a copy of this repository and on 10,000 generated Go files, canon runs the nine shared text checks faster than alint and ast-grep: 70.5 ms on the generated files, against 142.8 ms and 469.2 ms.
-On code patterns, canon skips files that lack a pattern's words in 48.1 ms, against ast-grep's 400.4 ms, and when every file must be parsed canon still leads, at 372.4 ms against 386.4 ms.
+On a copy of this repository and on 10,000 generated Go files, canon runs the nine shared text checks faster than alint and ast-grep: 75.7 ms on the generated files, against 158.0 ms and 534.7 ms.
+On code patterns, canon skips files that lack a pattern's words in 49.9 ms, against ast-grep's 445.6 ms, and when every file must be parsed canon still leads, at 390.8 ms against 399.9 ms.
 
 ### Memory
 
-<img src="results-memory.svg?v=3932df5" width="100%" alt="Peak memory per check of canon, alint and ast-grep on each workload">
+<img src="results-memory.svg?v=967d652" width="100%" alt="Peak memory per check of canon, alint and ast-grep on each workload">
 
-Each check's peak memory stays close to the Go runtime's own: canon peaks at 13.6 MiB on the generated files, against alint's 19.3 MiB and ast-grep's 17.2 MiB.
+Each check's peak memory stays close to the Go runtime's own: canon peaks at 13.4 MiB on the generated files, against alint's 19.3 MiB and ast-grep's 17.4 MiB.
 When every file is parsed for code patterns, canon and ast-grep both peak near 14 MiB, since each then holds a syntax tree for the file it reads.
 
 ### Size
 
-<img src="results-size.svg?v=3932df5" width="100%" alt="Lines of code of canon, alint and ast-grep">
+<img src="results-size.svg?v=967d652" width="100%" alt="Lines of code of canon, alint and ast-grep">
 
 The last chart counts each project's lines of code, without blanks, comments or generated code, at the versions it times.
-canon has 11,923 lines, against 290,980 for alint and 41,148 for ast-grep, so canon stays small enough for one person to read through and review in full.
+canon has 11,943 lines, against 290,980 for alint and 41,148 for ast-grep, so canon stays small enough for one person to read through and review in full.
 
 ### Limits the code works around
 
