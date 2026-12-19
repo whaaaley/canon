@@ -26,10 +26,11 @@ const FileName = "canon.toml"
 const Version = 4
 
 type File struct {
-	Keys     map[string]Key
-	Ignore   []string
-	Patterns map[string]Pattern
-	Rules    []Rule
+	Keys      map[string]Key
+	Ignore    []string
+	GitIgnore bool
+	Patterns  map[string]Pattern
+	Rules     []Rule
 }
 
 type Pattern struct {
@@ -85,7 +86,7 @@ func (r Refusal) Error() string {
 	return r.Message
 }
 
-var topLevel = map[string]bool{"version": true, "keys": true, "ignore": true, "uses": true, "patterns": true, "rule": true}
+var topLevel = map[string]bool{"version": true, "keys": true, "ignore": true, "uses": true, "gitignore": true, "patterns": true, "rule": true}
 
 var fields = map[string]bool{
 	"title": true, "paths": true, "kind": true,
@@ -136,7 +137,7 @@ func Load(dir string) (File, []string, error) {
 			switch {
 			case !topLevel[key]:
 				own = append(own, "unknown top-level key "+key)
-			case n > 0 && (key == "ignore" || key == "uses"):
+			case n > 0 && (key == "ignore" || key == "uses" || key == "gitignore"):
 				own = append(own, key+" belongs only in "+sources[0].name)
 			}
 		}
@@ -152,6 +153,13 @@ func Load(dir string) (File, []string, error) {
 		}
 		if n == 0 {
 			file.Ignore = topList(src.raw, "ignore", &own)
+			if value, present := src.raw["gitignore"]; present {
+				on, ok := value.(bool)
+				if !ok {
+					own = append(own, "top-level gitignore must be true or false")
+				}
+				file.GitIgnore = on
+			}
 		}
 		patterns := readPatterns(src.raw, &own)
 		for _, name := range slices.Sorted(maps.Keys(patterns)) {

@@ -117,8 +117,11 @@ A TOML syntax error names the line number, and a schema problem names the key an
 
 `[keys]` names every setting a value rule may use, each with a `scope` of `file` or `project` and, optionally, the `values` it allows.
 `ignore` lists path patterns canon skips.
+`gitignore = true` makes canon also skip what the root `.gitignore` ignores, read by canon itself with no git: blank lines and `#` comments are skipped, a trailing `/` matches only folders, a `/` elsewhere anchors a pattern to the root, `*`, `?`, `[...]` and `**` match as in git, `!` re-includes a path whose folder is not ignored, and the last matching line decides.
+Nested `.gitignore` files, `.git/info/exclude` and the user's global excludes are not read, so every machine gives the same answer; list such paths in `ignore`.
+Without `gitignore`, or with `false`, canon reads no `.gitignore`.
 `uses` is reserved for shared rule sets and must be empty.
-`version` is the file format's version, an integer, which is 3 today.
+`version` is the file format's version, an integer, which is 4 today.
 Canon refuses a file with any other version, or none, and exits 2.
 `ignore` and `uses` are required arrays of strings, and `[keys]` is a required table, all before the first `[[rule]]`, as TOML requires of top-level keys.
 Any other top-level key is a problem.
@@ -131,7 +134,7 @@ A project may split its rules across a `.canon/` folder in place of `canon.toml`
 canon reads every `.toml` file in `.canon/` in name order, `.canon/canon.toml` first, and enforces all of them as one rule set:
 
 - every file starts with the same `version`;
-- `ignore` and `uses` live only in `.canon/canon.toml`;
+- `ignore`, `gitignore` and `uses` live only in `.canon/canon.toml`;
 - `[keys]`, `[patterns]` and `[[rule]]` tables may sit in any file, and a key, pattern or rule title defined twice across files is a problem naming both;
 - a rule may name a pattern from another file, and clashes are found across all files as in one;
 - a file with no rules, keys or patterns, a file not ending in `.toml`, or a subfolder is a problem.

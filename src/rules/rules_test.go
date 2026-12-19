@@ -66,6 +66,21 @@ func TestLoad(t *testing.T) {
 		}
 	})
 
+	t.Run("reads gitignore and refuses a value that is not true or false", func(t *testing.T) {
+		on := testtree.With(t, map[string]string{FileName: strings.Replace(header, "uses = []", "uses = []\ngitignore = true", 1)})
+		bad := testtree.With(t, map[string]string{FileName: strings.Replace(header, "uses = []", "uses = []\ngitignore = \"yes\"", 1)})
+
+		file, problems, err := Load(on)
+		_, badProblems, _ := Load(bad)
+
+		if err != nil || len(problems) != 0 || !file.GitIgnore {
+			t.Fatalf("err %v, problems %v, gitignore %v", err, problems, file.GitIgnore)
+		}
+		if !slices.Contains(badProblems, "top-level gitignore must be true or false") {
+			t.Fatalf("problems %v", badProblems)
+		}
+	})
+
 	versions := []struct {
 		name, line, shown string
 	}{

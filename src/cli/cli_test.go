@@ -719,3 +719,23 @@ func TestUncovered(t *testing.T) {
 		}
 	})
 }
+
+func TestGitIgnoreSetting(t *testing.T) {
+	t.Run("uncovered skips what .gitignore ignores only when gitignore is on", func(t *testing.T) {
+		on := rulesWith(rule("Rule one", `["src/**"]`, `claims = [{ op = "contains", value = "package" }]`))
+		on["canon.toml"] = strings.Replace(on["canon.toml"], "uses = []", "uses = []\ngitignore = true", 1)
+		on[".gitignore"] = "*.md\n"
+		off := rulesWith(rule("Rule one", `["src/**"]`, `claims = [{ op = "contains", value = "package" }]`))
+		off[".gitignore"] = "*.md\n"
+
+		_, onOut := project(t, on).run(t, "uncovered")
+		_, offOut := project(t, off).run(t, "uncovered")
+
+		if !strings.HasPrefix(onOut, ".gitignore\n1 file no rule governs\n") {
+			t.Fatalf("with gitignore on, output %q", onOut)
+		}
+		if !strings.HasPrefix(offOut, ".gitignore\nREADME.md\n2 files no rule governs\n") {
+			t.Fatalf("with gitignore off, output %q", offOut)
+		}
+	})
+}

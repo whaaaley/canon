@@ -14,7 +14,7 @@ type ignorePattern struct {
 	skipDir bool
 }
 
-func List(root string, ignore []string) ([]string, error) {
+func List(root string, ignore []string, git *GitIgnore) ([]string, error) {
 	ignored := make([]ignorePattern, 0, len(ignore))
 	for _, glob := range ignore {
 		skipDir := glob == "**" || strings.HasSuffix(glob, "/**")
@@ -45,6 +45,12 @@ func List(root string, ignore []string) ([]string, error) {
 			return err
 		}
 		p := filepath.ToSlash(relative)
+		if git != nil && git.Ignored(p, isDir) {
+			if isDir {
+				return filepath.SkipDir
+			}
+			return nil
+		}
 		for _, glob := range ignored {
 			if isDir {
 				if glob.skipDir && glob.matches(p) {

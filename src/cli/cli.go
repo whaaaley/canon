@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	gopath "path"
 	"path/filepath"
 	"slices"
@@ -66,7 +67,11 @@ func runCommand(args []string, dir string, stdout io.Writer) int {
 	var whyByName map[string]rules.Rule
 	if len(problems) == 0 {
 		var warnings []string
-		paths, err := files.List(dir, file.Ignore)
+		git, err := gitIgnoreOf(dir, file)
+		if err != nil {
+			return refusal(stdout, "canon: "+err.Error(), "canon could not read .gitignore", "fix what the line above names, then run canon check again")
+		}
+		paths, err := files.List(dir, file.Ignore, git)
 		if err != nil {
 			return refusal(stdout, "canon: "+err.Error(), "canon could not list the project's files", "fix what the line above names, then run canon check again")
 		}
@@ -208,6 +213,25 @@ func leadingQuote(s string) (quoted, rest string, ok bool) {
 	return quoted, s[len(quoted):], err == nil
 }
 
+func gitIgnoreOf(dir string, file rules.File) (*files.GitIgnore, error) {
+	if !file.GitIgnore {
+		return nil, nil
+	}
+	reader, err := newGovernedReader(dir)
+	if err != nil {
+		return nil, err
+	}
+	defer reader.Close()
+	content, err := reader.Read(".gitignore")
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return files.ParseGitIgnore(content), nil
+}
+
 func runUncovered(dir string, stdout io.Writer) int {
 	file, problems, err := rules.Load(dir)
 	if code, refused := loadRefusal(stdout, err); refused {
@@ -216,7 +240,11 @@ func runUncovered(dir string, stdout io.Writer) int {
 	if len(problems) > 0 {
 		return refusal(stdout, "canon: "+problems[0], "uncovered needs a rules file with no schema problems", "fix what the line above names, then run canon uncovered again")
 	}
-	paths, err := files.List(dir, file.Ignore)
+	git, err := gitIgnoreOf(dir, file)
+	if err != nil {
+		return refusal(stdout, "canon: "+err.Error(), "canon could not read .gitignore", "fix what the line above names, then run canon uncovered again")
+	}
+	paths, err := files.List(dir, file.Ignore, git)
 	if err != nil {
 		return refusal(stdout, "canon: "+err.Error(), "canon could not list the project's files", "fix what the line above names, then run canon uncovered again")
 	}

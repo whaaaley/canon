@@ -1,0 +1,55 @@
+package files
+
+import (
+	"testing"
+
+	"github.com/whaaaley/canon/src/testtree"
+)
+
+func TestGitIgnore(t *testing.T) {
+	g := ParseGitIgnore([]byte("# comment\n\n*.log\n!keep.log\nbuild/\n/only-root.txt\ndocs/**/draft.md\n\\#hash\ntrail \n*.tm[!p]\n**/cache\nvendor/**\n"))
+	cases := []struct {
+		path  string
+		isDir bool
+		want  bool
+	}{
+		{"a.log", false, true},
+		{"deep/b.log", false, true},
+		{"keep.log", false, false},
+		{"build", true, true},
+		{"build", false, false},
+		{"src/build", true, true},
+		{"only-root.txt", false, true},
+		{"sub/only-root.txt", false, false},
+		{"docs/draft.md", false, true},
+		{"docs/a/b/draft.md", false, true},
+		{"#hash", false, true},
+		{"trail", false, true},
+		{"x.tmx", false, true},
+		{"x.tmp", false, false},
+		{"a/cache", true, true},
+		{"vendor/x/y.go", false, true},
+		{"comment", false, false},
+		{"src/a.go", false, false},
+	}
+	for _, c := range cases {
+		if got := g.Ignored(c.path, c.isDir); got != c.want {
+			t.Errorf("Ignored(%q, %v) = %v, want %v", c.path, c.isDir, got, c.want)
+		}
+	}
+	if n := testing.AllocsPerRun(20, func() { g.Ignored("deep/b.log", false) }); n != 0 {
+		t.Fatalf("Ignored allocates %v times, want 0", n)
+	}
+}
+
+func TestListSkipsGitIgnored(t *testing.T) {
+	root := testtree.With(t, map[string]string{"build/out.o": "x", "a.log": "x", "keep.log": "x", "src/a.go": "x", "build/keep.log": "x"})
+	got, err := List(root, nil, ParseGitIgnore([]byte("build/\n*.log\n!keep.log\n")))
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []string{"keep.log", "src/a.go"}
+	if len(got) != len(want) || got[0] != want[0] || got[1] != want[1] {
+		t.Fatalf("List = %v, want %v", got, want)
+	}
+}
