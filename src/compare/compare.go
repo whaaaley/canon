@@ -57,12 +57,21 @@ type load struct {
 	After  float64 `json:"after"`
 }
 
+var loadavgPath = "/proc/loadavg"
+
+var sysctlLoad = func() ([]byte, error) {
+	return exec.Command("sysctl", "-n", "vm.loadavg").Output()
+}
+
 var readLoad = func() float64 {
-	text, err := os.ReadFile("/proc/loadavg")
+	text, err := os.ReadFile(loadavgPath)
 	if err != nil {
-		return 0
+		text, err = sysctlLoad()
+		if err != nil {
+			return 0
+		}
 	}
-	first, _, _ := strings.Cut(string(text), " ")
+	first, _, _ := strings.Cut(strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(string(text)), "{")), " ")
 	value, err := strconv.ParseFloat(first, 64)
 	if err != nil {
 		return 0
@@ -516,11 +525,17 @@ var chartParts = []chartPart{
 	{"results-memory.svg", "Peak memory per check: canon, alint and ast-grep", []metric{{"Peak memory per check, in MiB (shorter is less)", "MiB", func(r row) float64 { return r.Memory.Median }}}},
 }
 
-const maxLoad = 1.5
+func maxLoad(goos string, cpus int) float64 {
+	if goos == "darwin" {
+		return float64(cpus) / 2
+	}
+	return 1.5
+}
 
 func busy(load float64, anyLoad bool) error {
-	if anyLoad || load <= maxLoad {
+	limit := maxLoad(runtime.GOOS, runtime.NumCPU())
+	if anyLoad || load <= limit {
 		return nil
 	}
-	return fmt.Errorf("compare: the one-minute load is %.2f, above %.1f, so other work would skew the timings; wait for a quiet machine, or set BENCH_ANY_LOAD=1 to run anyway", load, maxLoad)
+	return fmt.Errorf("compare: the one-minute load is %.2f, above %.1f, so other work would skew the timings; wait for a quiet machine, or set BENCH_ANY_LOAD=1 to run anyway", load, limit)
 }

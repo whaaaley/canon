@@ -195,3 +195,26 @@ func TestRefusesWhenBusy(t *testing.T) {
 		t.Fatalf("BENCH_ANY_LOAD=1: exit %d, output %q", code, out)
 	}
 }
+
+func TestReadLoadFallsBackToSysctlMacLoad(t *testing.T) {
+	originalPath, originalSysctl := loadavgPath, sysctlLoad
+	t.Cleanup(func() { loadavgPath, sysctlLoad = originalPath, originalSysctl })
+	loadavgPath = filepath.Join(t.TempDir(), "absent")
+	sysctlLoad = func() ([]byte, error) { return []byte("{ 1.23 4.56 7.89 }\n"), nil }
+	if got := readLoad(); got != 1.23 {
+		t.Fatalf("readLoad with sysctl output = %v, want 1.23", got)
+	}
+	sysctlLoad = func() ([]byte, error) { return nil, nil }
+	if got := readLoad(); got != 0 {
+		t.Fatalf("readLoad with empty sysctl output = %v, want 0", got)
+	}
+}
+
+func TestMaxLoadAllowsAnIdleMac(t *testing.T) {
+	if got := maxLoad("linux", 12); got != 1.5 {
+		t.Fatalf("linux limit %v, want 1.5", got)
+	}
+	if got := maxLoad("darwin", 8); got != 4 {
+		t.Fatalf("darwin limit %v, want 4", got)
+	}
+}
