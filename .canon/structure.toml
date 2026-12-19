@@ -408,15 +408,15 @@ They are a detail of when skipping is safe, so they stay beside the code that pr
 
 [[rule]]
 title = "Every lib part is fully covered, checked on every pull request"
-paths = ["scripts/check.sh", ".github/workflows/check.yaml"]
+paths = ["scripts/check", ".github/workflows/check.yaml"]
 claims = [
   { op = "contains", value = "go test -cover ./lib/..." },
   { op = "contains", value = "coverage: 100.0% of statements" },
-  { op = "contains", value = "run: scripts/check.sh coverage" },
+  { op = "contains", value = "run: scripts/check coverage" },
 ]
 why = """
 A lib part is copied into other tools as it is, so every line of it is tested where it is written rather than wherever it lands.
-scripts/check.sh coverage fails when any lib package is under 100% statement coverage, and the Check workflow runs it before each release.
+scripts/check coverage fails when any lib package is under 100% statement coverage, and the Check workflow runs it before each release.
 """
 
 [[rule.rejected]]
@@ -451,7 +451,7 @@ A part with a hot path pins it in its _hot_test.go instead, which the hot-path r
 
 [[rule]]
 title = "canon checks its own layout in its own rules"
-paths = ["README.md", "SKILL.md", "src/**", "scripts/check.sh", ".github/workflows/check.yaml"]
+paths = ["README.md", "SKILL.md", "src/**", "scripts/check", ".github/workflows/check.yaml"]
 claims = [
   { op = "contains", value = "canon's own rules, split by topic, its folder layout included" },
   { op = "contains", value = "exists = [" },
@@ -494,21 +494,6 @@ forbidden = true
 why = """
 assets/ holds only top-level SVG assets, keeping raster exports and stray files out of assets/.
 """
-
-[patterns.script-head]
-regex = '\A#!/usr/bin/env bash\nset -euo pipefail\n'
-hits = ["#!/usr/bin/env bash\nset -euo pipefail\ncd \"$(dirname \"$0\")/..\"\n"]
-misses = ["#!/bin/sh\nset -e\n", "#!/usr/bin/env bash\n# note\nset -euo pipefail\n"]
-
-[patterns.shell-case]
-regex = '(?m)^\s*case .* in$'
-hits = ["  case \"${1:-}\" in\n"]
-misses = ["# in case of failure\n"]
-
-[patterns.shell-upper-variable]
-regex = '(?m)^\s*(local |export )?[A-Z][A-Z0-9_]*='
-hits = ["SERIES=v0.5\n", "  export TAG=x\n"]
-misses = ["series=v0.5\n", "echo \"tag=$tag\" >> \"$GITHUB_OUTPUT\"\n"]
 
 
 [[rule]]
@@ -568,7 +553,17 @@ canon is a program, so its one root Go file is main.go with package main, the na
 A library names its root file after its package instead, as treescan does with treescan.go.
 """
 
-[patterns.compiled-source]
-regex = '\A(package \w+|use \w+|fn \w+|mod \w+)'
-hits = ["package main\n", "fn main() {}\n", "use std::io;\n"]
-misses = ["#!/usr/bin/env python3\nimport sys\n", "#!/usr/bin/env bash\nset -e\n"]
+[[rule]]
+title = "scripts holds only canon's own scripts"
+paths = ["scripts/**", "!scripts/bench-compare.sh", "!scripts/check", "!scripts/ci/create-release.sh", "!scripts/**/*.py"]
+kind = "file"
+forbidden = true
+why = """
+Files under scripts/ are restricted to scripts/check, scripts/bench-compare.sh, and scripts/ci/create-release.sh, keeping workflow wrappers and ad-hoc helpers out of canon.
+"""
+
+[[rule.rejected]]
+option = "Keep scripts/build and scripts/issues inside scripts/"
+why = """
+Canon's checks and release workflow run without build or issue wrappers.
+"""

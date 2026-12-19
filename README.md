@@ -250,7 +250,7 @@ canon/
     prefilter/                  Go regexp run only where a text every match needs appears
   results.json, results-*.svg  benchmark measurements and their three charts
   assets/                       README header graphic
-  scripts/                      check.sh, bench-compare.sh, ci/create-release.sh, and hooks/post-commit.sh
+  scripts/                      check, bench-compare.sh and ci/create-release.sh
   .github/workflows/            check.yaml and release.yaml
 ```
 
@@ -258,16 +258,13 @@ canon/
 
 Run each check from the repository's root:
 
-- `scripts/check.sh lint` checks formatting with `gofmt`, runs `go vet`, and runs [exhaustive](https://github.com/nishanths/exhaustive), which fails a `switch` on one of canon's enum types that leaves out a value.
-- `scripts/check.sh test` runs `go test ./...`, so every language's tests run.
+- `scripts/check lint` checks formatting with `gofmt`, runs `go vet`, and runs [exhaustive](https://github.com/nishanths/exhaustive), which fails a `switch` on one of canon's enum types that leaves out a value.
+- `scripts/check test` runs `go test ./...`, so every language's tests run.
   Tests that need files build them in their own temporary folders, and the Path checks also run every case in `fixtures/path`, and `lib/glob` runs every vector in `lib/glob/testdata`.
-- `scripts/check.sh coverage` runs the `lib/` tests with coverage and fails when any part is under 100% of statements.
-- `scripts/check.sh decisions` runs `canon check` on canon's own rules.
-- `scripts/check.sh bce` builds with the bounds-check report and fails when a hot file has more bounds checks than it pins.
-- `scripts/check.sh chart` fails unless `results.json` measures the newest release tag at the commit it points at, and each README chart URL names the latest commit that changed its SVG. It needs full Git history.
-
-A maintainer can turn on an optional post-commit hook: `scripts/hooks/post-commit.sh` runs `parity check --skip-missing` in the two sibling checkouts named in the script that compare themselves with canon, skips any that are absent, and always exits 0.
-Run `ln -s ../../scripts/hooks/post-commit.sh .git/hooks/post-commit` once per clone to turn it on; without such checkouts it does nothing.
+- `scripts/check coverage` runs the `lib/` tests with coverage and fails when any part is under 100% of statements.
+- `scripts/check decisions` runs `canon check` on canon's own rules.
+- `scripts/check bce` builds with the bounds-check report and fails when a hot file has more bounds checks than it pins.
+- `scripts/check chart` fails unless `results.json` measures the newest release tag at the commit it points at, and each README chart URL names the latest commit that changed its SVG. It needs full Git history.
 
 ## Releases
 
@@ -277,7 +274,7 @@ Run `ln -s ../../scripts/hooks/post-commit.sh .git/hooks/post-commit` once per c
   Without `--target`, the `gh` CLI would tag the default branch's newest commit instead.
 - A tag is never moved or reused, because the Go module proxy caches each version for good.
 - When the previous tag is already at HEAD, the release notes carry the head commit rather than an empty range.
-- It runs `scripts/check.sh chart` before tagging, so a stale chart stops the release before a tag exists.
+- It runs `scripts/check chart` before tagging, so a stale chart stops the release before a tag exists.
 
 ## Code style
 
@@ -291,7 +288,7 @@ Canon is written in Go with these dependencies:
 How the code is kept:
 
 - All system calls sit in files named for their platform, such as `src/cli/read_hot_unix.go` and `src/cli/read_hot_windows.go`.
-- `scripts/check.sh lint` checks formatting with `gofmt` and runs `go vet` and exhaustive.
+- `scripts/check lint` checks formatting with `gofmt` and runs `go vet` and exhaustive.
 - Each package's enum types live in its `types.go`, and `rules.Load` turns each string from `canon.toml` into one of them once.
 
 ## Unsupported

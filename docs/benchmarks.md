@@ -85,5 +85,5 @@ On Linux, `src/compare` turns off transparent huge pages for the tools it runs, 
 
 When the charts change, commit `results.json` and the three `results-*.svg` files first.
 Then run `git log -1 --abbrev=7 --format=%h -- results-time.svg`, and likewise for the memory and size charts, put each hash it prints in the `v` parameter of that chart's URL in README.md's Performance section, so browsers fetch the new image, and commit that change separately.
-Run `scripts/check.sh chart` to verify the URL before pushing both commits.
+Run `scripts/check chart` to verify the URL before pushing both commits.
 

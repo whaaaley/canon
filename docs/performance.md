@@ -50,7 +50,7 @@ Canon's rules ban the allocations visible in a hot file's text, and an `AllocsPe
 
 ## Bounds checks pinned per hot file
 
-`scripts/check.sh lint` builds with `-gcflags=-d=ssa/check_bce/debug=1` and counts the bounds checks the compiler leaves in each hot file.
+`scripts/check lint` builds with `-gcflags=-d=ssa/check_bce/debug=1` and counts the bounds checks the compiler leaves in each hot file.
 Each file has a pinned count in the script, and lint fails when a file holds more, so a change cannot add a bounds check to a hot loop unnoticed; a change that removes some lowers the count.
 Most that remain index tree-sitter's node tables, which the compiler cannot prove in range.
 

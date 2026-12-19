@@ -222,14 +222,21 @@ func gitIgnoreOf(dir string, file rules.File) (*files.GitIgnore, error) {
 		return nil, err
 	}
 	defer reader.Close()
-	content, err := reader.Read(".gitignore")
-	if errors.Is(err, fs.ErrNotExist) {
+	var all []byte
+	for _, name := range []string{".git/info/exclude", ".gitignore"} {
+		content, err := reader.Read(name)
+		if errors.Is(err, fs.ErrNotExist) {
+			continue
+		}
+		if err != nil {
+			return nil, err
+		}
+		all = append(append(all, content...), '\n')
+	}
+	if all == nil {
 		return nil, nil
 	}
-	if err != nil {
-		return nil, err
-	}
-	return files.ParseGitIgnore(content), nil
+	return files.ParseGitIgnore(all), nil
 }
 
 func runUncovered(dir string, stdout io.Writer) int {

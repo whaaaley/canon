@@ -4,7 +4,7 @@ cd "$(dirname "$0")/.."
 
 # Runs one of canon's checks, named by the first argument.
 lint() {
-  test -z "$(gofmt -l .)" || { gofmt -l .; exit 1; }
+  [ -z "$(gofmt -l .)" ] || { gofmt -l .; exit 1; }
   go vet ./...
   # Every switch on one of canon's own enum types names each value; regexp/syntax's enums are Go's, not canon's.
   go run github.com/nishanths/exhaustive/cmd/exhaustive@v0.18.0 -typeignore '^regexp/syntax\.' ./...
@@ -56,5 +56,5 @@ chart() {
   done
 }
 
-declare -F "${1:-}" >/dev/null || { echo "usage: scripts/check.sh lint|test|coverage|decisions|chart" >&2; exit 2; }
+declare -F "${1:-}" >/dev/null || { echo "usage: scripts/check lint|test|coverage|decisions|chart" >&2; exit 2; }
 "$@"

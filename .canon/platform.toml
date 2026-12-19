@@ -4,7 +4,7 @@ version = 4
 
 [[rule]]
 title = "Go with the standard library, one TOML parser, x/sys, treescan and tree-sitter grammars"
-paths = ["scripts/check.sh", "go.mod"]
+paths = ["scripts/check", "go.mod"]
 rules = [{ key = "code.language", op = "=", value = "go" }]
 claims = [
   { op = "contains", value = "gofmt -l ." },
@@ -154,7 +154,7 @@ It kept the scan on one goroutine and left most of a large project's time on the
 [[rule.rejected]]
 option = "Run on one processor"
 why = """
-It cost a millisecond on parity's rules for no further memory savings.
+It cost a millisecond on a sibling project's rules for no further memory savings.
 """
 
 [[rule.rejected]]

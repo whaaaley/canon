@@ -117,8 +117,9 @@ A TOML syntax error names the line number, and a schema problem names the key an
 
 `[keys]` names every setting a value rule may use, each with a `scope` of `file` or `project` and, optionally, the `values` it allows.
 `ignore` lists path patterns canon skips.
-`gitignore = true` makes canon also skip what the root `.gitignore` ignores, read by canon itself with no git: blank lines and `#` comments are skipped, a trailing `/` matches only folders, a `/` elsewhere anchors a pattern to the root, `*`, `?`, `[...]` and `**` match as in git, `!` re-includes a path whose folder is not ignored, and the last matching line decides.
-Nested `.gitignore` files, `.git/info/exclude` and the user's global excludes are not read, so every machine gives the same answer; list such paths in `ignore`.
+`gitignore = true` makes canon also skip what the root `.gitignore` and `.git/info/exclude` ignore, read by canon itself with no git, with `.gitignore` deciding where the two disagree: blank lines and `#` comments are skipped, a trailing `/` matches only folders, a `/` elsewhere anchors a pattern to the root, `*`, `?`, `[...]` and `**` match as in git, `!` re-includes a path whose folder is not ignored, and the last matching line decides.
+`.git/info/exclude` holds a clone's own local files, which no tracked file should name.
+Nested `.gitignore` files and the user's global excludes are not read, so every machine with the same clone gives the same answer; list such paths in `ignore`.
 Without `gitignore`, or with `false`, canon reads no `.gitignore`.
 `uses` is reserved for shared rule sets and must be empty.
 `version` is the file format's version, an integer, which is 4 today.

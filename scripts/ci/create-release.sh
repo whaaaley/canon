@@ -2,12 +2,13 @@
 set -euo pipefail
 cd "$(dirname "$0")/../.."
 
-# Cuts a release once the checks pass, incrementing the patch within the release series.
+# Cuts a release once the checks pass, counting the patch up within the release series.
+# Edit the series line to bump the minor when a feature ships.
 # Tags are never moved or reused, since a module proxy or registry caches each version for good.
 series=v0.7
 [ -n "${GITHUB_SHA:-}" ] || { echo "GITHUB_SHA is not set" >&2; exit 1; }
 # A stale chart stops the release before anything is tagged.
-scripts/check.sh chart
+scripts/check chart
 
 prev=$(git describe --tags --match 'v*' --abbrev=0 2>/dev/null || true)
 last=$(git tag -l "$series.*" --sort=-version:refname | awk -v prefix="$series." '
