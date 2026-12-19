@@ -448,6 +448,17 @@ func TestClashesPath(t *testing.T) {
 		same(t, problems)
 	})
 
+	t.Run("skips exists vs absent when the ban binds through an earlier pattern", func(t *testing.T) {
+		rules := []Rule{
+			{Name: "r1", Paths: []string{"src/{name}.tsx"}, Exists: []string{"src/${name}.test.ts"}},
+			{Name: "r2", Paths: []string{"src/{name}*.tsx", "src/{name}.tsx"}, Absent: []string{"src/${name}.test.ts"}},
+		}
+
+		problems, _ := Clashes(rules, nil, nil)
+
+		same(t, problems)
+	})
+
 	t.Run("skips exists vs absent in rules with other paths", func(t *testing.T) {
 		rules := []Rule{
 			{Name: "r1", Paths: []string{"src/{name}.tsx"}, Exists: []string{"src/${name}.test.ts"}},
