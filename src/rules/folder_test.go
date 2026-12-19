@@ -3,6 +3,7 @@ package rules
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"testing"
 
@@ -112,6 +113,9 @@ func TestFolder(t *testing.T) {
 	})
 
 	t.Run("returns a read error", func(t *testing.T) {
+		if runtime.GOOS == "windows" {
+			t.Skip("Windows ignores folder permission bits, so chmod cannot make .canon unreadable")
+		}
 		root := testtree.With(t, map[string]string{".canon/canon.toml": header})
 		if err := os.Chmod(filepath.Join(root, FolderName), 0o300); err != nil {
 			t.Fatal(err)
