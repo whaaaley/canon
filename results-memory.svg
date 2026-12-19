@@ -1,47 +1,47 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 514" role="img" aria-label="Peak memory per check: canon, alint and ast-grep. Median of 15 runs, go1.27.4 on linux amd64">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 514" role="img" aria-label="Peak memory per check: canon, alint and ast-grep. Median of 15 runs, go1.27.5 on darwin arm64">
 <style>.label, .value, .title, .heading { font: 13px ui-sans-serif, system-ui, sans-serif; fill: #6e7781 } .title { font-size: 14px; font-weight: 600 } .value { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px } .heading { font-weight: 600; fill: #8c959f } .section { font: 600 13px ui-sans-serif, system-ui, sans-serif; fill: #6e7781 } .theirs { fill: #8c959f; fill-opacity: 0.6 } .ours { fill: #2f81f7 }</style>
 <text x="0" y="16" class="title">Peak memory per check: canon, alint and ast-grep</text>
-<text x="720" y="16" text-anchor="end" class="label">Median of 15 runs, go1.27.4 on linux amd64</text>
+<text x="720" y="16" text-anchor="end" class="label">Median of 15 runs, go1.27.5 on darwin arm64</text>
 <rect x="0" y="29" width="12" height="12" rx="2" class="ours"/>
-<text x="18" y="40" class="label">canon v0.7.4</text>
+<text x="18" y="40" class="label">canon v0.7.5</text>
 <rect x="126" y="29" width="12" height="12" rx="2" class="theirs"/>
 <text x="144" y="40" class="label">alint 0.24.0, ast-grep 0.51.4</text>
 <text x="0" y="78" class="section">canon, 190 files</text>
 <text x="0" y="102" class="heading">Peak memory per check, in MiB (shorter is less)</text>
 <text x="0" y="121" class="label">canon</text>
-<rect x="110" y="110" width="78.2" height="14" rx="3" class="ours"/>
+<rect x="110" y="110" width="102.3" height="14" rx="3" class="ours"/>
 <text x="720" y="121" text-anchor="end" class="value">8.2 MiB</text>
 <text x="0" y="143" class="label">alint</text>
-<rect x="110" y="132" width="126.2" height="14" rx="3" class="theirs"/>
-<text x="720" y="143" text-anchor="end" class="value">13.3 MiB</text>
+<rect x="110" y="132" width="147.7" height="14" rx="3" class="theirs"/>
+<text x="720" y="143" text-anchor="end" class="value">11.8 MiB</text>
 <text x="0" y="165" class="label">ast-grep</text>
 <rect x="110" y="154" width="520.0" height="14" rx="3" class="theirs"/>
-<text x="720" y="165" text-anchor="end" class="value">54.7 MiB</text>
+<text x="720" y="165" text-anchor="end" class="value">41.5 MiB</text>
 <text x="0" y="202" class="section">10000 generated files, 10007 files</text>
 <text x="0" y="226" class="heading">Peak memory per check, in MiB (shorter is less)</text>
 <text x="0" y="245" class="label">canon</text>
-<rect x="110" y="234" width="362.0" height="14" rx="3" class="ours"/>
-<text x="720" y="245" text-anchor="end" class="value">13.4 MiB</text>
+<rect x="110" y="234" width="303.7" height="14" rx="3" class="ours"/>
+<text x="720" y="245" text-anchor="end" class="value">14.1 MiB</text>
 <text x="0" y="267" class="label">alint</text>
 <rect x="110" y="256" width="520.0" height="14" rx="3" class="theirs"/>
-<text x="720" y="267" text-anchor="end" class="value">19.3 MiB</text>
+<text x="720" y="267" text-anchor="end" class="value">24.2 MiB</text>
 <text x="0" y="289" class="label">ast-grep</text>
-<rect x="110" y="278" width="468.5" height="14" rx="3" class="theirs"/>
-<text x="720" y="289" text-anchor="end" class="value">17.4 MiB</text>
+<rect x="110" y="278" width="260.7" height="14" rx="3" class="theirs"/>
+<text x="720" y="289" text-anchor="end" class="value">12.1 MiB</text>
 <text x="0" y="326" class="section">Code patterns, 10000 generated files lacking their words, 10004 files</text>
 <text x="0" y="350" class="heading">Peak memory per check, in MiB (shorter is less)</text>
 <text x="0" y="369" class="label">canon</text>
-<rect x="110" y="358" width="461.8" height="14" rx="3" class="ours"/>
-<text x="720" y="369" text-anchor="end" class="value">12.4 MiB</text>
+<rect x="110" y="358" width="520.0" height="14" rx="3" class="ours"/>
+<text x="720" y="369" text-anchor="end" class="value">13.1 MiB</text>
 <text x="0" y="391" class="label">ast-grep</text>
-<rect x="110" y="380" width="520.0" height="14" rx="3" class="theirs"/>
-<text x="720" y="391" text-anchor="end" class="value">14.0 MiB</text>
+<rect x="110" y="380" width="420.5" height="14" rx="3" class="theirs"/>
+<text x="720" y="391" text-anchor="end" class="value">10.6 MiB</text>
 <text x="0" y="428" class="section">Code patterns, 10000 generated files parsed, 10004 files</text>
 <text x="0" y="452" class="heading">Peak memory per check, in MiB (shorter is less)</text>
 <text x="0" y="471" class="label">canon</text>
-<rect x="110" y="460" width="513.6" height="14" rx="3" class="ours"/>
-<text x="720" y="471" text-anchor="end" class="value">13.8 MiB</text>
+<rect x="110" y="460" width="520.0" height="14" rx="3" class="ours"/>
+<text x="720" y="471" text-anchor="end" class="value">14.1 MiB</text>
 <text x="0" y="493" class="label">ast-grep</text>
-<rect x="110" y="482" width="520.0" height="14" rx="3" class="theirs"/>
-<text x="720" y="493" text-anchor="end" class="value">14.0 MiB</text>
+<rect x="110" y="482" width="389.3" height="14" rx="3" class="theirs"/>
+<text x="720" y="493" text-anchor="end" class="value">10.6 MiB</text>
 </svg>
