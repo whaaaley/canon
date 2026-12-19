@@ -1,6 +1,7 @@
 package main
 
 import (
+	"debug/buildinfo"
 	"encoding/json"
 	"fmt"
 	"os"
@@ -29,6 +30,7 @@ type spread struct {
 type row struct {
 	Tool    string `json:"tool"`
 	Version string `json:"version"`
+	Commit  string `json:"commit,omitempty"`
 	Time    spread `json:"time"`
 	Memory  spread `json:"memory"`
 }
@@ -209,7 +211,8 @@ func measure(name, dir, scratch string, runs int, tools []tool, checks []check) 
 		}
 	}
 	for i, t := range tools {
-		r := row{t.name, versionOf(t), spreadOf(seconds[i][1:]), spreadOf(mib[i][1:])}
+		version, commit := versionOf(t)
+		r := row{t.name, version, commit, spreadOf(seconds[i][1:]), spreadOf(mib[i][1:])}
 		w.Rows = append(w.Rows, r)
 		fmt.Fprintf(os.Stderr, "%s: %s %.1f ms %.1f MiB\n", name, t.name, r.Time.Median, r.Memory.Median)
 	}
@@ -219,23 +222,41 @@ func measure(name, dir, scratch string, runs int, tools []tool, checks []check) 
 
 var versionPattern = regexp.MustCompile(`v?[0-9]+\.[0-9]+\.[0-9]+[^\s,)]*`)
 
-func versionOf(t tool) string {
-	cmd := exec.Command(t.run[0], "--version")
+func versionOf(t tool) (string, string) {
 	if t.name == "canon" {
-		cmd = exec.Command("git", "describe", "--tags", "--always", "--dirty")
+		return canonVersion(t.run[0])
 	}
-	text, err := cmd.Output()
+	text, err := exec.Command(t.run[0], "--version").Output()
 	if err != nil {
 		fail(fmt.Sprintf("compare: reading the %s version: %v", t.name, err))
-	}
-	if t.name == "canon" {
-		return strings.TrimSpace(string(text))
 	}
 	v := versionPattern.FindString(string(text))
 	if v == "" {
 		fail(fmt.Sprintf("compare: no version in %s --version output: %q", t.name, text))
 	}
-	return v
+	return v, ""
+}
+
+var readBuild = buildinfo.ReadFile
+
+func canonVersion(path string) (string, string) {
+	info, err := readBuild(path)
+	if err != nil {
+		fail(fmt.Sprintf("compare: reading canon's build info: %v", err))
+	}
+	settings := map[string]string{}
+	for _, s := range info.Settings {
+		settings[s.Key] = s.Value
+	}
+	commit := settings["vcs.revision"]
+	if commit == "" || settings["vcs.modified"] != "false" {
+		fail("compare: canon was not built from a clean commit, so its numbers could not be tied to one")
+	}
+	text, err := exec.Command("git", "describe", "--tags", "--always", commit).Output()
+	if err != nil {
+		fail(fmt.Sprintf("compare: naming canon's commit %s: %v", commit, err))
+	}
+	return strings.TrimSpace(string(text)), commit
 }
 
 func cleanConfigs(dir string) {

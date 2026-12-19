@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime/debug"
 	"strings"
 	"testing"
 )
@@ -45,6 +46,15 @@ func TestComparisonReportsAllTools(t *testing.T) {
 	git("-c", "user.name=Test", "-c", "user.email=test@example.invalid",
 		"-c", "commit.gpgsign=false", "commit", "-qm", "fixture")
 	git("tag", "v1.2.3")
+	head, err := exec.Command("git", "-C", project, "rev-parse", "HEAD").Output()
+	if err != nil {
+		t.Fatal(err)
+	}
+	originalRead := readBuild
+	t.Cleanup(func() { readBuild = originalRead })
+	readBuild = func(string) (*debug.BuildInfo, error) {
+		return &debug.BuildInfo{Settings: []debug.BuildSetting{{Key: "vcs.revision", Value: strings.TrimSpace(string(head))}, {Key: "vcs.modified", Value: "false"}}}, nil
+	}
 	source := filepath.Join(root, "upstream")
 	if err := os.Mkdir(source, 0o755); err != nil {
 		t.Fatal(err)
@@ -125,6 +135,9 @@ func TestComparisonReportsAllTools(t *testing.T) {
 	}
 	for i, row := range result.Workloads[1].Rows {
 		want := tools[i]
+		if (row.Tool == "canon") != (row.Commit != "") {
+			t.Errorf("row %s has commit %q; only canon's row names one", row.Tool, row.Commit)
+		}
 		if row.Tool != want.name || row.Version != want.version || row.Time.Median <= 0 {
 			t.Errorf("unexpected result row: %+v, want %s %s", row, want.name, want.version)
 		}

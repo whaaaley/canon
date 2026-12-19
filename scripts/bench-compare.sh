@@ -6,9 +6,10 @@ astgrep=$(realpath "$2")
 project=$(realpath "${3:-.}")
 cd "$(dirname "$0")/.."
 
-# Times canon against alint and ast-grep on the shared checks, BENCH_RUNS times each (15 by default).
+# Times canon at CANON_REF, the newest tag by default, against alint and ast-grep on the shared checks, BENCH_RUNS times each (15 by default).
 work=$(mktemp -d)
-trap 'rm -rf "$work"' EXIT
-go build -o "$work/canon" .
+trap 'git worktree remove --force "$work/canon-src" 2>/dev/null; rm -rf "$work"' EXIT
+git worktree add -q --detach "$work/canon-src" "${CANON_REF:-$(git describe --tags --abbrev=0)}"
+(cd "$work/canon-src" && go build -o "$work/canon" .)
 go build -o "$work/compare" ./src/compare
 "$work/compare" "${BENCH_RUNS:-15}" "$work/canon" "$alint" "$astgrep" "$project"
