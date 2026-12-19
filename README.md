@@ -161,7 +161,7 @@ Canon needs no version control. It checks the tree under the folder containing `
 The charts time canon against alint and ast-grep at the versions they name.
 [docs/benchmarks.md](docs/benchmarks.md) explains how to run canon's own Go benchmarks, profile a workload, and rerun the comparison.
 [docs/performance.md](docs/performance.md) explains each technique that keeps a check fast.
-[Compared with other tools](#compared-with-other-tools) sets out what each tool checks beyond the shared checks.
+[Compared with other tools](#compared-with-other-tools) sets out what each of the three tools checks beyond the nine shared checks.
 
 ### Time
 
