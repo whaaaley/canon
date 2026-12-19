@@ -246,7 +246,8 @@ Run each check from the repository's root:
   Tests that need files build them in their own temporary folders, and the Path checks also run every case in `fixtures/path`, and `lib/glob` runs every vector in `lib/glob/testdata`.
 - `scripts/check.sh coverage` runs the `lib/` tests with coverage and fails when any part is under 100% of statements.
 - `scripts/check.sh decisions` runs `canon check` on canon's own rules.
-- `scripts/check.sh chart` checks the README image URL against the latest commit that changed `results.svg`. It needs full Git history.
+- `scripts/check.sh bce` builds with the bounds-check report and fails when a hot file has more bounds checks than it pins.
+- `scripts/check.sh chart` fails unless `results.json` measures the newest release tag at the commit it points at, and the README image URL names the latest commit that changed `results.svg`. It needs full Git history.
 
 A maintainer can turn on an optional post-commit hook: `scripts/hooks/post-commit.sh` runs `parity check --skip-missing` in the two sibling checkouts named in the script that compare themselves with canon, skips any that are absent, and always exits 0.
 Run `ln -s ../../scripts/hooks/post-commit.sh .git/hooks/post-commit` once per clone to turn it on; without such checkouts it does nothing.

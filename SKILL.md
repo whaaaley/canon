@@ -32,7 +32,7 @@ Each migration ships with a rollback for operators.
 """
 ```
 
-Run `canon check` and use the output to decide what to fix.
+Run `canon check` and use the output to decide what to fix. Run `canon uncovered` to list the files no rule governs, each one to cover with a rule or delete.
 
 - **Exit 2:** Canon could not run. Check the directory, config version, and error message.
 - **Exit 1:** Fix schema errors first, since they stop the tree check. For a stale pattern, check the path spelling, kind, and ignore list. Empty folders do not count, and `forbidden` and `absent` rules are exempt. For conflicts, reconcile the named rules' overlapping requirements. For failed checks, fix the files or revise the rule if the requirement changed.
