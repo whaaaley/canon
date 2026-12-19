@@ -4,7 +4,7 @@ cd "$(dirname "$0")/../.."
 
 # Cuts a release once the checks pass, incrementing the patch within the release series.
 # Tags are never moved or reused, since a module proxy or registry caches each version for good.
-series=v0.6
+series=v0.7
 [ -n "${GITHUB_SHA:-}" ] || { echo "GITHUB_SHA is not set" >&2; exit 1; }
 # A stale chart stops the release before anything is tagged.
 scripts/check.sh chart
