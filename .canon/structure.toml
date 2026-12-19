@@ -567,3 +567,8 @@ why = """
 canon is a program, so its one root Go file is main.go with package main, the name most Go programs use and the first file a reader looks for.
 A library names its root file after its package instead, as treescan does with treescan.go.
 """
+
+[patterns.compiled-source]
+regex = '\A(package \w+|use \w+|fn \w+|mod \w+)'
+hits = ["package main\n", "fn main() {}\n", "use std::io;\n"]
+misses = ["#!/usr/bin/env python3\nimport sys\n", "#!/usr/bin/env bash\nset -e\n"]
