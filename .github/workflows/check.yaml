@@ -19,7 +19,7 @@ jobs:
   check:
     name: Check
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
       - name: Clone repository
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
@@ -47,15 +47,15 @@ jobs:
 
       - name: Library coverage
         if: ${{ !cancelled() }}
-        run: scripts/check coverage
+        run: scripts/check.sh coverage
 
       - name: Canon rules
         if: ${{ !cancelled() }}
-        run: scripts/check decisions
+        run: scripts/check.sh decisions
 
       - name: Chart revision
         if: ${{ !cancelled() }}
-        run: scripts/check chart
+        run: scripts/check.sh chart
 
   # canon builds and runs on Linux, macOS and Windows, so vet and the tests run on each.
   test:
@@ -65,7 +65,7 @@ jobs:
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 10
+    timeout-minutes: 25
     steps:
       - name: Clone repository
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
@@ -76,6 +76,17 @@ jobs:
         uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
+
+      # Code patterns parse through tree-sitter's C runtime by cgo; built with cgo off, canon refuses code patterns but runs every other check.
+      - name: Build without cgo
+        env:
+          CGO_ENABLED: "0"
+        run: go build ./...
+
+      - name: Build with cgo
+        env:
+          CGO_ENABLED: "1"
+        run: go build ./...
 
       - name: Vet
         run: go vet ./...

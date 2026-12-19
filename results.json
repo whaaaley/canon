@@ -8,48 +8,48 @@
   "workloads": [
     {
       "name": "canon",
-      "files": 130,
+      "files": 128,
       "rows": [
         {
           "tool": "canon",
-          "version": "v0.5.3-dirty",
+          "version": "v0.5.4-dirty",
           "time": {
-            "min": 5.790416,
-            "median": 6.225038,
-            "max": 8.784029
+            "min": 7.070397,
+            "median": 8.004511,
+            "max": 9.171724
           },
           "memory": {
-            "min": 4.375,
-            "median": 4.5,
-            "max": 4.75
+            "min": 7.28515625,
+            "median": 7.64453125,
+            "max": 7.80859375
           }
         },
         {
           "tool": "alint",
           "version": "0.24.0",
           "time": {
-            "min": 11.028848,
-            "median": 11.411334,
-            "max": 12.742867
+            "min": 10.816184,
+            "median": 11.296315,
+            "max": 12.996288
           },
           "memory": {
-            "min": 12.53125,
-            "median": 12.703125,
-            "max": 12.94921875
+            "min": 12.484375,
+            "median": 12.6796875,
+            "max": 13.046875
           }
         },
         {
           "tool": "ast-grep",
           "version": "0.51.4",
           "time": {
-            "min": 28.45914,
-            "median": 32.498849,
-            "max": 37.75111
+            "min": 29.499773,
+            "median": 35.193555,
+            "max": 44.601178999999995
           },
           "memory": {
-            "min": 22.13671875,
-            "median": 23.21875,
-            "max": 23.7578125
+            "min": 23.33984375,
+            "median": 23.9140625,
+            "max": 24.42578125
           }
         }
       ]
@@ -60,47 +60,132 @@
       "rows": [
         {
           "tool": "canon",
-          "version": "v0.5.3-dirty",
+          "version": "v0.5.4-dirty",
           "time": {
-            "min": 56.886618,
-            "median": 60.144814999999994,
-            "max": 69.68234600000001
+            "min": 57.885116000000004,
+            "median": 64.28954300000001,
+            "max": 80.52123499999999
           },
           "memory": {
-            "min": 9.34375,
-            "median": 9.8671875,
-            "max": 10.37109375
+            "min": 12.99609375,
+            "median": 13.51171875,
+            "max": 13.6953125
           }
         },
         {
           "tool": "alint",
           "version": "0.24.0",
           "time": {
-            "min": 129.994465,
-            "median": 138.41503699999998,
-            "max": 148.449693
+            "min": 128.632906,
+            "median": 138.555926,
+            "max": 148.305249
           },
           "memory": {
-            "min": 19.13671875,
-            "median": 19.2578125,
-            "max": 19.78515625
+            "min": 18.91796875,
+            "median": 19.2421875,
+            "max": 19.50390625
           }
         },
         {
           "tool": "ast-grep",
           "version": "0.51.4",
           "time": {
-            "min": 360.23095900000004,
-            "median": 390.26770100000005,
-            "max": 462.20722600000005
+            "min": 377.07168,
+            "median": 409.42954799999995,
+            "max": 464.703464
           },
           "memory": {
-            "min": 16.92578125,
-            "median": 17.50390625,
-            "max": 17.79296875
+            "min": 16.90625,
+            "median": 17.43359375,
+            "max": 17.70703125
           }
         }
       ]
+    },
+    {
+      "name": "Code patterns, 10000 generated files lacking their words",
+      "files": 10004,
+      "rows": [
+        {
+          "tool": "canon",
+          "version": "v0.5.4-dirty",
+          "time": {
+            "min": 40.074271,
+            "median": 42.523914000000005,
+            "max": 53.27317
+          },
+          "memory": {
+            "min": 12.01953125,
+            "median": 12.41015625,
+            "max": 12.72265625
+          }
+        },
+        {
+          "tool": "ast-grep",
+          "version": "0.51.4",
+          "time": {
+            "min": 325.58508800000004,
+            "median": 357.116146,
+            "max": 419.60188
+          },
+          "memory": {
+            "min": 13.81640625,
+            "median": 14.2109375,
+            "max": 14.42578125
+          }
+        }
+      ]
+    },
+    {
+      "name": "Code patterns, 10000 generated files parsed",
+      "files": 10004,
+      "rows": [
+        {
+          "tool": "canon",
+          "version": "v0.5.4-dirty",
+          "time": {
+            "min": 331.40355300000004,
+            "median": 346.138737,
+            "max": 406.634911
+          },
+          "memory": {
+            "min": 13.421875,
+            "median": 13.98046875,
+            "max": 14.44140625
+          }
+        },
+        {
+          "tool": "ast-grep",
+          "version": "0.51.4",
+          "time": {
+            "min": 331.667807,
+            "median": 364.679386,
+            "max": 415.099463
+          },
+          "memory": {
+            "min": 13.84375,
+            "median": 14.125,
+            "max": 14.60546875
+          }
+        }
+      ]
+    }
+  ],
+  "sizes": [
+    {
+      "tool": "canon",
+      "version": "v0.5.4-dirty",
+      "lines": 11521
+    },
+    {
+      "tool": "alint",
+      "version": "0.24.0",
+      "lines": 290980
+    },
+    {
+      "tool": "ast-grep",
+      "version": "0.51.4",
+      "lines": 41148
     }
   ]
 }

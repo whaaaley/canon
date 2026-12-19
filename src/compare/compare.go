@@ -15,21 +15,9 @@ import (
 )
 
 type check struct {
-	kind string
+	kind checkKind
 	glob string
 	text string
-}
-
-var sharedChecks = []check{
-	{"forbid", "**/*.go", "panic("},
-	{"forbid", "**/*.go", "fmt.Print("},
-	{"forbid", "**/*.go", "TODO"},
-	{"forbid", "**/*.go", "FIXME"},
-	{"forbid", "**/*.md", "lorem ipsum"},
-	{"forbidPattern", "**/*.go", `[\t(,] ?([Kk]ind|[Oo]p|[Ss]cope|[Ss]ide)(, \w+)* string\b`},
-	{"forbidPattern", "**/*.go", `\b([Kk]ind|[Oo]p|[Ss]cope|[Ss]ide) ?[!=]= ?"`},
-	{"require", "**/*.go", "package main"},
-	{"require", "**/*.md", "## License"},
 }
 
 type spread struct {
@@ -59,6 +47,22 @@ type results struct {
 	Checks    int        `json:"checks"`
 	Runs      int        `json:"runs"`
 	Workloads []workload `json:"workloads"`
+	Sizes     []size     `json:"sizes"`
+}
+
+type size struct {
+	Tool    string `json:"tool"`
+	Version string `json:"version"`
+	Lines   int    `json:"lines"`
+}
+
+type upstream struct {
+	repo, tag, ext string
+}
+
+var upstreams = map[string]upstream{
+	"alint":    {"https://github.com/asamarts/alint", "v%s", ".rs"},
+	"ast-grep": {"https://github.com/ast-grep/ast-grep", "%s", ".rs"},
 }
 
 const (
@@ -89,6 +93,7 @@ func main() {
 		{"alint", []string{os.Args[3], "check", "--format", "json"}, writeAlint},
 		{"ast-grep", []string{os.Args[4], "scan", "--no-ignore", "vcs"}, writeAstGrep},
 	}
+	codeTools := []tool{tools[0], tools[2]}
 
 	scratch, err := os.MkdirTemp("", "compare")
 	if err != nil {
@@ -103,7 +108,7 @@ func main() {
 	must(os.MkdirAll(dir, 0o755))
 	listed, err := exec.Command("git", "-C", abs, "ls-files", "-z").Output()
 	must(err)
-	cmd := exec.Command("rsync", "-a", "--from0", "--files-from=-", "--exclude=sgconfig.yml", "--exclude=sgrules", "--exclude=.alint.yml", "--exclude=canon.toml", "--exclude=decisions.toml", abs+"/", dir+"/")
+	cmd := exec.Command("rsync", "-a", "--from0", "--ignore-missing-args", "--files-from=-", "--exclude=sgconfig.yml", "--exclude=sgrules", "--exclude=.alint.yml", "--exclude=canon.toml", "--exclude=.canon", "--exclude=decisions.toml", abs+"/", dir+"/")
 	cmd.Stdin = strings.NewReader(string(listed))
 	if outText, err := cmd.CombinedOutput(); err != nil {
 		fail("compare: copying " + os.Args[5] + ": " + string(outText))
@@ -112,6 +117,11 @@ func main() {
 
 	wide := filepath.Join(scratch, "wide")
 	writeWide(wide)
+	skipped := filepath.Join(scratch, "skipped")
+	writeCode(skipped, "var example = \"text without the prohibited token\"")
+	parsed := filepath.Join(scratch, "parsed")
+	writeCode(parsed, "var example = \"text naming panic and Fatal and Print\"")
+	files := widePackages * wideFilesPerPackage
 	out := results{
 		Go:       runtime.Version(),
 		Platform: runtime.GOOS,
@@ -120,9 +130,25 @@ func main() {
 		Checks:   len(sharedChecks),
 		Runs:     runs,
 		Workloads: []workload{
-			measure(project, dir, scratch, runs, tools),
-			measure(fmt.Sprintf("%d generated files", widePackages*wideFilesPerPackage), wide, scratch, runs, tools),
+			measure(project, dir, scratch, runs, tools, sharedChecks),
+			measure(fmt.Sprintf("%d generated files", files), wide, scratch, runs, tools, sharedChecks),
+			measure(fmt.Sprintf("Code patterns, %d generated files lacking their words", files), skipped, scratch, runs, codeTools, codeChecks),
+			measure(fmt.Sprintf("Code patterns, %d generated files parsed", files), parsed, scratch, runs, codeTools, codeChecks),
 		},
+	}
+
+	for _, r := range out.Workloads[0].Rows {
+		source := abs
+		ext := ".go"
+		if u, ok := upstreams[r.Tool]; ok {
+			source, ext = filepath.Join(scratch, "source-"+r.Tool), u.ext
+			clone := exec.Command("git", "clone", "-q", "--depth", "1", "--branch", fmt.Sprintf(u.tag, r.Version), u.repo, source)
+			if text, err := clone.CombinedOutput(); err != nil {
+				fail("compare: cloning " + u.repo + ": " + string(text))
+			}
+		}
+		out.Sizes = append(out.Sizes, size{r.Tool, r.Version, countLines(source, ext)})
+		fmt.Fprintf(os.Stderr, "size: %s %d lines\n", r.Tool, out.Sizes[len(out.Sizes)-1].Lines)
 	}
 
 	text, err := json.MarshalIndent(out, "", "  ")
@@ -147,25 +173,43 @@ func writeWide(dir string) {
 	must(exec.Command("git", "-C", dir, "init", "-q").Run())
 }
 
-func measure(name, dir, scratch string, runs int, tools []tool) workload {
+func writeCode(dir, line string) {
+	body := []byte("package sample\n" + strings.Repeat(line+"\n", 40))
+	for i := range widePackages {
+		folder := filepath.Join(dir, "src", fmt.Sprintf("pkg%02d", i))
+		must(os.MkdirAll(folder, 0o755))
+		for j := range wideFilesPerPackage {
+			must(os.WriteFile(filepath.Join(folder, fmt.Sprintf("file%04d.go", j)), body, 0o644))
+		}
+	}
+	must(os.WriteFile(filepath.Join(dir, "README.md"), []byte("# Sample\n"), 0o644))
+	must(exec.Command("git", "-C", dir, "init", "-q").Run())
+}
+
+func measure(name, dir, scratch string, runs int, tools []tool, checks []check) workload {
 	cleanConfigs(dir)
 	for _, t := range tools {
-		t.write(dir, sharedChecks)
+		t.write(dir, checks)
 	}
 	w := workload{Name: name, Files: countFiles(dir)}
 	for _, t := range tools {
-		var seconds, mib []float64
 		probe := exec.Command(t.run[0], t.run[1:]...)
 		probe.Dir = dir
 		text, _ := probe.CombinedOutput()
 		if code := probe.ProcessState.ExitCode(); code != 0 && code != 1 {
 			fail(fmt.Sprintf("compare: %s exited %d in %s:\n%s", t.name, code, name, text))
 		}
-		for range runs + 1 {
-			seconds = append(seconds, timeWall(dir, t.run)*1000)
-			mib = append(mib, measureRSS(dir, scratch, t.run))
+	}
+	seconds := make([][]float64, len(tools))
+	mib := make([][]float64, len(tools))
+	for range runs + 1 {
+		for i, t := range tools {
+			seconds[i] = append(seconds[i], timeWall(dir, t.run)*1000)
+			mib[i] = append(mib[i], measureRSS(dir, scratch, t.run))
 		}
-		r := row{t.name, versionOf(t), spreadOf(seconds[1:]), spreadOf(mib[1:])}
+	}
+	for i, t := range tools {
+		r := row{t.name, versionOf(t), spreadOf(seconds[i][1:]), spreadOf(mib[i][1:])}
 		w.Rows = append(w.Rows, r)
 		fmt.Fprintf(os.Stderr, "%s: %s %.1f ms %.1f MiB\n", name, t.name, r.Time.Median, r.Memory.Median)
 	}
@@ -196,6 +240,7 @@ func versionOf(t tool) string {
 
 func cleanConfigs(dir string) {
 	_ = os.Remove(filepath.Join(dir, "canon.toml"))
+	_ = os.RemoveAll(filepath.Join(dir, ".canon"))
 	_ = os.Remove(filepath.Join(dir, "decisions.toml"))
 	_ = os.Remove(filepath.Join(dir, ".alint.yml"))
 	_ = os.Remove(filepath.Join(dir, "sgconfig.yml"))
@@ -268,14 +313,19 @@ func writeCanon(dir string, rules []check) {
 	for i, c := range rules {
 		lines = append(lines, "", "[[rule]]", fmt.Sprintf("title = %q", "check "+strconv.Itoa(i+1)), fmt.Sprintf("paths = [%q]", c.glob), `why = "shared check"`)
 		switch c.kind {
-		case "forbid":
+		case forbid:
 			lines = append(lines, fmt.Sprintf(`claims = [{ op = "not contains", value = %q }]`, c.text))
-		case "forbidPattern":
+		case forbidPattern:
 			name := "pattern-" + strconv.Itoa(len(patterns)/5+1)
 			lines = append(lines, fmt.Sprintf(`claims = [{ op = "not matches", pattern = %q }]`, name))
 			samples := patternSamples[c.text]
 			patterns = append(patterns, "", "[patterns."+name+"]", fmt.Sprintf("regex = %q", c.text), fmt.Sprintf("hits = [%q]", samples[0]), fmt.Sprintf("misses = [%q]", samples[1]))
-		case "require":
+		case forbidCode:
+			name := "code-" + strconv.Itoa(i+1)
+			lines = append(lines, fmt.Sprintf(`claims = [{ op = "not matches", pattern = %q }]`, name))
+			samples := codeSamples[c.text]
+			patterns = append(patterns, "", "[patterns."+name+"]", `language = "go"`, fmt.Sprintf("code = %q", c.text), fmt.Sprintf("hits = [%q]", samples[0]), fmt.Sprintf("misses = [%q]", samples[1]))
+		case require:
 			lines = append(lines, fmt.Sprintf(`claims = [{ op = "contains", value = %q, each = true }]`, c.text))
 		}
 	}
@@ -288,12 +338,14 @@ func writeAlint(dir string, rules []check) {
 	for i, c := range rules {
 		lines = append(lines, fmt.Sprintf("  - id: check-%d", i+1), "    level: error")
 		switch c.kind {
-		case "forbid":
+		case forbid:
 			lines = append(lines, "    kind: file_content_forbidden", fmt.Sprintf("    paths: %q", c.glob), fmt.Sprintf("    pattern: %q", regexp.QuoteMeta(c.text)))
-		case "forbidPattern":
+		case forbidPattern:
 			lines = append(lines, "    kind: file_content_forbidden", fmt.Sprintf("    paths: %q", c.glob), fmt.Sprintf("    pattern: %q", c.text))
-		case "require":
+		case require:
 			lines = append(lines, "    kind: file_content_matches", fmt.Sprintf("    paths: %q", c.glob), fmt.Sprintf("    pattern: %q", regexp.QuoteMeta(c.text)))
+		case forbidCode:
+			fail("alint has no code checks")
 		}
 	}
 	must(os.WriteFile(filepath.Join(dir, ".alint.yml"), []byte(strings.Join(lines, "\n")+"\n"), 0o644))
@@ -302,8 +354,13 @@ func writeAlint(dir string, rules []check) {
 func writeAstGrep(dir string, rules []check) {
 	var lines []string
 	for i, c := range rules {
+		if c.kind == forbidCode {
+			context := "'func f() { " + c.text + " }'"
+			lines = append(lines, "---", fmt.Sprintf("id: check-%d", i+1), "language: go", "severity: error", "message: shared check", fmt.Sprintf("files: [%q]", c.glob), "rule:", "  pattern:", "    context: "+context, "    selector: call_expression")
+			continue
+		}
 		pattern := regexp.QuoteMeta(c.text)
-		if c.kind == "forbidPattern" {
+		if c.kind == forbidPattern {
 			pattern = c.text
 		}
 		language, root := "go", "source_file"
@@ -312,7 +369,7 @@ func writeAstGrep(dir string, rules []check) {
 		}
 		lines = append(lines, "---", fmt.Sprintf("id: check-%d", i+1), "language: "+language, "severity: error", "message: shared check", fmt.Sprintf("files: [%q]", c.glob), "rule:", "  kind: "+root)
 		quoted := "'" + strings.ReplaceAll(pattern, "'", "''") + "'"
-		if c.kind == "require" {
+		if c.kind == require {
 			lines = append(lines, "  not:", "    regex: "+quoted)
 		} else {
 			lines = append(lines, "  regex: "+quoted)
@@ -327,6 +384,48 @@ func spreadOf(values []float64) spread {
 	sorted := slices.Clone(values)
 	slices.Sort(sorted)
 	return spread{sorted[0], sorted[len(sorted)/2], sorted[len(sorted)-1]}
+}
+
+var skippedDir = regexp.MustCompile(`(^|/)(vendor|third_party|testdata|fixtures|grammars)/`)
+
+func countLines(dir, ext string) int {
+	listed, err := exec.Command("git", "-C", dir, "ls-files", "-z", "--cached", "--others", "--exclude-standard").Output()
+	must(err)
+	total := 0
+	for name := range strings.SplitSeq(strings.TrimRight(string(listed), "\x00"), "\x00") {
+		if filepath.Ext(name) != ext || skippedDir.MatchString(name) {
+			continue
+		}
+		text, err := os.ReadFile(filepath.Join(dir, name))
+		must(err)
+		total += codeLines(string(text))
+	}
+	return total
+}
+
+func codeLines(text string) int {
+	if strings.Contains(text, "Code generated") || strings.Contains(text, "@generated") {
+		return 0
+	}
+	n, block := 0, false
+	for line := range strings.SplitSeq(text, "\n") {
+		line = strings.TrimSpace(line)
+		switch {
+		case block:
+			if _, after, ok := strings.Cut(line, "*/"); ok {
+				block = false
+				if strings.TrimSpace(after) != "" {
+					n++
+				}
+			}
+		case line == "" || strings.HasPrefix(line, "//"):
+		case strings.HasPrefix(line, "/*"):
+			block = !strings.Contains(line, "*/")
+		default:
+			n++
+		}
+	}
+	return n
 }
 
 func draw(out results) string {
@@ -388,6 +487,28 @@ func draw(out results) string {
 			}
 		}
 	}
+	if len(out.Sizes) > 0 {
+		y += 26
+		lines = append(lines, fmt.Sprintf(`<text x="0" y="%d" class="section">Size of each project</text>`, y))
+		y += 24
+		lines = append(lines, fmt.Sprintf(`<text x="0" y="%d" class="heading">Lines of code, without blanks, comments or generated code (shorter is smaller)</text>`, y))
+		y += 8
+		longest := 0
+		for _, sz := range out.Sizes {
+			longest = max(longest, sz.Lines)
+		}
+		for _, sz := range out.Sizes {
+			cls := "theirs"
+			if sz.Tool == "canon" {
+				cls = "ours"
+			}
+			lines = append(lines,
+				fmt.Sprintf(`<text x="0" y="%d" class="label">%s</text>`, y+11, sz.Tool),
+				fmt.Sprintf(`<rect x="%d" y="%d" width="%.1f" height="%d" rx="3" class="%s"/>`, barX, y, max(float64(sz.Lines)/float64(longest)*barMax, 2.0), barH, cls),
+				fmt.Sprintf(`<text x="%d" y="%d" text-anchor="end" class="value">%d lines</text>`, width, y+11, sz.Lines))
+			y += rowStep
+		}
+	}
 	head := []string{
 		fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" role="img" aria-label="%s. %s">`, width, y+10, title, subtitle),
 	}
@@ -403,9 +524,4 @@ func must(err error) {
 func fail(message string) {
 	fmt.Fprintln(os.Stderr, message)
 	os.Exit(2)
-}
-
-var patternSamples = map[string][2]string{
-	`[\t(,] ?([Kk]ind|[Oo]p|[Ss]cope|[Ss]ide)(, \w+)* string\b`: {"func f(kind string) {}\n", "func f(kind Kind) {}\n"},
-	`\b([Kk]ind|[Oo]p|[Ss]cope|[Ss]ide) ?[!=]= ?"`:              {"if kind == \"dir\" {\n", "if kind == Dir {\n"},
 }

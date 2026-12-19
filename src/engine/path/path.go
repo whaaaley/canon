@@ -219,30 +219,33 @@ func (s *Scope) Contains(other *Scope) bool {
 	return s.exactMachine().Subset(other.exactMachine())
 }
 
-func (s *Scope) Overlaps(other *Scope) bool {
-	_, ok := s.Overlap(other)
-	return ok
+func (s *Scope) Overlap(other *Scope) (string, bool) {
+	shared, overlaps, _ := s.Decide(other)
+	return shared, overlaps
 }
 
-func (s *Scope) Overlap(other *Scope) (string, bool) {
-	if s == nil || other == nil || len(s.patterns) == 0 || len(other.patterns) == 0 || s.Negated || other.Negated {
-		return "", false
+func (s *Scope) Decide(other *Scope) (string, bool, bool) {
+	if s == nil || other == nil || len(s.patterns) == 0 || len(other.patterns) == 0 {
+		return "", false, true
+	}
+	if s.Negated || other.Negated {
+		return "", false, false
 	}
 	for _, t := range s.positive {
 		if sample, ok := t.Sample(); ok && t.Matches(sample) && AnyMatches(other.positive, sample) {
-			return sample, true
+			return sample, true, true
 		}
 	}
 	for _, t := range other.positive {
 		if sample, ok := t.Sample(); ok && t.Matches(sample) && AnyMatches(s.positive, sample) {
-			return sample, true
+			return sample, true, true
 		}
 	}
 	if !s.Exact || !other.Exact || s.Language == "" || other.Language == "" {
-		return "", false
+		return "", false, false
 	}
 	witness, meets, decided := s.exactMachine().Meets(other.exactMachine())
-	return witness, meets && decided
+	return witness, meets && decided, decided
 }
 
 func (s *Scope) Single() (string, bool) {

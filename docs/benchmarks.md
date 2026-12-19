@@ -1,6 +1,6 @@
 # Benchmarks
 
-[Back to the README](README.md#performance)
+[Back to the README](../README.md#performance)
 
 ## Go benchmarks
 
@@ -33,7 +33,7 @@ go tool pprof -top -alloc_space "$profile_dir/cli.test" "$profile_dir/heap.out"
 
 ## Compare command-line tools
 
-The chart at the top of the [README](README.md) times canon against [alint](https://github.com/asamarts/alint) and [ast-grep](https://ast-grep.github.io), two other tools that check a repository's files against its rules, and records each run's peak memory.
+The chart at the top of the [README](../README.md) times canon against [alint](https://github.com/asamarts/alint) and [ast-grep](https://ast-grep.github.io), two other tools that check a repository's files against its rules, and records each run's peak memory.
 All three run the same nine text checks on Go and Markdown files:
 
 - five forbidden-text checks;
@@ -42,7 +42,7 @@ All three run the same nine text checks on Go and Markdown files:
 
 ast-grep reports only matches inside the files it reads, so it cannot state that a file exists, and the chart leaves out canon's and alint's file-existence checks.
 ast-grep also skips a file of zero bytes, so it cannot report an empty file that lacks a required text; the trees in the chart hold no empty Go or Markdown file.
-A test in `bench/compare` runs all three tools on one small tree and checks that they report the same problems in the same files, apart from that empty file.
+A test in `src/compare` runs all three tools on one small tree and checks that they report the same problems in the same files, apart from that empty file.
 
 They run on two trees: a copy of this repository, and 10,000 generated Go files in 20 folders, the same shape as `BenchmarkCheck/Wide`.
 Each tool gets those checks in its own format: `canon.toml` for canon, `.alint.yml` for alint, and `sgconfig.yml` with one rules file for ast-grep.
@@ -64,7 +64,7 @@ These tools were tried or considered and left out:
 
 - [Semgrep](https://semgrep.dev) ran all nine text checks with the same results as canon and alint, but one run over the 10,000-file tree took about 50 seconds, against about 60 ms for canon; it is built for deep code analysis, not fast checks.
 - [Archgate](https://cli.archgate.dev) states rules as decision records with TypeScript checks run by its own runtime, and is far less used than the tools in the chart.
-- [konsistent](https://github.com/vercel-labs/konsistent) checks repository layout rather than file text and does not target low latency; see [Prior art](README.md#prior-art) for how canon's Path checks relate to it.
+- [konsistent](https://github.com/vercel-labs/konsistent) checks repository layout rather than file text and does not target low latency; see [Prior art](../README.md#prior-art) for how canon's Path checks relate to it.
 
 The chart covers the nine shared checks above.
 It leaves out canon's Value checks, `sync` comparisons and rule clash analysis, which the other tools do not have.
@@ -72,17 +72,17 @@ It leaves out canon's Value checks, `sync` comparisons and rule clash analysis, 
 To run it, install alint and ast-grep, then from this repository's root:
 
 ```sh
-scripts/bench-compare "$(command -v alint)" "$(command -v ast-grep)"
+scripts/bench-compare.sh "$(command -v alint)" "$(command -v ast-grep)"
 ```
 
-`scripts/bench-compare` builds canon and `bench/compare` from the working tree, then rewrites `results.json` and `results.svg`.
+`scripts/bench-compare.sh` builds canon and `src/compare` from the working tree, then rewrites `results.json` and `results.svg`.
 It needs `rsync` and GNU time: `/usr/bin/time` on Linux, or `gtime` from Homebrew's `gnu-time` on macOS.
-`bench/compare` copies tracked files, generates the large tree, writes each tool's rules into the copy, warms the file cache with one untimed run, and times `BENCH_RUNS` runs (15 by default).
+`src/compare` copies tracked files, generates the large tree, writes each tool's rules into the copy, warms the file cache with one untimed run, and times `BENCH_RUNS` runs (15 by default).
 Each run is its own process, so memory is the whole peak, including each tool's runtime.
-Memory is read through GNU time, because a process Linux forks inherits its parent's peak memory, which would add `bench/compare`'s own Go heap to every tool.
-On Linux, `bench/compare` turns off transparent huge pages for the tools it runs, since whether a process is given one 2 MiB page more or less would otherwise move its peak memory by 2 MiB from run to run.
+Memory is read through GNU time, because a process Linux forks inherits its parent's peak memory, which would add `src/compare`'s own Go heap to every tool.
+On Linux, `src/compare` turns off transparent huge pages for the tools it runs, since whether a process is given one 2 MiB page more or less would otherwise move its peak memory by 2 MiB from run to run.
 
 When the chart changes, commit `results.json` and `results.svg` first.
 Then run `git log -1 --abbrev=7 --format=%h -- results.svg`, put the hash it prints in the `v` parameter of the chart's URL at the top of README.md, so browsers fetch the new image, and commit that change separately.
-Run `scripts/check chart` to verify the URL before pushing both commits.
+Run `scripts/check.sh chart` to verify the URL before pushing both commits.
 

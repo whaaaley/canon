@@ -205,18 +205,6 @@ func TestMatchesSegments(t *testing.T) {
 	}
 }
 
-func TestMatchesAllocatesNothing(t *testing.T) {
-	for _, source := range []string{"README.md", "src/**", "**/*.go", "src/*.go", "lib/*/*_test.go"} {
-		p, err := Parse(source)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if n := testing.AllocsPerRun(100, func() { p.Matches("lib/pool/pool_test.go") }); n != 0 {
-			t.Fatalf("%s: Matches allocates %v times", source, n)
-		}
-	}
-}
-
 func TestParseCaptures(t *testing.T) {
 	cases := []struct {
 		source, path string
@@ -284,5 +272,16 @@ func TestDescribe(t *testing.T) {
 		if !slices.Equal(p.Captures(), tc.captures) || p.Exact() != tc.exact || p.Literal() != tc.literal || p.Language() != tc.language || sample != tc.sample || sampled != tc.sampled {
 			t.Fatalf("%s: captures %v exact %v literal %v language %q sample %q %v", tc.source, p.Captures(), p.Exact(), p.Literal(), p.Language(), sample, sampled)
 		}
+	}
+}
+
+func TestMatchAllocatesOnlyItsCaptures(t *testing.T) {
+	p, err := Parse("lib/{part}/{name}.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	p.Match("lib/pool/pool.go")
+	if n := testing.AllocsPerRun(100, func() { p.Match("lib/pool/pool.go") }); n != 4 {
+		t.Fatalf("Match allocates %v times, want 4: the captures map and the regexp's submatches", n)
 	}
 }

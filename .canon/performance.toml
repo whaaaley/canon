@@ -1,0 +1,177 @@
+version = 4
+
+# Benchmarks
+
+[[rule]]
+title = "The README charts canon against alint and ast-grep on shared checks"
+paths = ["README.md"]
+claims = [
+  { op = "matches", pattern = "chart-image-url" },
+  { op = "contains", value = "nine shared text checks" },
+]
+why = """
+The benchmark times canon against alint and ast-grep on nine shared text checks, each written in the tool's own format, on a copy of this repository and on 10,000 generated Go files, plotting median time and peak memory.
+Value checks and clashes between rules have no counterpart in the other tools, so the chart leaves them out.
+The chart URL uses a Git commit as its cache key. The chart revision check verifies that commit against Git history.
+"""
+
+[[rule.rejected]]
+option = "Include konsistent in the benchmark chart"
+why = """
+konsistent does not check plain file text and does not target low latency, so it cannot run the shared text-and-path suite and skews the chart; docs/benchmarks.md explains the omission in prose instead.
+"""
+
+[[rule.rejected]]
+option = "The README charts only Canon on real rules files from several projects"
+why = """
+A chart of canon alone cannot show how it compares with the tools a project would otherwise pick.
+"""
+
+[[rule.rejected]]
+option = "The README charts canon's time and memory against an earlier version"
+why = """
+A comparison with an earlier release read as a competitor chart.
+"""
+
+[[rule.rejected]]
+option = "Keep a separate bench repository"
+why = """
+canon's single Go module does not need one.
+"""
+
+[[rule]]
+title = "The README benchmark chart has its SVG and raw results"
+paths = ["README.md"]
+kind = "file"
+exists = ["results.svg", "results.json"]
+why = """
+The README embeds results.svg and readers can inspect results.json for the measurements behind it.
+"""
+
+[[rule]]
+title = "The comparison script builds the benchmark runner"
+paths = ["scripts/bench-compare.sh"]
+claims = [{ op = "contains", value = "go build -o \"$work/compare\" ./src/compare" }]
+why = """
+The comparison builds the runner and Canon from the working tree so measurements reflect the source under test.
+"""
+
+# Hot paths
+
+[[rule]]
+title = "Hot-path files avoid obvious allocations"
+paths = ["src/**/*_hot.go", "src/**/*_hot_*.go", "lib/**/*_hot.go", "lib/**/*_hot_*.go", "!src/**/*_test.go", "!lib/**/*_test.go"]
+kind = "file"
+claims = [
+  { op = "not contains", value = "make(" },
+  { op = "not contains", value = "new(" },
+  { op = "not contains", value = "append(" },
+  { op = "not contains", value = "fmt." },
+  { op = "not contains", value = "[]byte(" },
+  { op = "not matches", pattern = "inline-func-literal" },
+]
+why = """
+Code in a _hot.go file runs once per governed file, per batch item or per match, the loops profiling shows most of a check's time is spent in, so it must not allocate per call.
+A file is marked hot only when a profile of BenchmarkCheck/Wide or BenchmarkCheck/Code shows it there, as .saga/design/lib-hot.md records for lib/.
+A function that returns a fresh value, such as glob.Match's captures map, is not hot: its result is its allocation, and its own test pins the count.
+These claims ban the allocations visible in the text; the colocated AllocsPerRun test catches the rest, such as values escaping to the heap.
+"""
+
+[[rule]]
+title = "Every hot-path file has an allocation test"
+paths = ["{top:matches(^(src|lib)$)}/{area}/{name}_hot.go", "{top:matches(^(src|lib)$)}/{area}/{name}_hot_{platform}.go", "!**/*_test.go"]
+exists = ["${top}/${area}/${name}_hot_test.go"]
+why = """
+Text claims cannot see escape analysis, so each hot file carries a testing.AllocsPerRun test that fails when its per-file work allocates.
+"""
+
+[[rule]]
+title = "Every hot-path file one folder deeper has an allocation test"
+paths = ["{top:matches(^(src|lib)$)}/{area}/{sub}/{name}_hot.go", "{top:matches(^(src|lib)$)}/{area}/{sub}/{name}_hot_{platform}.go", "!**/*_test.go"]
+exists = ["${top}/${area}/${sub}/${name}_hot_test.go"]
+why = """
+The rule above binds one folder under src/ or lib/; this one holds parts nested a folder deeper, such as src/engine/code, to the same test.
+"""
+
+[[rule]]
+title = "Every hot-path test tests allocations"
+paths = ["src/**/*_hot_test.go", "lib/**/*_hot_test.go"]
+claims = [{ op = "contains", value = "testing.AllocsPerRun(", each = true }]
+why = """
+A hot test file that tested nothing would satisfy the rule that each hot file has one.
+"""
+
+# Size
+
+[[rule]]
+title = "The chart counts each tool's lines of code the same way"
+paths = ["src/compare/compare.go"]
+claims = [
+  { op = "contains", value = "\"--depth\", \"1\", \"--branch\"" },
+  { op = "contains", value = "strings.Contains(text, \"Code generated\") || strings.Contains(text, \"@generated\")" },
+  { op = "contains", value = "(vendor|third_party|testdata|fixtures|grammars)" },
+]
+why = """
+The chart's last panel shows each tool's size, so canon is held to staying small enough for one person to read, not only fast.
+The harness shallow-clones alint and ast-grep at the very versions it times and counts each project the same way: every non-blank line outside comments in tracked files of its main language, Go for canon and Rust for the others, tests included.
+It leaves out generated files, marked "Code generated" or "@generated", and vendored, fixture and generated-model folders, since nobody writes or reads those lines by hand.
+"""
+
+[[rule.rejected]]
+option = "Count only code that ships, leaving tests out"
+why = """
+Rust keeps unit tests inside source files, so leaving tests out would need a Rust parser and would count Go and Rust differently.
+"""
+
+[[rule.rejected]]
+option = "Count every language in each repository"
+why = """
+Bindings, editor plugins and websites in other languages say little about the checker each tool is, and would swing the bars with each tool's packaging.
+"""
+
+[[rule.rejected]]
+option = "Count lines from each tool's published crates or module"
+why = """
+canon is not published as source the same way, and the crates leave out files the repositories hold, so the three counts would not match.
+"""
+
+[[rule]]
+title = "Hot files call nothing slow"
+paths = ["src/**/*_hot*.go", "lib/**/*_hot*.go", "!**/*_test.go"]
+claims = [
+  { op = "not contains", value = "\"fmt\"" },
+  { op = "not contains", value = "\"reflect\"" },
+  { op = "not contains", value = "\"time\"" },
+  { op = "not contains", value = "\"os\"" },
+  { op = "not contains", value = "sync.Mutex" },
+  { op = "not contains", value = "chan " },
+  { op = "not contains", value = "\tgo " },
+  { op = "not contains", value = "panic(" },
+]
+why = """
+A hot file runs per byte, node or file, so formatting, reflection, clocks, system calls, locks, channels, goroutines and panics each cost more there than the work around them.
+None appear in canon's hot files today; this rule keeps it that way, and system calls stay in the platform files read_hot.go calls through.
+"""
+
+[[rule.rejected]]
+option = "Also ban errors.New, defer and string or []byte conversions"
+why = """
+read_hot.go holds two package-level errors.New sentinels and one defer per file, and match_hot.go compares through string() without allocating; the allocation tests already catch the conversions and defers that cost.
+"""
+
+[[rule]]
+title = "Every hot test file holds a benchmark"
+paths = ["src/**/*_hot_test.go", "lib/**/*_hot_test.go"]
+claims = [
+  { op = "contains", value = "func Benchmark", each = true },
+  { op = "contains", value = "b.ReportAllocs()", each = true },
+]
+why = """
+Each hot file has a benchmark of its hot path beside its allocation test, reporting allocations, so a change to it can be compared with benchstat before and after.
+"""
+
+[[rule.rejected]]
+option = "One benchmark of the whole check only"
+why = """
+BenchmarkCheck shows that something got slower, not which hot path did; a benchmark per hot file points at it.
+"""

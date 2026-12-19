@@ -28,9 +28,7 @@ func TestClashesText(t *testing.T) {
 		problems, _ := Clashes(rules, nil, nil)
 
 		want := []string{`Conflict: r1 and r2 cannot both hold on src/*.go: r1 contains "foo" requires "foo", which r2 not contains "foo" forbids`}
-		if !slices.Equal(problems, want) {
-			t.Fatalf("problems = %v, want %v", problems, want)
-		}
+		same(t, problems, want...)
 	})
 
 	t.Run("passes when the required rule's paths reach past the forbidden rule's", func(t *testing.T) {
@@ -41,9 +39,7 @@ func TestClashesText(t *testing.T) {
 
 		problems, _ := Clashes(rules, nil, []string{"src/a.go"})
 
-		if len(problems) != 0 {
-			t.Fatalf("problems = %v, want none", problems)
-		}
+		same(t, problems)
 	})
 
 	t.Run("skips a text pair when either rule has a ! negation", func(t *testing.T) {
@@ -54,9 +50,7 @@ func TestClashesText(t *testing.T) {
 
 		problems, _ := Clashes(rules, nil, nil)
 
-		if len(problems) != 0 {
-			t.Fatalf("problems = %v, want none", problems)
-		}
+		same(t, problems)
 	})
 
 	t.Run("skips a text pair when either rule has kind dir", func(t *testing.T) {
@@ -67,9 +61,7 @@ func TestClashesText(t *testing.T) {
 
 		problems, _ := Clashes(rules, nil, nil)
 
-		if len(problems) != 0 {
-			t.Fatalf("problems = %v, want none", problems)
-		}
+		same(t, problems)
 	})
 
 	t.Run("skips a text pair when either rule is gated", func(t *testing.T) {
@@ -80,9 +72,7 @@ func TestClashesText(t *testing.T) {
 
 		problems, _ := Clashes(rules, nil, nil)
 
-		if len(problems) != 0 {
-			t.Fatalf("problems = %v, want none", problems)
-		}
+		same(t, problems)
 	})
 
 	t.Run("skips a text pair when the forbidden rule has a ! negation", func(t *testing.T) {
@@ -93,9 +83,7 @@ func TestClashesText(t *testing.T) {
 
 		problems, _ := Clashes(rules, nil, nil)
 
-		if len(problems) != 0 {
-			t.Fatalf("problems = %v, want none", problems)
-		}
+		same(t, problems)
 	})
 
 	t.Run("skips a text pair when the forbidden rule has kind dir", func(t *testing.T) {
@@ -106,9 +94,7 @@ func TestClashesText(t *testing.T) {
 
 		problems, _ := Clashes(rules, nil, nil)
 
-		if len(problems) != 0 {
-			t.Fatalf("problems = %v, want none", problems)
-		}
+		same(t, problems)
 	})
 
 	t.Run("skips a text pair when the forbidden rule is gated", func(t *testing.T) {
@@ -119,9 +105,7 @@ func TestClashesText(t *testing.T) {
 
 		problems, _ := Clashes(rules, nil, nil)
 
-		if len(problems) != 0 {
-			t.Fatalf("problems = %v, want none", problems)
-		}
+		same(t, problems)
 	})
 
 	t.Run("reports a rule whose own claims clash as one that cannot hold", func(t *testing.T) {
@@ -132,9 +116,7 @@ func TestClashesText(t *testing.T) {
 		problems, _ := Clashes(rules, nil, nil)
 
 		want := []string{`Conflict: r1 cannot hold on src/*.go: r1 contains "foo" requires "foo", which r1 not contains "foo" forbids`}
-		if !slices.Equal(problems, want) {
-			t.Fatalf("problems = %v, want %v", problems, want)
-		}
+		same(t, problems, want...)
 	})
 
 	t.Run("reports a required pattern no text can match", func(t *testing.T) {
@@ -145,9 +127,7 @@ func TestClashesText(t *testing.T) {
 		problems, _ := Clashes(rules, nil, nil)
 
 		want := []string{`r4: matches "^a^" can hold on no file`}
-		if !slices.Equal(problems, want) {
-			t.Fatalf("problems = %v, want %v", problems, want)
-		}
+		same(t, problems, want...)
 	})
 
 	t.Run("passes a required pattern some text can match", func(t *testing.T) {
@@ -168,9 +148,7 @@ func TestClashesText(t *testing.T) {
 
 		problems, _ := Clashes(rules, nil, nil)
 
-		if len(problems) != 0 {
-			t.Fatalf("problems = %v, want none", problems)
-		}
+		same(t, problems)
 	})
 
 	t.Run("warns without failing when a text pair passes the search limit", func(t *testing.T) {
@@ -201,9 +179,7 @@ func TestClashesText(t *testing.T) {
 			`Conflict: r1 cannot hold on src/a.go: r1 contains "foo" requires "foo", which r1 not contains "foo" forbids`,
 			`Conflict: r1 and r2 cannot both hold on src/a.go: r1 contains "foo" requires "foo", which r2 not contains "foo" forbids`,
 		}
-		if !slices.Equal(problems, want) {
-			t.Fatalf("problems = %v, want %v", problems, want)
-		}
+		same(t, problems, want...)
 	})
 }
 
@@ -218,9 +194,7 @@ func TestClashesValue(t *testing.T) {
 		problems, _ := Clashes(rules, keys, nil)
 
 		want := []string{`Conflict: r4 and r9 cannot both hold for db.engine across the project: r4 allows = "sqlite", r9 allows = "postgres"`}
-		if !slices.Equal(problems, want) {
-			t.Fatalf("problems = %v, want %v", problems, want)
-		}
+		same(t, problems, want...)
 	})
 
 	t.Run("reports a nested file key clash without files on disk", func(t *testing.T) {
@@ -233,9 +207,7 @@ func TestClashesValue(t *testing.T) {
 		problems, _ := Clashes(rules, keys, nil)
 
 		want := []string{"Conflict: r1 and r2 cannot both hold for test.coverage on src/*.go: r1 allows >= 80, r2 allows <= 50"}
-		if !slices.Equal(problems, want) {
-			t.Fatalf("problems = %v, want %v", problems, want)
-		}
+		same(t, problems, want...)
 	})
 
 	t.Run("skips static file key clash when kinds differ", func(t *testing.T) {
@@ -247,9 +219,7 @@ func TestClashesValue(t *testing.T) {
 
 		problems, _ := Clashes(rules, keys, nil)
 
-		if len(problems) != 0 {
-			t.Fatalf("problems = %v, want none", problems)
-		}
+		same(t, problems)
 	})
 
 	t.Run("skips static file key clash when one rule has a ! negation", func(t *testing.T) {
@@ -261,9 +231,7 @@ func TestClashesValue(t *testing.T) {
 
 		problems, _ := Clashes(rules, keys, nil)
 
-		if len(problems) != 0 {
-			t.Fatalf("problems = %v, want none", problems)
-		}
+		same(t, problems)
 	})
 
 	t.Run("skips static file key clash when one rule has no kind and the other has one", func(t *testing.T) {
@@ -275,9 +243,7 @@ func TestClashesValue(t *testing.T) {
 
 		problems, _ := Clashes(rules, keys, nil)
 
-		if len(problems) != 0 {
-			t.Fatalf("problems = %v, want none", problems)
-		}
+		same(t, problems)
 	})
 
 	t.Run("compares non-nested file key rules per path on the tree", func(t *testing.T) {
@@ -311,9 +277,7 @@ func TestClashesValue(t *testing.T) {
 
 		problems, _ := Clashes(rules, keys, nil)
 
-		if len(problems) != 0 {
-			t.Fatalf("problems = %v, want none", problems)
-		}
+		same(t, problems)
 	})
 }
 
@@ -327,9 +291,7 @@ func TestClashesPath(t *testing.T) {
 		problems, _ := Clashes(rules, nil, nil)
 
 		want := []string{"Conflict: r12 and r20 cannot both hold: r12 needs src/ui/card.test.ts, which r20 forbids"}
-		if !slices.Equal(problems, want) {
-			t.Fatalf("problems = %v, want %v", problems, want)
-		}
+		same(t, problems, want...)
 	})
 
 	cases := []struct {
@@ -387,9 +349,7 @@ func TestClashesPath(t *testing.T) {
 
 		problems, _ := Clashes(rules, nil, nil)
 
-		if len(problems) != 0 {
-			t.Fatalf("problems = %v, want none", problems)
-		}
+		same(t, problems)
 	})
 
 	t.Run("skips exists vs absent when the rule has a kind", func(t *testing.T) {
@@ -399,9 +359,7 @@ func TestClashesPath(t *testing.T) {
 
 		problems, _ := Clashes(rules, nil, nil)
 
-		if len(problems) != 0 {
-			t.Fatalf("problems = %v, want none", problems)
-		}
+		same(t, problems)
 	})
 
 	t.Run("passes exists and absent in one rule naming different captures", func(t *testing.T) {
@@ -411,9 +369,7 @@ func TestClashesPath(t *testing.T) {
 
 		problems, _ := Clashes(rules, nil, nil)
 
-		if len(problems) != 0 {
-			t.Fatalf("problems = %v, want none", problems)
-		}
+		same(t, problems)
 	})
 
 	t.Run("known miss: an absent target with a pascal capture is not compared", func(t *testing.T) {
@@ -423,9 +379,7 @@ func TestClashesPath(t *testing.T) {
 
 		problems, _ := Clashes(rules, nil, nil)
 
-		if len(problems) != 0 {
-			t.Fatalf("problems = %v, want none", problems)
-		}
+		same(t, problems)
 	})
 
 	t.Run("warns instead of comparing exists and absent in a rule with a ! pattern", func(t *testing.T) {
@@ -447,9 +401,7 @@ func TestClashesPath(t *testing.T) {
 
 		problems, _ := Clashes(rules, nil, nil)
 
-		if len(problems) != 0 {
-			t.Fatalf("problems = %v, want none", problems)
-		}
+		same(t, problems)
 	})
 
 	t.Run("skips exists in one rule vs absent in another", func(t *testing.T) {
@@ -460,9 +412,7 @@ func TestClashesPath(t *testing.T) {
 
 		problems, _ := Clashes(rules, nil, nil)
 
-		if len(problems) != 0 {
-			t.Fatalf("problems = %v, want none", problems)
-		}
+		same(t, problems)
 	})
 }
 
@@ -497,5 +447,12 @@ func TestClashesRequiredPairs(t *testing.T) {
 				t.Fatalf("problems = %q, warnings = %q, want %q", problems, warnings, c.want)
 			}
 		})
+	}
+}
+
+func same(t *testing.T, problems []string, want ...string) {
+	t.Helper()
+	if !slices.Equal(problems, want) {
+		t.Fatalf("problems = %v, want %v", problems, want)
 	}
 }

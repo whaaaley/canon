@@ -1,0 +1,164 @@
+version = 4
+
+# Language, platform and runtime
+
+[[rule]]
+title = "Go with the standard library, one TOML parser, x/sys, treescan and tree-sitter grammars"
+paths = ["scripts/check.sh", "go.mod"]
+rules = [{ key = "code.language", op = "=", value = "go" }]
+claims = [
+  { op = "contains", value = "gofmt -l ." },
+  { op = "contains", value = "go vet ./..." },
+  { op = "contains", value = "github.com/pelletier/go-toml/v2" },
+  { op = "contains", value = "golang.org/x/sys" },
+  { op = "contains", value = "github.com/whaaaley/treescan" },
+  { op = "not contains", value = "gotreesitter" },
+  { op = "not contains", value = "BurntSushi/toml" },
+]
+why = """
+canon is written in Go, formatted by gofmt and checked by go vet, never Rust, using the standard library plus github.com/pelletier/go-toml/v2, golang.org/x/sys, github.com/whaaaley/treescan and the tree-sitter grammars of the languages code patterns parse.
+Every one is a Go module in go.mod, verified by Go's checksum database, and the repository copies no C.
+Go's standard library has no TOML parser, and pelletier/go-toml/v2 parses rules files faster with lower allocation overhead while reporting syntax error line numbers.
+golang.org/x/sys is the Go project's own system call package; it holds the openat and NtCreateFile calls Go's syscall package lacks on macOS, the BSDs and Windows.
+treescan compiles tree-sitter's C runtime in one file with its walk over each tree and hands back flat subtrees in one call into C per file; on 10,000 parsed files canon took 0.37 s and 13.6 MiB with it, against ast-grep's 0.35 s and 14.0 MiB.
+Each grammar comes through its own module's bindings/go package, and canon still builds with CGO_ENABLED=0, which refuses code patterns.
+"""
+
+[[rule.rejected]]
+option = "Go with the standard library"
+why = """
+Go's standard library has no TOML parser, so canon.toml needed one dependency.
+"""
+
+[[rule.rejected]]
+option = "github.com/BurntSushi/toml"
+why = """
+Upgraded to github.com/pelletier/go-toml/v2 for faster parsing and lower memory allocation.
+"""
+
+[[rule.rejected]]
+option = "github.com/odvcencio/gotreesitter, a pure-Go tree-sitter"
+why = """
+It kept canon free of cgo, but its grammar runtime, decoded tables and per-node views put a check of 10,000 parsed files at 28 MiB and 0.48 s against ast-grep's 14 MiB and 0.35 s.
+"""
+
+[[rule.rejected]]
+option = "Parsing through go-tree-sitter's Go API"
+why = """
+Its Go API reads the source and allocates through callbacks from C into Go, so a parse alone cost 4.5 s of CPU on 10,000 files against ast-grep's 3.5 s for parsing and matching.
+"""
+
+[[rule.rejected]]
+option = "Link the runtime go-tree-sitter compiles"
+why = """
+cgo compiles each package's C on its own, so the walk could not inline the runtime's calls, and the parsed tree took 0.57 s against 0.38 s with the runtime compiled in one file with the walk.
+"""
+
+[[rule.rejected]]
+option = "tree-sitter's C copied into canon, or as a git submodule"
+why = """
+go install builds from the module zip, which leaves out submodules, and copied C in canon needs pins, a script to rewrite it and a check that it matches upstream.
+treescan holds the copy instead, so canon holds no C, and a language joins only when its grammar publishes a usable Go module.
+"""
+
+[[rule]]
+title = "canon builds and runs on Linux, macOS and Windows"
+paths = ["README.md", "src/cli/read_hot_unix.go", "src/cli/read_hot_windows.go", ".github/workflows/check.yaml"]
+claims = [
+  { op = "contains", value = "builds and runs on Linux, macOS and Windows" },
+  { op = "contains", value = "unix.Openat" },
+  { op = "contains", value = "windows.NtCreateFile" },
+  { op = "contains", value = "macos-latest" },
+  { op = "contains", value = "windows-latest" },
+]
+why = """
+canon opens every folder and then the file relative to the one before without following a link: openat with O_NOFOLLOW on Linux, macOS and the BSDs, and NtCreateFile with FILE_OPEN_REPARSE_POINT on Windows, refusing a reparse point.
+The check workflow runs the tests on all three, so a change that breaks one fails before release.
+"""
+
+[[rule.rejected]]
+option = "Leave the platform unstated"
+why = """
+It let the README promise a go install that fails on macOS.
+"""
+
+[[rule.rejected]]
+option = "Support Linux alone"
+why = """
+canon is a tool agents run on whatever machine they are on, and the only Linux-specific code was one file opening folders, so 0.4 supports macOS and Windows too.
+"""
+
+[[rule]]
+title = "Platform code lives in files named for their platform"
+paths = ["src/**/*.go", "main.go", "!src/**/*_unix.go", "!src/**/*_windows.go", "!src/**/*_linux.go", "!src/**/*_unix_test.go", "!src/**/*_windows_test.go"]
+kind = "file"
+claims = [
+  { op = "not contains", value = '"syscall"' },
+  { op = "not contains", value = '"golang.org/x/sys/' },
+]
+why = """
+Every system call sits behind one boundary per platform, such as src/cli/read_hot_unix.go and src/cli/read_hot_windows.go, which implement the same small functions.
+The rest of canon calls only those, so it builds unchanged on every platform, and porting means adding one file.
+"""
+
+[[rule]]
+title = "canon collects garbage at a quarter of the live heap"
+paths = ["main.go"]
+claims = [
+  { op = "contains", value = "const gcPercent = 25" },
+  { op = "contains", value = "debug.SetGCPercent(gcPercent)" },
+]
+why = """
+canon check runs once and exits, so main.go sets Go's garbage collection percent to 25, keeping the heap from doubling past what is live without needing a per-machine memory limit.
+"""
+
+[[rule.rejected]]
+option = "Set a memory limit through debug.SetMemoryLimit"
+why = """
+It needs a size tuned per machine.
+"""
+
+[[rule.rejected]]
+option = "Leave Go's default GC percent of 100"
+why = """
+It let the heap double past what is live.
+"""
+
+[[rule]]
+title = "canon starts on two processors, scans large projects on up to ten, and compiles each pattern on first use"
+paths = ["main.go", "lib/prefilter/prefilter.go", "src/check/scan.go"]
+claims = [
+  { op = "contains", value = "const procs = 2" },
+  { op = "contains", value = "runtime.GOMAXPROCS(procs)" },
+  { op = "contains", value = "const maxProcs = 10" },
+  { op = "contains", value = "runtime.GOMAXPROCS(max(runtime.GOMAXPROCS(0), min(runtime.NumCPU(), maxProcs)))" },
+  { op = "contains", value = "p.CompareAndSwap(nil, regexp.MustCompile(source))" },
+  { op = "contains", value = "pool.Map(" },
+]
+why = """
+canon reads and tests governed files on a pool of workers, each with its own reader and buffer, and starts a second worker only past 512 files.
+It starts on two processors, since a small project runs on one worker and each further processor adds a garbage collection thread's memory and startup time.
+A scan of more than 512 files raises the processors to the machine's count, up to ten, for the scan: on 10,000 files eight workers cut a text check from 140 ms to 60 ms at the same peak memory.
+On 10,000 files every check must parse, ten workers took 0.33 s and 14.3 MB against eight's 0.37 s and 14.1 MB, and ast-grep's 0.36 s and 14.4 MB; twelve were no faster and used more memory than ast-grep.
+Compile parses each pattern, which refuses every pattern regexp.Compile refuses, and builds the regexp and the search machine only once a file or a search needs them, since the shortest-text prefilter leaves many regexps unrun.
+The regexp is stored with a compare-and-swap, so workers that need it at once build it safely and all keep the first.
+The case-folded prefilter searches with a KMP table built once per pattern, so it neither copies a file's text nor retries the literal at every byte.
+"""
+
+[[rule.rejected]]
+option = "Run every check on two processors"
+why = """
+It kept the scan on one goroutine and left most of a large project's time on the table: 140 ms against 60 ms on 10,000 files.
+"""
+
+[[rule.rejected]]
+option = "Run on one processor"
+why = """
+It cost a millisecond on parity's rules for no further memory savings.
+"""
+
+[[rule.rejected]]
+option = "Set GC percent below 25"
+why = """
+It measured no gain.
+"""

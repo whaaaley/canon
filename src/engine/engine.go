@@ -4,11 +4,9 @@ import (
 	"fmt"
 	"maps"
 	"slices"
-	"strconv"
 	"strings"
-	"unicode"
-	"unicode/utf8"
 
+	"github.com/whaaaley/canon/lib/shown"
 	"github.com/whaaaley/canon/src/engine/path"
 	"github.com/whaaaley/canon/src/engine/text"
 	"github.com/whaaaley/canon/src/engine/value"
@@ -34,6 +32,7 @@ func Clashes(rules []Rule, keys map[string]value.Key, paths []string) (problems,
 	warnings = append(warnings, textWarnings...)
 	problems = append(problems, valueClashes(rules, keys, paths)...)
 	pathProblems, pathWarnings := pathClashes(rules)
+	warnings = append(warnings, codePathWarnings(rules)...)
 	problems = append(problems, pathProblems...)
 	warnings = append(warnings, pathWarnings...)
 	return problems, warnings
@@ -77,8 +76,8 @@ func pathClashes(rules []Rule) ([]string, []string) {
 				switch verdict {
 				case text.Escapes:
 				case text.Clashes:
-					problems = append(problems, fmt.Sprintf("Conflict: %s: %s needs %s, which %s forbids", clashHead(a.Name, b.Name), a.Name, ShownPath(witness), b.Name))
-				case text.Undecided:
+					problems = append(problems, fmt.Sprintf("Conflict: %s: %s needs %s, which %s forbids", clashHead(a.Name, b.Name), a.Name, shown.Path(witness), b.Name))
+				case text.Undecided, text.Uncompared:
 					warnings = append(warnings, fmt.Sprintf("warning: %s and %s were not decided within the search limit", a.Name, b.Name))
 				}
 			}
@@ -105,8 +104,8 @@ func pathClashes(rules []Rule) ([]string, []string) {
 				switch verdict {
 				case text.Escapes:
 				case text.Clashes:
-					problems = append(problems, fmt.Sprintf("Conflict: %s cannot hold: %s needs %s, which %s forbids", a.Name, a.Name, ShownPath(readableWitness(witness)), a.Name))
-				case text.Undecided:
+					problems = append(problems, fmt.Sprintf("Conflict: %s cannot hold: %s needs %s, which %s forbids", a.Name, a.Name, shown.Path(readableWitness(witness)), a.Name))
+				case text.Undecided, text.Uncompared:
 					warnings = append(warnings, fmt.Sprintf("warning: %s was not decided within the search limit", a.Name))
 				}
 			}
@@ -192,11 +191,14 @@ func textClashes(rules []Rule) ([]string, []string) {
 			inside := a.scope.Contains(b.scope)
 			shared := ""
 			if !inside {
-				overlaps := false
+				overlaps, decided := false, true
 				if each {
-					shared, overlaps = a.scope.Overlap(b.scope)
+					shared, overlaps, decided = a.scope.Decide(b.scope)
 				}
 				if !overlaps {
+					if !decided && (codeIn(a.claims) || codeIn(b.claims)) {
+						warnings = append(warnings, fmt.Sprintf("warning: %s and %s were not compared, since %s", a.rule.Name, b.rule.Name, overlapReason(codeIn(a.claims) && codeIn(b.claims))))
+					}
 					continue
 				}
 			}
@@ -212,6 +214,8 @@ func textClashes(rules []Rule) ([]string, []string) {
 						problems = append(problems, fmt.Sprintf("Conflict: %s on %s: %s %s %s requires %q, which %s %s %s forbids", clashHead(a.rule.Name, b.rule.Name), clashPlace(inside, target, shared), a.rule.Name, claimOp(required), required.ShownValue(), witness, b.rule.Name, forbidden.Op, forbidden.ShownValue()))
 					case text.Undecided:
 						warnings = append(warnings, fmt.Sprintf("warning: %s and %s were not decided within the search limit", a.rule.Name, b.rule.Name))
+					case text.Uncompared:
+						warnings = append(warnings, fmt.Sprintf("warning: %s and %s were not compared, since %s", a.rule.Name, b.rule.Name, witness))
 					}
 				}
 			}
@@ -234,6 +238,17 @@ type scoped struct {
 	claims []*text.Claim
 }
 
+func overlapReason(bothCode bool) string {
+	if bothCode {
+		return "canon could not tell whether their paths overlap"
+	}
+	return text.Mixed
+}
+
+func codeIn(claims []*text.Claim) bool {
+	return slices.ContainsFunc(claims, (*text.Claim).Tree)
+}
+
 func requiredPairs(rules []scoped) ([]string, []string) {
 	var all []placed
 	for _, r := range rules {
@@ -250,18 +265,25 @@ func requiredPairs(rules []scoped) ([]string, []string) {
 			}
 			where, shared := sharedFile(a, b)
 			if !shared {
+				if (a.claim.Tree() || b.claim.Tree()) && a.claim.Each && b.claim.Each {
+					if _, _, decided := a.scope.Decide(b.scope); !decided {
+						warnings = append(warnings, fmt.Sprintf("warning: %s and %s were not compared, since %s", a.rule.Name, b.rule.Name, overlapReason(a.claim.Tree() && b.claim.Tree())))
+					}
+				}
 				continue
 			}
 			if slices.Equal(a.rule.Paths, b.rule.Paths) {
-				where = ShownPaths(a.rule.Paths)
+				where = shown.Paths(a.rule.Paths)
 			} else {
-				where = ShownPath(where)
+				where = shown.Path(where)
 			}
 			switch text.Coexist(a.claim, b.claim) {
 			case text.Clashes:
 				problems = append(problems, fmt.Sprintf("Conflict: %s on %s: no file can hold both %s %s %s and %s %s %s", clashHead(a.rule.Name, b.rule.Name), where, a.rule.Name, claimOp(a.claim), a.claim.ShownValue(), b.rule.Name, claimOp(b.claim), b.claim.ShownValue()))
 			case text.Undecided:
 				warnings = append(warnings, fmt.Sprintf("warning: %s and %s were not decided within the search limit", a.rule.Name, b.rule.Name))
+			case text.Uncompared:
+				warnings = append(warnings, fmt.Sprintf("warning: %s and %s were not compared, since %s", a.rule.Name, b.rule.Name, text.Reason(a.claim, b.claim)))
 			case text.Escapes:
 			}
 		}
@@ -287,9 +309,9 @@ func sharedFile(a, b placed) (string, bool) {
 
 func clashPlace(inside bool, target []string, shared string) string {
 	if inside {
-		return ShownPaths(target)
+		return shown.Paths(target)
 	}
-	return ShownPath(shared)
+	return shown.Path(shared)
 }
 
 func claimOp(c *text.Claim) string {
@@ -359,7 +381,7 @@ func keyClashes(rules []Rule, keys map[string]value.Key, paths []string, gated b
 				if inner, ok := innermostRule(rulesByName(participants, names)); ok {
 					targetRule = inner
 				}
-				problems = append(problems, fmt.Sprintf("Conflict: %s for %s on %s: %s", value.CannotHold(names), name, ShownPaths(scopeOf(targetRule)), value.Allows(entries, names)))
+				problems = append(problems, fmt.Sprintf("Conflict: %s for %s on %s: %s", value.CannotHold(names), name, shown.Paths(scopeOf(targetRule)), value.Allows(entries, names)))
 			}
 			continue
 		}
@@ -406,7 +428,7 @@ func fileTreeClashes(name string, key value.Key, participants []Rule, entries []
 		filesOf[lineKey] = append(filesOf[lineKey], p)
 	}
 	for _, lineKey := range order {
-		problems = append(problems, fmt.Sprintf("Conflict: %s for %s on %s: %s", cannotOf[lineKey], name, ShownPaths(filesOf[lineKey]), allowsOf[lineKey]))
+		problems = append(problems, fmt.Sprintf("Conflict: %s for %s on %s: %s", cannotOf[lineKey], name, shown.Paths(filesOf[lineKey]), allowsOf[lineKey]))
 	}
 	return problems
 }
@@ -450,17 +472,38 @@ func rulesByName(rules []Rule, names []string) []Rule {
 	return out
 }
 
-func ShownPath(p string) string {
-	if !utf8.ValidString(p) || strings.IndexFunc(p, func(r rune) bool { return !unicode.IsPrint(r) }) >= 0 {
-		return strconv.Quote(p)
+func codePathWarnings(rules []Rule) []string {
+	var warnings []string
+	for _, a := range rules {
+		if a.Gated || !slices.ContainsFunc(a.Claims, func(c *text.Claim) bool { return c.Tree() && c.Required() }) {
+			continue
+		}
+		required, err := path.ParseScope(a.Paths)
+		if err != nil {
+			continue
+		}
+		for _, b := range rules {
+			if b.Gated || b.Name == a.Name {
+				continue
+			}
+			for _, banned := range [][]string{forbiddenPaths(b), b.Absent} {
+				scope, err := path.ParseScope(banned)
+				if len(banned) == 0 || err != nil {
+					continue
+				}
+				if _, overlaps, decided := required.Decide(scope); overlaps || !decided {
+					warnings = append(warnings, fmt.Sprintf("warning: %s and %s were not compared, since one states code and the other bans paths", a.Name, b.Name))
+					break
+				}
+			}
+		}
 	}
-	return p
+	return warnings
 }
 
-func ShownPaths(paths []string) string {
-	shown := make([]string, len(paths))
-	for i, p := range paths {
-		shown[i] = ShownPath(p)
+func forbiddenPaths(r Rule) []string {
+	if r.Forbidden {
+		return r.Paths
 	}
-	return strings.Join(shown, ", ")
+	return nil
 }

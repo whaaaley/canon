@@ -1,0 +1,569 @@
+version = 4
+
+# Source layout
+
+[[rule]]
+title = "The engine imports nothing outside itself"
+paths = ["src/engine/**"]
+claims = [{ op = "not matches", pattern = "non-engine-import" }]
+why = """
+src/engine/ holds the three categories, text/, value/ and path/, and engine.go, which compares rules within and across them, and imports nothing from the rest of canon, so the comparison can be read and tested apart from the file reading and the CLI.
+"""
+
+[[rule]]
+title = "src holds only canon's six packages and compare"
+paths = ["src/*", "!src/compare", "!src/check", "!src/cli", "!src/engine", "!src/files", "!src/rules", "!src/testtree"]
+kind = "dir"
+forbidden = true
+why = """
+src/ holds check, cli, engine, files, rules and testtree, one folder per stage from reading the rules to printing problems, and compare, the program that times canon against alint and ast-grep.
+A new folder under src/ is a new stage, so it is added here first.
+"""
+
+[[rule.rejected]]
+option = "Keep the folder allowlist in konsistent.json"
+why = """
+A second tool checked one kind of rule canon now checks itself.
+"""
+
+[[rule]]
+title = "src holds only Go files and each folder's README"
+paths = ["src/**", "!src/**/*.go", "!src/**/README.md"]
+kind = "file"
+forbidden = true
+why = """
+Files under src/ are Go source and test files, keeping stray scripts, notes, package testdata and build artifacts out of the source tree.
+Each folder may also hold a README.md stating what it holds and what it leaves out, so the context sits beside the code it describes.
+"""
+
+[[rule]]
+title = "Every part folder states what it holds"
+paths = ["{top:matches(^(src|lib)$)}/{part}"]
+kind = "dir"
+exists = ["${top}/${part}/README.md"]
+why = """
+A README.md in each part folder of lib/ and src/ says what the part holds and what it leaves out, so a reader or agent opening the folder has its context without reading the code.
+src/engine/code/grammars is left out, since it holds only generated files and src/engine/code's README describes it.
+"""
+
+[[rule]]
+title = "Every part folder one deeper states what it holds"
+paths = ["src/{pkg}/{part}", "!src/engine/code/grammars"]
+kind = "dir"
+exists = ["src/${pkg}/${part}/README.md"]
+why = """
+src/engine's parts are folders of their own, so each carries its README like a part one level up.
+"""
+
+[[rule]]
+title = "Each package under src holds its own Go file"
+paths = ["src/{pkg}"]
+kind = "dir"
+exists = ["src/${pkg}/${pkg}.go"]
+why = """
+Each package folder under src/ holds a Go file matching its folder name, so the package's entry file is always predictable.
+"""
+
+[[rule]]
+title = "The engine holds the four categories"
+paths = ["src/engine/*", "!src/engine/code", "!src/engine/path", "!src/engine/text", "!src/engine/value"]
+kind = "dir"
+forbidden = true
+why = """
+src/engine/ holds one folder per category, code, path, text and value, beside engine.go, which compares rules within and across them.
+"""
+
+[[rule]]
+title = "Each category under src/engine holds its own Go file"
+paths = ["src/engine/{pkg}"]
+kind = "dir"
+exists = ["src/engine/${pkg}/${pkg}.go"]
+why = """
+Each category folder under src/engine/ holds a Go file matching its folder name, matching the layout of top-level packages under src/.
+"""
+
+[[rule]]
+title = "Tests name each corpus by its literal path"
+paths = ["src/**/*_test.go", "lib/**/*_test.go"]
+claims = [
+  { op = "contains", value = "testdata/vectors.tsv" },
+  { op = "contains", value = "fixtures/path/" },
+]
+why = """
+The glob vectors and the Path fixtures are read by tests that write each corpus path out in one piece, as testdata/vectors.tsv and fixtures/path, so a search for the path finds the test that reads it.
+"""
+
+[[rule.rejected]]
+option = "Build each corpus path from its segments with filepath.Join"
+why = """
+A path split into segments never appears in the source as a whole.
+A search for the corpus then finds no test reading it.
+"""
+
+[[rule]]
+title = "lib holds parts that know nothing of canon, each tested on its own"
+paths = ["lib/**/*.go"]
+claims = [
+  { op = "not contains", value = "github.com/whaaaley/canon/src/" },
+]
+why = """
+lib/ holds parts with one clear job and a boundary narrow enough to test on its own, whether or not another tool reuses them yet: pool, safe, guide, glob, prefilter and shown; tree-sitter parsing lives in its own module, github.com/whaaaley/treescan.
+A part that imported canon's packages could not be lifted out as it is, so canon's own code lives under src/ and only uses lib/.
+A part may use another part, such as pool using safe, through this module's path, so copying the pair changes only that import's prefix.
+"""
+
+[[rule]]
+title = "pool maps a slice over workers that each own their state, keeping input order"
+paths = ["lib/pool/*.go", "!lib/pool/*_test.go"]
+claims = [
+  { op = "not contains", value = '"context"' },
+  { op = "not contains", value = '"time"' },
+  { op = "not contains", value = "chan " },
+]
+why = """
+Map fills out[i] from in[i]; start makes one Worker per goroutine, so a worker keeps a reused buffer without locks.
+Workers take batches of 64, input too small for two batches runs on one worker on the calling goroutine, and Size picks a worker count from GOMAXPROCS.
+The first error stops the pool, a panic comes back as a *safe.Panic, every started worker is closed, and no item allocates.
+"""
+
+[[rule.rejected]]
+option = "Streams or channels of input and output"
+why = """
+The caller passes a slice of known length, which lets results land at their index with no reordering.
+"""
+
+[[rule.rejected]]
+option = "Cancellation by context, timeouts, retries or rate limits"
+why = """
+Each is a policy the caller owns; pool stops only on the first error.
+"""
+
+[[rule.rejected]]
+option = "Setting GOMAXPROCS inside Map"
+why = """
+The caller sets processors for its own run, as canon raises them only for large scans.
+"""
+
+[[rule.rejected]]
+option = "Returning every item's error"
+why = """
+Map returns the first; a worker that needs all of them writes them into out.
+"""
+
+[[rule]]
+title = "shown writes a path as a person should see it"
+paths = ["lib/shown/*.go", "!lib/shown/*_test.go"]
+claims = [
+  { op = "not contains", value = '"os"' },
+  { op = "not contains", value = "fmt." },
+]
+why = """
+Path returns a path as it is when it is valid UTF-8 of printable runes and Go-quoted otherwise, so a newline or stray byte in a file name cannot split or garble a line of output; Paths joins several with commas.
+A printable path comes back as it is, with no allocation.
+"""
+
+[[rule.rejected]]
+option = "Quote every path"
+why = """
+Nearly every path is plain, and quotes around each would make every message harder to read for the rare name that needs them.
+"""
+
+[[rule.rejected]]
+option = "Shell quoting"
+why = """
+The output is read, not pasted into a shell, and shell quoting differs between shells.
+"""
+
+[[rule.rejected]]
+option = "Keep it in src/engine as ShownPath"
+why = """
+It knows nothing of rules, and check and engine both called it, so it was a building block any tool printing paths could use.
+"""
+
+[[rule]]
+title = "safe turns a panic into an error at a boundary"
+paths = ["lib/safe/*.go", "!lib/safe/*_test.go"]
+claims = [
+  { op = "not contains", value = '"log"' },
+  { op = "not contains", value = '"os"' },
+  { op = "not contains", value = "fmt.Print" },
+]
+why = """
+Call and Do run a function and return its error or a *Panic holding the panic's value and stack; Async runs one on a new goroutine and sends one Result.
+Panic unwraps to its value when that value is an error, so errors.Is sees through it, and nothing allocates when nothing panics.
+"""
+
+[[rule.rejected]]
+option = "Logging or printing the stack"
+why = """
+The caller decides what a user sees, as canon prints a refusal pointing at the issue tracker.
+"""
+
+[[rule.rejected]]
+option = "Recovering state or retrying after a panic"
+why = """
+A panic means a bug, and the part only carries it out as a value.
+"""
+
+[[rule.rejected]]
+option = "Groups of goroutines, waiting on many results, or cancellation"
+why = """
+Async is for one function; a group is the caller's or pool's job.
+"""
+
+[[rule]]
+title = "guide ends a tool's output with the lines an agent reads next and its exit code"
+paths = ["lib/guide/*.go", "!lib/guide/*_test.go"]
+claims = [
+  { op = "not contains", value = "\\x1b" },
+  { op = "not contains", value = '"encoding/json"' },
+  { op = "not contains", value = '"os"' },
+]
+why = """
+Block writes hint, skill and next lines, skipping empty ones, with no allocation; Exit has OK (0), Problems (1) and Refused (2); Refuse prints why and returns 2; Count writes 1 problem or 3 problems.
+"""
+
+[[rule.rejected]]
+option = "Colors or terminal detection"
+why = """
+Agents read the output as plain text, and escape codes would land in their context.
+"""
+
+[[rule.rejected]]
+option = "JSON or other output formats"
+why = """
+The three labeled lines are the whole contract an agent reads.
+"""
+
+[[rule.rejected]]
+option = "More exit codes"
+why = """
+A tool that needs another code defines its own beside these three.
+"""
+
+[[rule.rejected]]
+option = "Plural rules beyond one and many"
+why = """
+Count takes both words from the caller, so it never guesses a language's plural.
+"""
+
+[[rule]]
+title = "glob parses a path pattern once and matches many slash paths fast"
+paths = ["lib/glob/*.go", "!lib/glob/*_test.go"]
+claims = [
+  { op = "not contains", value = '"os"' },
+  { op = "not contains", value = '"io/fs"' },
+  { op = "not contains", value = '"path/filepath"' },
+]
+why = """
+* matches within one folder name, ? one character but /, and ** any number of folders, src/** including src.
+{name} captures part of a folder name and {name:matches(re)} constrains it; Match returns captures, and a name captured twice must match the same text.
+An exact path, dir/**, **/*.go, src/*.go and one * per folder name match without a regexp, others compile one on first use safely across goroutines, and matching allocates nothing.
+The cases in testdata/vectors.tsv are ones minimatch and picomatch agree on.
+"""
+
+[[rule.rejected]]
+option = "Walking folders or reading the file system"
+why = """
+The caller lists the paths, so one pattern serves a walk, a git index or a list in a config.
+"""
+
+[[rule.rejected]]
+option = "! negation and lists of patterns"
+why = """
+The caller keeps its included and excluded lists, as canon does in src/engine/path.
+"""
+
+[[rule.rejected]]
+option = "Comparing patterns for containment or overlap"
+why = """
+That needs canon's search machine and belongs to src/engine/path.
+"""
+
+[[rule.rejected]]
+option = "Filling a target such as ${name}.go"
+why = """
+The ${} syntax is canon's, so expansion lives in src/engine/path.
+"""
+
+[[rule.rejected]]
+option = "Brace alternation, character classes and backslash escapes"
+why = """
+{a,b} and [a-z] match themselves, keeping the syntax to what canon's rules use.
+"""
+
+[[rule.rejected]]
+option = "Windows paths and case-insensitive matching"
+why = """
+The caller converts \\ to / first, and paths compare byte for byte.
+"""
+
+[[rule]]
+title = "code matches code patterns on syntax trees and proves when two patterns clash"
+paths = ["src/engine/code/*.go", "!src/engine/code/*_test.go", "!src/engine/code/grammars/**"]
+claims = [
+  { op = "not contains", value = '"os"' },
+  { op = "contains", value = "github.com/whaaaley/treescan" },
+]
+why = """
+languages.go names each language with its file suffixes, its parse context and the character that stands for $ in its placeholders, as ast-grep's expando_char does; Compile turns each $NAME and $$$NAME into a name with that character, parses the code in the language's context, and takes the one node the code spans, where a node whose whole text is a placeholder becomes a hole.
+A Parser finds every pattern of a file in one parse, skipping a file that lacks a pattern's longest literal without parsing it, and treescan hands back only the subtrees whose type a pattern's root can have, skipping any subtree whose type, by the language's reach table, cannot hold that root.
+Clash first checks whether the forbidden pattern covers the required one, then searches tree automata built from the language's grammar for a file that holds the required pattern and lacks the forbidden one; Coexist searches for a file that holds both.
+Supertypes and rules named with a leading underscore are hidden as tree-sitter hides them, an external token or an alias of one may hold any text, an alias takes the rules of what it renames, and a pattern node with no children may hold its own text, so the automata never leave out a tree the parser builds; a test checks each language's model accepts every node of a parsed sample.
+The automata only over-approximate the grammar, so an empty search proves a clash, and a file the search finds counts only once it parses back and the patterns match it as the search claimed; a search past its state or work limit leaves the pair undecided with that reason.
+A placeholder named twice binds equal text in Match, but Clash and Coexist leave a pair holding such a pattern undecided once covering has not settled it, since the search does not track the equality.
+"""
+
+[[rule]]
+title = "Each code pattern language is generated from its grammar"
+paths = ["src/engine/code/grammars/*.go", "!src/engine/code/grammars/grammars.go"]
+claims = [
+  { op = "contains", value = "//go:build cgo", each = true },
+  { op = "contains", value = "func init() {", each = true },
+]
+why = """
+Code patterns parse eleven languages: bash, c, css, go, html, json, python, rust, tsx, typescript and yaml, each from the tree-sitter grammar's own Go module.
+TestGeneratedLanguagesMatchTheirGrammars writes src/engine/code/grammars/grammars.go and one <language>.go per language there when CANON_WRITE=1 is set, holding the grammar's rules, inline names, supertypes and node types with children from its grammar.json and node-types.json, and the reach table built from them; without CANON_WRITE it fails when any file differs or the folder holds a file it does not write.
+A plain go install builds all eleven, with no build tag.
+"""
+
+[[rule.rejected]]
+option = "Embed each grammar's grammar.json and node-types.json"
+why = """
+src/ holds only Go files, and the whole files carry precedences, conflicts and queries the automata never read.
+"""
+
+[[rule.rejected]]
+option = "Every language ast-grep ships"
+why = """
+Each grammar's parser is C that cgo compiles on install: all 29 made a 56 MB binary that took 34 seconds to build, and the seven grammars with no usable Go module, markdown among them, put 79 MB of copied C in the repository.
+canon parses the languages its rules are written about, and a language joins when someone needs rules on it and its grammar publishes a usable Go module.
+"""
+
+[[rule]]
+title = "Generated files live only in a designated folder"
+paths = ["**", "!src/engine/code/grammars/**", "!.git/**", "!.canon/**", "!src/engine/code/generate_test.go"]
+claims = [
+  { op = "not contains", value = "Code generated by" },
+]
+why = """
+A generated file sits beside handwritten ones only until someone edits it by hand and the next regeneration throws the edit away.
+Generated code lives in a folder that holds nothing else: today src/engine/code/grammars/, written by TestGeneratedLanguagesMatchTheirGrammars.
+A new generator gets a folder of its own, named in this rule and the next.
+"""
+
+[[rule]]
+title = "A designated folder holds only generated files"
+paths = ["src/engine/code/grammars/**"]
+claims = [
+  { op = "contains", value = "// Code generated by TestGeneratedLanguagesMatchTheirGrammars; DO NOT EDIT.", each = true },
+]
+why = """
+Each file opens with Go's generated-code marker, which gofmt, linters and editors read, so a handwritten file dropped into the folder fails this rule.
+"""
+
+[[rule]]
+title = "prefilter runs a Go regexp only where a text it needs appears"
+paths = ["lib/prefilter/*.go", "!lib/prefilter/*_test.go"]
+claims = [
+  { op = "not contains", value = '"os"' },
+  { op = "not contains", value = '"io"' },
+  { op = "contains", value = '"regexp"' },
+]
+why = """
+Compile parses a pattern once; Match and FindAllSubmatchIndex give exactly Go regexp's answers, which a differential test and a fuzz test check.
+A plain literal is searched with bytes.Contains, a pattern is run only on the lines holding a text every match needs or at lines starting with its literal, and a case-folded pattern skips text lacking its ASCII span.
+Literal builds a literal without parsing, the regexp and the line texts are built on first use, and Match allocates nothing on text that lacks the pattern.
+"""
+
+[[rule.rejected]]
+option = "Its own regex engine or syntax beyond Go's"
+why = """
+Go's regexp does every match, so results never differ from it.
+"""
+
+[[rule.rejected]]
+option = "Streaming or io.Reader input"
+why = """
+The caller reads the whole text into one buffer, which canon reuses across files.
+"""
+
+[[rule.rejected]]
+option = "Searching for many patterns at once"
+why = """
+Each pattern is its own filter; a multi-pattern search would be a new part.
+"""
+
+[[rule.rejected]]
+option = "Comparing patterns, such as subset or overlap"
+why = """
+That is canon's search machine in src/engine/text.
+"""
+
+[[rule.rejected]]
+option = "Exporting the needed texts"
+why = """
+They are a detail of when skipping is safe, so they stay beside the code that proves it.
+"""
+
+[[rule]]
+title = "Every lib part is fully covered, checked on every pull request"
+paths = ["scripts/check.sh", ".github/workflows/check.yaml"]
+claims = [
+  { op = "contains", value = "go test -cover ./lib/..." },
+  { op = "contains", value = "coverage: 100.0% of statements" },
+  { op = "contains", value = "run: scripts/check.sh coverage" },
+]
+why = """
+A lib part is copied into other tools as it is, so every line of it is tested where it is written rather than wherever it lands.
+scripts/check.sh coverage fails when any lib package is under 100% statement coverage, and the Check workflow runs it before each release.
+"""
+
+[[rule.rejected]]
+option = "A Value rule such as test.coverage >= 100 on lib/**"
+why = """
+canon checks Value rules only against other rules and never measures coverage, so the number would be declared without being enforced.
+"""
+
+[[rule]]
+title = "Every lib part has a test beside it"
+paths = ["lib/{part}/{name}.go", "!lib/**/*_test.go", "!lib/**/types.go", "!lib/**/*_hot_*.go"]
+kind = "file"
+exists = ["lib/${part}/${name}_test.go"]
+why = """
+A part is copied into other tools on trust, so its own test travels with it and shows what it promises.
+A hot file for one platform or build, such as a _hot_cgo.go file, shares the part's _hot_test.go, as the hot-path rules require.
+"""
+
+[[rule]]
+title = "Every lib part pins its allocations in its test"
+paths = ["lib/{part}/{name}_test.go"]
+unless = ["lib/${part}/${part}_hot_test.go"]
+claims = [{ op = "contains", value = "testing.AllocsPerRun(", each = true }]
+why = """
+A part is copied into tools not yet written, so which one calls it in a loop is unknown, and how much it allocates is part of what it promises.
+Its test pins that promise with testing.AllocsPerRun, such as guide.Write allocating nothing and pool.Map allocating nothing per item, which fails when a change allocates more.
+Only lib/ requires this beside the hot files: the rest of canon allocates once per check, where a pinned count would freeze an arbitrary number.
+A part with a hot path pins it in its _hot_test.go instead, which the hot-path rules hold to testing.AllocsPerRun.
+"""
+
+# Repository layout
+
+[[rule]]
+title = "canon checks its own layout in its own rules"
+paths = ["README.md", "SKILL.md", "src/**", "scripts/check.sh", ".github/workflows/check.yaml"]
+claims = [
+  { op = "contains", value = "canon's own rules, split by topic, its folder layout included" },
+  { op = "contains", value = "exists = [" },
+]
+why = """
+canon checks its own folder layout in canon.toml using Path checks, without a second tool or config file.
+"""
+
+[[rule]]
+title = "Root holds only canon's allowed folders"
+paths = ["*", "!.canon", "!.github", "!assets", "!docs", "!lib", "!scripts", "!src", "!fixtures"]
+kind = "dir"
+forbidden = true
+why = """
+The repository root holds only the eight tracked folders (.canon, .github, assets, docs, lib, scripts, src and fixtures) beside ignored local tool state.
+Code from other projects arrives through go.mod, never copied in.
+"""
+
+[[rule]]
+title = "Root holds only canon's allowed files"
+paths = ["*", "!.gitattributes", "!.gitignore", "!LICENSE", "!README.md", "!SKILL.md", "!go.mod", "!go.sum", "!main.go", "!results.json", "!results.svg"]
+kind = "file"
+forbidden = true
+why = """
+The repository root holds only canon's ten allowed files beside ignored local files.
+Stray root files such as compiled binaries or notes are caught immediately.
+"""
+
+[[rule.rejected]]
+option = "Keep separate blocklists for .acpxrc.json, JS manifests, stray markdown and .notes"
+why = """
+Individual blocklists catch only named leftovers, whereas root file and folder allowlists reject any unlisted file or folder.
+"""
+
+[[rule]]
+title = "assets holds only SVG files"
+paths = ["assets/**", "!assets/*.svg"]
+kind = "file"
+forbidden = true
+why = """
+assets/ holds only top-level SVG assets, keeping raster exports and stray files out of assets/.
+"""
+
+[patterns.script-head]
+regex = '\A#!/usr/bin/env bash\nset -euo pipefail\n'
+hits = ["#!/usr/bin/env bash\nset -euo pipefail\ncd \"$(dirname \"$0\")/..\"\n"]
+misses = ["#!/bin/sh\nset -e\n", "#!/usr/bin/env bash\n# note\nset -euo pipefail\n"]
+
+[patterns.shell-case]
+regex = '(?m)^\s*case .* in$'
+hits = ["  case \"${1:-}\" in\n"]
+misses = ["# in case of failure\n"]
+
+[patterns.shell-upper-variable]
+regex = '(?m)^\s*(local |export )?[A-Z][A-Z0-9_]*='
+hits = ["SERIES=v0.5\n", "  export TAG=x\n"]
+misses = ["series=v0.5\n", "echo \"tag=$tag\" >> \"$GITHUB_OUTPUT\"\n"]
+
+
+[[rule]]
+title = "fixtures holds only path"
+paths = ["fixtures/**", "!fixtures/path/**"]
+kind = "file"
+forbidden = true
+why = """
+fixtures/ holds only the Path check fixtures under fixtures/path/, since the glob vectors travel with lib/glob.
+"""
+
+[[rule]]
+title = "lib/glob/testdata holds only vectors.tsv"
+paths = ["lib/glob/testdata/**", "!lib/glob/testdata/vectors.tsv"]
+kind = "file"
+forbidden = true
+why = """
+lib/glob/testdata/ holds only the glob vector corpus vectors.tsv, keeping scratch files out of the corpus.
+"""
+
+[[rule]]
+title = "fixtures/path holds only the four fixture files per case"
+paths = ["fixtures/path/**", "!fixtures/path/*/rules.toml", "!fixtures/path/*/pass.txt", "!fixtures/path/*/broken.txt", "!fixtures/path/*/want.txt"]
+kind = "file"
+forbidden = true
+why = """
+Each case under fixtures/path/ holds only rules.toml, pass.txt, broken.txt and want.txt, preventing stray files or extra nesting inside fixtures.
+"""
+
+[[rule]]
+title = "Each Path fixture holds its rules, trees and wanted output"
+paths = ["fixtures/path/{case}"]
+kind = "dir"
+exists = ["fixtures/path/${case}/rules.toml", "fixtures/path/${case}/pass.txt", "fixtures/path/${case}/broken.txt", "fixtures/path/${case}/want.txt"]
+why = """
+Each case is a rules file, a tree that passes it, a tree that breaks it, and the problems the broken tree must print.
+A case missing any of the four proves less than it claims.
+"""
+
+[[rule]]
+title = "Go files live under src or lib beside one root entry point"
+paths = ["**/*.go", "!src/**", "!lib/**", "!main.go"]
+kind = "file"
+forbidden = true
+why = """
+canon's Go sits in src/ for its own packages and the comparison program, and in lib/ for parts that know nothing of canon.
+The root holds only main.go, the command's entry point, so a reader finds where the program starts and nothing else at the top.
+"""
+
+[[rule]]
+title = "The root entry point is named for what the repository is"
+paths = ["go.mod"]
+exists = ["main.go"]
+claims = [{ op = "contains", value = "module github.com/whaaaley/canon\n" }]
+why = """
+canon is a program, so its one root Go file is main.go with package main, the name most Go programs use and the first file a reader looks for.
+A library names its root file after its package instead, as treescan does with treescan.go.
+"""

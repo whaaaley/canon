@@ -9,8 +9,8 @@ SYNOPSIS
     canon help
 
 DESCRIPTION
-    Canon reads canon.toml in the current folder and reports problems
-    with the rules and the files.
+    Canon reads canon.toml, or the .canon folder, in the current
+    folder and reports problems with the rules and the files.
 
 COMMANDS
     check
@@ -33,5 +33,10 @@ FILES
     canon.toml
         The rules, in the current folder, which hold all of canon's
         configuration as well as the rules.
+
+    .canon/
+        The rules split across .toml files, read in name order, in
+        place of canon.toml; .canon/canon.toml holds version, ignore
+        and uses. canon refuses when both exist.
 
 `

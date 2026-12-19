@@ -7,7 +7,9 @@ import (
 	"regexp"
 	"slices"
 
+	"github.com/whaaaley/canon/lib/shown"
 	"github.com/whaaaley/canon/src/engine"
+	"github.com/whaaaley/canon/src/engine/code"
 	"github.com/whaaaley/canon/src/engine/path"
 	"github.com/whaaaley/canon/src/engine/text"
 	"github.com/whaaaley/canon/src/engine/value"
@@ -58,7 +60,7 @@ func Run(file rules.File, paths []string, open func() (Reader, error)) ([]string
 				continue
 			}
 			if r.Forbidden {
-				pathProblems = append(pathProblems, fmt.Sprintf("%s: %s is forbidden", name, engine.ShownPath(p)))
+				pathProblems = append(pathProblems, fmt.Sprintf("%s: %s is forbidden", name, shown.Path(p)))
 			}
 			pathProblems = append(pathProblems, checkTargets(name, p, captures, r.Exists, true, tree)...)
 			pathProblems = append(pathProblems, checkTargets(name, p, captures, r.Absent, false, tree)...)
@@ -91,7 +93,7 @@ func Run(file rules.File, paths []string, open func() (Reader, error)) ([]string
 	for i, r := range file.Rules {
 		name := r.Name
 		for _, c := range r.Claims {
-			claim, err := text.Compile(c.Op, c.Value)
+			claim, err := compileClaim(c)
 			if err != nil {
 				problems = append(problems, fmt.Sprintf("%s: %s %q does not compile: %v", name, c.Op, c.Value, err))
 				continue
@@ -170,7 +172,7 @@ func checkTargets(name, p string, captures map[string]string, targets []string, 
 			if !wantExists {
 				suffix = " absent"
 			}
-			problems = append(problems, fmt.Sprintf("%s: %s needs %s%s", name, engine.ShownPath(p), engine.ShownPath(resolved), suffix))
+			problems = append(problems, fmt.Sprintf("%s: %s needs %s%s", name, shown.Path(p), shown.Path(resolved), suffix))
 		}
 	}
 	return problems
@@ -207,8 +209,14 @@ func (t fileTree) gatePasses(r rules.Rule, captures map[string]string) bool {
 }
 
 func fileProblems(active []rules.Rule, compiled [][]*text.Claim, governed [][]string, files map[string]bool, open func() (Reader, error)) ([]string, error) {
-	var order []string
-	counts := map[string]int{}
+	size := 0
+	for i := range active {
+		if len(compiled[i]) > 0 {
+			size = max(size, len(governed[i]))
+		}
+	}
+	order := make([]string, 0, size)
+	counts := make(map[string]int, size)
 	pairs := 0
 	for i := range active {
 		if len(compiled[i]) == 0 {
@@ -218,8 +226,12 @@ func fileProblems(active []rules.Rule, compiled [][]*text.Claim, governed [][]st
 			if _, known := counts[p]; !known {
 				order = append(order, p)
 			}
-			counts[p] += len(compiled[i])
-			pairs += len(compiled[i])
+			for _, claim := range compiled[i] {
+				if claim.Accepts(p) {
+					counts[p]++
+					pairs++
+				}
+			}
 		}
 	}
 	shared := make([]*text.Claim, pairs)
@@ -232,7 +244,9 @@ func fileProblems(active []rules.Rule, compiled [][]*text.Claim, governed [][]st
 	for i := range active {
 		for _, claim := range compiled[i] {
 			for _, p := range governed[i] {
-				readers[p] = append(readers[p], claim)
+				if claim.Accepts(p) {
+					readers[p] = append(readers[p], claim)
+				}
 			}
 		}
 	}
@@ -244,17 +258,21 @@ func fileProblems(active []rules.Rule, compiled [][]*text.Claim, governed [][]st
 	})
 	held := map[result]bool{}
 	failures := map[string]error{}
-	if err := scanFiles(order, readers, syncReads, open, held, failures); err != nil {
+	unparsed := map[string]bool{}
+	if err := scanFiles(order, readers, syncReads, open, held, failures, unparsed); err != nil {
 		return nil, err
 	}
 
 	var problems []string
 	reported := map[string]bool{}
+	for _, p := range slices.Sorted(maps.Keys(unparsed)) {
+		problems = append(problems, fmt.Sprintf("%s: does not parse as go", shown.Path(p)))
+	}
 	unreadable := func(p string) bool {
 		err, failed := failures[p]
 		if failed && !reported[p] {
 			reported[p] = true
-			problems = append(problems, fmt.Sprintf("%s: cannot read: %v", engine.ShownPath(p), err))
+			problems = append(problems, fmt.Sprintf("%s: cannot read: %v", shown.Path(p), err))
 		}
 		return failed
 	}
@@ -262,7 +280,7 @@ func fileProblems(active []rules.Rule, compiled [][]*text.Claim, governed [][]st
 		for _, claim := range compiled[i] {
 			var holders, lacking []string
 			for _, p := range governed[i] {
-				if unreadable(p) {
+				if !claim.Accepts(p) || unreadable(p) {
 					continue
 				}
 				switch {
@@ -274,14 +292,14 @@ func fileProblems(active []rules.Rule, compiled [][]*text.Claim, governed [][]st
 			}
 			gatedOff := (len(r.If) > 0 || len(r.Unless) > 0) && len(governed[i]) == 0
 			if claim.Each && len(lacking) > 0 {
-				problems = append(problems, fmt.Sprintf("%s: each %s %s is not held by %s", r.Name, claim.Op, claim.ShownValue(), engine.ShownPaths(lacking)))
+				problems = append(problems, fmt.Sprintf("%s: each %s %s is not held by %s", r.Name, claim.Op, claim.ShownValue(), shown.Paths(lacking)))
 				continue
 			}
 			if claim.Required() && len(holders) == 0 && !gatedOff {
 				problems = append(problems, fmt.Sprintf("%s: %s %s is held by no governed file", r.Name, claim.Op, claim.ShownValue()))
 			}
 			if !claim.Required() && len(holders) > 0 {
-				problems = append(problems, fmt.Sprintf("%s: %s %s is held by %s", r.Name, claim.Op, claim.ShownValue(), engine.ShownPaths(holders)))
+				problems = append(problems, fmt.Sprintf("%s: %s %s is held by %s", r.Name, claim.Op, claim.ShownValue(), shown.Paths(holders)))
 			}
 		}
 	}
@@ -336,19 +354,56 @@ func patternProblems(file rules.File) []string {
 		if !used[name] {
 			problems = append(problems, prefix+"no claim uses it")
 		}
-		re, err := regexp.Compile("(?m)" + pattern.Regex)
+		problems = append(problems, sampleProblems(prefix, pattern)...)
+	}
+	return problems
+}
+
+func compileClaim(c rules.Claim) (*text.Claim, error) {
+	if c.Language != "" {
+		return text.CompileTree(c.Op, c.Language, c.Value)
+	}
+	return text.Compile(c.Op, c.Value)
+}
+
+func sampleProblems(prefix string, pattern rules.Pattern) []string {
+	var problems []string
+	if pattern.Language != "" {
+		tree, err := code.Compile(pattern.Language, pattern.Code)
 		if err != nil {
-			continue
+			return nil
+		}
+		test := func(sample string, want bool, list string) {
+			hit, parsed := tree.MatchSnippet(sample)
+			switch {
+			case !parsed:
+				problems = append(problems, fmt.Sprintf("%s%s sample %q does not parse as %s", prefix, list, sample, pattern.Language))
+			case hit != want && want:
+				problems = append(problems, fmt.Sprintf("%scode does not match its hits sample %q", prefix, sample))
+			case hit != want:
+				problems = append(problems, fmt.Sprintf("%scode matches its misses sample %q", prefix, sample))
+			}
 		}
 		for _, sample := range pattern.Hits {
-			if !re.MatchString(sample) {
-				problems = append(problems, fmt.Sprintf("%sregex does not match its hits sample %q", prefix, sample))
-			}
+			test(sample, true, "hits")
 		}
 		for _, sample := range pattern.Misses {
-			if re.MatchString(sample) {
-				problems = append(problems, fmt.Sprintf("%sregex matches its misses sample %q", prefix, sample))
-			}
+			test(sample, false, "misses")
+		}
+		return problems
+	}
+	re, err := regexp.Compile("(?m)" + pattern.Regex)
+	if err != nil {
+		return nil
+	}
+	for _, sample := range pattern.Hits {
+		if !re.MatchString(sample) {
+			problems = append(problems, fmt.Sprintf("%sregex does not match its hits sample %q", prefix, sample))
+		}
+	}
+	for _, sample := range pattern.Misses {
+		if re.MatchString(sample) {
+			problems = append(problems, fmt.Sprintf("%sregex matches its misses sample %q", prefix, sample))
 		}
 	}
 	return problems

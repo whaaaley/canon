@@ -1,0 +1,330 @@
+version = 4
+ignore = [".git/**", ".saga/**", ".proposals/**", ".prototypes/**", "PLAN.md", "TODO.md"]
+uses = []
+
+[keys]
+"code.language" = { scope = "project" }
+
+# The rules file
+
+[patterns.md-title-first]
+regex = '\A# [a-z][a-z/]*\n\n\S'
+hits = ["# glob\n\nParses a path."]
+misses = ["Parses a path.", "# Glob\nParses"]
+
+
+[patterns.ref-not-in-row]
+regex = '^\|[^|\n]*`not in`[^|\n]*\|[^|\n]*\|[^\n]*none of the listed values'
+hits = ["| `not in` | list | none of the listed values |\n"]
+misses = ["| `not in` | list | any listed value |\n"]
+
+[patterns.ref-not-matches-row]
+regex = '^\|[^|\n]*`not matches`[^|\n]*\|[^|\n]*\|[^\n]*no governed file matches it'
+hits = ["| `not matches` | regular expression | no governed file matches it |\n"]
+misses = ["| `matches` | regular expression | some governed file matches it |\n"]
+
+[patterns.claims-table-array]
+regex = '^\[\[rule\.(claims|rules|sync)\]\]'
+hits = ["[[rule]]\n[[rule.claims]]\nop = \"contains\"\n", "[[rule.sync]]\n"]
+misses = ["[[rule]]\nclaims = [{ op = \"contains\", value = \"x\" }]\n"]
+
+[patterns.one-line-why]
+regex = '^why = "([^"]|"($|[^"]))'
+hits = ["why = \"one line\"\n", "why = \"\"x\n"]
+misses = ["why = \"\"\"\nreason\n\"\"\"\n"]
+
+[patterns.rule-without-heading]
+regex = '\A[^#]*\[\[rule\]\]'
+hits = ["version = 3\n\n[[rule]]\n"]
+misses = ["# Docs\n\n[[rule]]\n"]
+
+[patterns.ts-word]
+regex = '(?i)typescript'
+hits = ["func parseTypeScript() {}\n", "// handles typescript files\n"]
+misses = ["func parse(text string) {}\n"]
+
+[patterns.older-format]
+regex = '(?i)\bolder[ ](canon|decide|version|format)'
+hits = ["skip older canon files\n", "reads an Older Format\n"]
+misses = ["older files are listed first\n"]
+
+[patterns.previous-format]
+regex = '(?i)previous[ ](canon|decide|version|format)'
+hits = ["the previous version of the file\n"]
+misses = ["previous rule wins\n"]
+
+[patterns.legacy]
+regex = '(?i)legacy'
+hits = ["legacy fields\n", "LegacyKey\n"]
+misses = ["legal paths only\n"]
+
+[patterns.backwards-compat]
+regex = '(?i)backwards?[ -]compat'
+hits = ["backwards compat shim\n", "backward-compatible reader\n"]
+misses = ["keep it compact\n"]
+
+[patterns.deprecated]
+regex = '(?i)deprecat'
+hits = ["deprecated field\n", "Deprecation warning\n"]
+misses = ["depends on x\n"]
+
+[patterns.no-longer]
+regex = '(?i)no longer (written|used|supported)'
+hits = ["no longer used\n", "no longer supported here\n"]
+misses = ["no longer than 80 columns\n"]
+
+[patterns.is-replaced-by]
+regex = '(?i)is replaced by'
+hits = ["body is replaced by why\n"]
+misses = ["is replaced in place\n"]
+
+[patterns.version-one]
+regex = '(?i)version 1\b'
+hits = ["version 1\n", "Version 1 files\n"]
+misses = ["version 10\n", "version 3\n"]
+
+[patterns.blue-literal]
+regex = '\\?"blue\\?"'
+hits = ["value = \"blue\"\n", "value = \\\"blue\\\"\n"]
+misses = ["value = \"red\"\n"]
+
+[patterns.ref-forbidden-row]
+regex = '^\|[^|\n]*\bforbidden\b[^|\n]*\btrue\b[^|\n]*\|[^|\n]*\|[^\n]*no path.*matches exists'
+hits = ["| <code>forbidden&nbsp;=&nbsp;true</code> | bool | no path `paths` matches exists |\n"]
+misses = ["| <code>forbidden&nbsp;=&nbsp;false</code> | bool | no path `paths` matches exists |\n", "| `forbidden` | bool | no path exists |\n"]
+
+[patterns.ref-exists-row]
+regex = '^\|[^|\n]*\bexists\b[^|\n]*\|[^|\n]*\|[^\n]*for each match, every target exists'
+hits = ["| `exists` | list | for each match, every target exists |\n"]
+misses = ["| `exists` | list | every target exists |\n"]
+
+[patterns.ref-absent-row]
+regex = '^\|[^|\n]*\babsent\b[^|\n]*\|[^|\n]*\|[^\n]*for each match, no target exists'
+hits = ["| `absent` | list | for each match, no target exists |\n"]
+misses = ["| `absent` | list | no target exists |\n"]
+
+[patterns.ref-if-row]
+regex = '^\|[^|\n]*\bif\b[^|\n]*\|[^|\n]*\|[^\n]*only when every target exists'
+hits = ["| `if` | list | applies only when every target exists |\n"]
+misses = ["| `if` | list | applies when any target exists |\n"]
+
+[patterns.ref-unless-row]
+regex = '^\|[^|\n]*\bunless\b[^|\n]*\|[^|\n]*\|[^\n]*only when no target exists'
+hits = ["| `unless` | list | applies only when no target exists |\n"]
+misses = ["| `unless` | list | applies when a target exists |\n"]
+
+[patterns.chart-image-url]
+regex = '^<img src="results\.svg\?v=[0-9a-f]{7,64}"'
+hits = ["<img src=\"results.svg?v=9e1f764\" width=\"100%\">\n"]
+misses = ["<img src=\"results.svg?v=abc\" width=\"100%\">\n", "<img src=\"results.svg\">\n"]
+
+[patterns.non-engine-import]
+regex = '"github\.com/whaaaley/canon/src/([^e]|e[^n]|en[^g]|eng[^i]|engi[^n]|engin[^e]|engine[^/"])'
+hits = ["\"github.com/whaaaley/canon/src/rules\"\n", "\"github.com/whaaaley/canon/src/enginex\"\n"]
+misses = ["\"github.com/whaaaley/canon/src/engine/text\"\n", "\"github.com/whaaaley/canon/lib/glob\"\n"]
+
+[patterns.inline-func-literal]
+regex = 'func\([^)]*\)[^{]*\{[^}]*\}\)'
+hits = ["sort.Slice(xs, func(i, j int) bool { return xs[i] < xs[j] })\n"]
+misses = ["func f() {}\n", "go func() { work() }\n"]
+
+[patterns.comment-not-url]
+regex = '(^|[^:/"`])//($|[^ g\n]|g($|[^o])|go($|[^:])| ($|[^h])| h($|[^t])| ht($|[^t])| htt($|[^p])| http($|[^s:])| https($|[^:]))'
+hits = ["x := 1 // explain\n", "//nolint\n", "// http.Get call\n", "\n//\nfunc f() {}\n"]
+misses = ["x := 1 // https://github.com/golang/go/issues/1\n", "//go:build linux\n", "u := \"https://example.com\"\n"]
+
+[patterns.closed-set-field]
+regex = '[\t(,] ?([Kk]ind|[Oo]p|[Ss]cope|[Ss]ide|[Rr]elation)(, \w+)* +string\b'
+hits = ["func f(kind string) {}\n", "func f(a int, op string) {}\n", "\tRelation string\n", "\trelation  string\n"]
+misses = ["func f(kind Kind) {}\n"]
+
+[patterns.closed-set-compare]
+regex = '\b([Kk]ind|[Oo]p|[Ss]cope|[Ss]ide|[Rr]elation) ?[!=]= ?"'
+hits = ["if kind == \"dir\" {\n", "if Op != \"x\" {\n", "if relation == \"equal\" {\n"]
+misses = ["if kind == Dir {\n"]
+
+[patterns.closed-set-type]
+regex = '^type \w+ (string|u?int(8|16|32|64)?)$'
+hits = ["type Kind string\n", "type Count uint32\n"]
+misses = ["type Pair struct{}\n", "type Names []string\n"]
+
+[[rule]]
+title = "The rules file is TOML, with unique rule titles"
+paths = ["README.md", "docs/reference.md", "src/rules/rules.go", "src/check/check.go"]
+claims = [
+  { op = "contains", value = "canon.toml" },
+  { op = "contains", value = "[[rule]]" },
+  { op = "contains", value = "unique in the file" },
+  { op = "contains", value = "used by %d rules" },
+]
+why = """
+The rules file is canon.toml, one [[rule]] table per rule, decoded into fixed types with every unknown key refused.
+Each rule is named by its title, unique within the file, with no id field so shared rule sets pulled in through uses never collide on ids.
+"""
+
+[[rule.rejected]]
+option = "Rules carry D- and four-digit ids"
+why = """
+Shared rule sets pulled in through uses would collide on numeric ids, so rules are named by unique title instead.
+"""
+
+[[rule]]
+title = "Examples and project rules use the format version Canon accepts"
+paths = ["README.md", "docs/reference.md", ".canon/*.toml"]
+sync = [{ path = "src/rules/rules.go", source = '^const Version = ([0-9]+)$', target = '(?:^|`)version = ([0-9]+)(?:$|`)', relation = "equal" }]
+claims = [{ op = "contains", value = "Canon refuses a file with any other version" }]
+why = """
+The README, reference examples, and this project's rules use the version accepted by rules.Load.
+Canon refuses a file with a missing or different version.
+"""
+
+[[rule]]
+title = "One rules file with keys, ignore and uses"
+paths = ["README.md", "docs/reference.md", "src/**", "!src/**/*_test.go"]
+claims = [
+  { op = "contains", value = "[keys]" },
+  { op = "contains", value = "uses = []" },
+]
+why = """
+The setting keys, ignore patterns and reserved uses list live in canon.toml.
+Keys are a [keys] table giving each key a scope of file or project and optional allowed values, ignore holds ignored globs, and uses is reserved and empty in version 3.
+"""
+
+[[rule]]
+title = "Every setting canon reads lives in its rules file"
+paths = ["src/**", "!src/**/*_test.go"]
+claims = [
+  { op = "contains", value = "const FileName = \"canon.toml\"" },
+]
+why = """
+Every setting canon reads lives in canon.toml, beside the rules, never in a separate config file or a section of another tool's config.
+One file is the whole of what canon reads, so nothing about a project's rules hides elsewhere.
+"""
+
+[[rule]]
+title = "The reference documents the rule fields and operators"
+paths = ["docs/reference.md"]
+claims = [
+  { op = "contains", value = "`rules` is a list of Value checks, each `{ key, op, value }`" },
+  { op = "matches", pattern = "ref-not-in-row" },
+  { op = "contains", value = "a pattern starting with `!` removes paths" },
+  { op = "contains", value = "`claims` is a list of Text checks, each `{ op, value }`" },
+  { op = "matches", pattern = "ref-not-matches-row" },
+]
+sync = [
+  { path = "src/rules/rules.go", source_within = '(?s)var fields = map\[string\]bool\{(.*?)\n\}', source = '"([a-z][a-z0-9_]*)": true', target_within = '(?s)(\n- `title`.*?)\n\n', target = '(?:^- |, | and )`([a-z][a-z0-9_]*)`', relation = "equal" },
+  { path = "src/engine/text/types.go", source_within = '(?s)type Op string\n\nconst \((.*?)\n\)', source = '\bOp = "([^"\n]+)"', target_within = '(?ms)^### Text\n(.*?)^### Value\n', target = '^\|[ \t]*`([^`\n]+)`[ \t]*\|', relation = "equal" },
+  { path = "src/engine/value/types.go", source_within = '(?s)type Op string\n\nconst \((.*?)\n\)', source = '\bOp = "([^"\n]+)"', target_within = '(?ms)^### Value\n(.*?)^### Path\n', target = '^\|[ \t]*`([^`\n]+)`[ \t]*\|', relation = "equal" },
+]
+why = """
+A rule states settings as rules, each a TOML table of key, op and value, and file contents as claims, each a table of op and value.
+The reference documents every accepted rule field and operator, and lists no retired ones.
+"""
+
+[[rule.rejected]]
+option = "String rule syntax"
+why = """
+It needed a custom parser instead of TOML.
+"""
+
+[[rule.rejected]]
+option = "Per-rule files"
+why = """
+It needed override rules instead of splitting into separate rules.
+"""
+
+[[rule]]
+title = "The rules files use inline keys and check arrays"
+paths = [".canon/*.toml"]
+claims = [
+  { op = "not contains", value = "\n[keys." },
+  { op = "not matches", pattern = "claims-table-array" },
+  { op = "contains", value = "\nclaims = [" },
+  { op = "contains", value = "\nrules = [" },
+  { op = "contains", value = "\nsync = [" },
+]
+why = """
+canon.toml uses inline entries under [keys] and inline claims, rules and sync arrays on [[rule]], keeping array-of-tables headers for [[rule]] and [[rule.rejected]] as docs/reference.md shows.
+Inline arrays keep every rule's checks together above its why instead of scattering subtable headers across the file.
+"""
+
+[[rule.rejected]]
+option = "Subtable headers [keys.*], [[rule.claims]] and [[rule.rules]]"
+why = """
+README.md writes inline key entries and inline claims and rules arrays, so subtable headers departed from the documented canon format.
+"""
+
+[[rule]]
+title = "Every rule requires a multi-line why, printed in check and show output"
+paths = [".canon/*.toml", "README.md", "docs/reference.md", "src/rules/rules.go", "src/cli/cli.go"]
+claims = [
+  { op = "contains", value = "var required = []string{\"title\", \"paths\", \"why\"}" },
+  { op = "contains", value = "printWhy(stdout, label(\"why\", rule), rule.Why)" },
+  { op = "contains", value = "printWhy(stdout, \"rejected \"+strconv.Quote(rejected.Option), rejected.Why)" },
+  { op = "not matches", pattern = "one-line-why" },
+  { op = "contains", value = "\nwhy = \"\"\"\n" },
+]
+why = """
+Each rule requires a non-empty why, so canon check prints the rationale under every problem and clash and canon show prints both why and rejected options.
+Every why is a multi-line string in canon.toml and the documentation, one sentence per line, so an edit to one sentence shows as one changed line.
+"""
+
+[[rule]]
+title = "Turned-down options live in rejected, not as prose in why"
+paths = [".canon/*.toml"]
+claims = [
+  { op = "not contains", value = "\nRejected:" },
+]
+why = """
+Each option a rule turned down lives in its own [[rule.rejected]] table with why it lost, never as prose inside why.
+Keeping rejected options in [[rule.rejected]] lets a reader see what stands in why and why each alternative lost in rejected without reading old superseded rule text.
+"""
+
+[[rule.rejected]]
+option = "Append Rejected: lines to why and keep old rule text in rejected"
+why = """
+Inline Rejected: lines hide turned-down options inside prose, and old rule text in rejected fails to explain why the rejected option lost.
+"""
+
+[[rule]]
+title = "Rules sit under a category comment"
+paths = [".canon/*.toml"]
+claims = [{ op = "not matches", pattern = "rule-without-heading" }]
+why = """
+Rules are grouped under # category comments, such as # Hot paths, so a reader finds related rules together.
+The claim catches a first rule with no category above it; later rules are kept in their groups by review.
+"""
+
+[[rule]]
+title = "Every regular expression in a claim is a named pattern with samples"
+paths = ["src/rules/rules.go", "src/check/check.go"]
+claims = [
+  { op = "contains", value = " takes pattern, not value" },
+  { op = "contains", value = "must list at least one text" },
+  { op = "contains", value = "regex does not match its hits sample" },
+  { op = "contains", value = "regex matches its misses sample" },
+]
+why = """
+A matches or not matches claim names an entry in [patterns], which holds the regex once with hits it must match and misses it must not.
+canon check runs every sample, so a regex that is wrong fails before any file is read, in every project, not only this one.
+A regex written inline in a claim is a schema error, since a rule that can silently be wrong enforces nothing.
+Decided by Dustin on 2026-12-17.
+"""
+
+[[rule.rejected]]
+option = "A Go test beside canon.toml holding each pattern's samples"
+why = """
+It proved this repository's patterns only, and other projects got regexes nothing checked.
+"""
+
+[[rule.rejected]]
+option = "passes and fails samples inline on each claim"
+why = """
+Samples on every claim lengthened the rules they were meant to clarify, a regex used twice carried its samples twice, and the meaning of passes flipped between matches and not matches.
+"""
+
+[[rule.rejected]]
+option = "A separate canon.patterns file"
+why = """
+Every setting canon reads lives in canon.toml, so [patterns] is a section of it.
+"""

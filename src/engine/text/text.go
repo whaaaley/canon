@@ -7,6 +7,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/whaaaley/canon/lib/prefilter"
+	"github.com/whaaaley/canon/src/engine/code"
 )
 
 type Claim struct {
@@ -16,6 +17,7 @@ type Claim struct {
 	Each             bool
 	source           string
 	filter           *prefilter.Regexp
+	tree             *code.Pattern
 	machine          *machine
 	literal          bool
 	shortestChecked  bool
@@ -39,6 +41,20 @@ func Compile(op Op, value string) (*Claim, error) {
 	return &Claim{Op: op, Value: value, source: source, filter: filter}, nil
 }
 
+func CompileTree(op Op, language, source string) (*Claim, error) {
+	tree, err := code.Compile(language, source)
+	if err != nil {
+		return nil, err
+	}
+	return &Claim{Op: op, Value: source, tree: tree}, nil
+}
+
+func (c *Claim) Tree() bool { return c.tree != nil }
+
+func (c *Claim) Accepts(path string) bool {
+	return c.tree == nil || code.Accepts(c.tree.Language(), path)
+}
+
 func (c *Claim) states() *machine {
 	if c.machine == nil {
 		c.machine, _ = compileMachine(c.source)
@@ -55,6 +71,10 @@ func (c *Claim) Holds(text string) bool {
 }
 
 func (c *Claim) HoldsBytes(text []byte) bool {
+	if c.tree != nil {
+		holds, _ := c.tree.Match(text)
+		return holds
+	}
 	return c.filter.Match(text)
 }
 
@@ -70,7 +90,7 @@ func (c *Claim) shortestMatch() (string, bool, bool) {
 }
 
 func (c *Claim) Empty() bool {
-	if c.literal {
+	if c.literal || c.tree != nil {
 		return false
 	}
 	_, found, complete := c.shortestMatch()
@@ -78,6 +98,9 @@ func (c *Claim) Empty() bool {
 }
 
 func Clash(required, forbidden *Claim) (Verdict, string) {
+	if required.tree != nil || forbidden.tree != nil {
+		return treeClash(required, forbidden)
+	}
 	if required.literal && forbidden.literal {
 		if strings.Contains(required.Value, forbidden.Value) {
 			return Clashes, required.Value
@@ -138,6 +161,9 @@ func (e *Exact) Meets(other *Exact) (witness string, meets, decided bool) {
 func (c *Claim) Literal() bool { return c.literal }
 
 func Coexist(a, b *Claim) Verdict {
+	if a.tree != nil || b.tree != nil {
+		return treeCoexist(a, b)
+	}
 	if a.literal && b.literal {
 		return Escapes
 	}

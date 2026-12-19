@@ -53,3 +53,17 @@ func TestGovernedReaderAllocatesOncePerFile(t *testing.T) {
 		t.Fatalf("reading %d files allocates %v times, want at most one per file", len(files), n)
 	}
 }
+
+func BenchmarkGovernedReaderRead(b *testing.B) {
+	reader, err := newGovernedReader(testtree.With(b, map[string]string{"src/a.go": "package a\n\nfunc A() {}\n"}))
+	if err != nil {
+		b.Fatal(err)
+	}
+	defer reader.Close()
+	b.ReportAllocs()
+	for b.Loop() {
+		if _, err := reader.Read("src/a.go"); err != nil {
+			b.Fatal(err)
+		}
+	}
+}

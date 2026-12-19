@@ -6,6 +6,7 @@ const (
 	Escapes Verdict = iota
 	Clashes
 	Undecided
+	Uncompared
 )
 
 type goal int

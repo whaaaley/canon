@@ -4,15 +4,17 @@ import (
 	"fmt"
 	"testing"
 
+	"github.com/whaaaley/canon/src/engine/code"
 	"github.com/whaaaley/canon/src/engine/text"
 )
 
-func TestScanFilesDoesNotAllocate(t *testing.T) {
+func cleanScanner(tb testing.TB) (scanner, *scan, []string) {
+	tb.Helper()
 	var claims []*text.Claim
 	for _, c := range [][2]string{{"not contains", "panic("}, {"not matches", `fmt\.Print(ln|f)?\(`}, {"not matches", "(?i)todo"}} {
 		claim, err := text.Compile(text.Op(c[0]), c[1])
 		if err != nil {
-			t.Fatal(err)
+			tb.Fatal(err)
 		}
 		claims = append(claims, claim)
 	}
@@ -29,7 +31,12 @@ func TestScanFilesDoesNotAllocate(t *testing.T) {
 		s.first[i+1] = s.first[i] + len(readers[p])
 	}
 	s.holds = make([]bool, s.first[len(order)])
-	w := scanner{s, ReadFunc(func(string) ([]byte, error) { return content, nil })}
+	w := scanner{s, ReadFunc(func(string) ([]byte, error) { return content, nil }), &codeScratch{parsers: map[string]*code.Parser{}}}
+	return w, s, order
+}
+
+func TestScanFilesDoesNotAllocate(t *testing.T) {
+	w, s, order := cleanScanner(t)
 	held := 0
 	n := testing.AllocsPerRun(50, func() {
 		for i := range order {
@@ -55,3 +62,15 @@ func (f ReadFunc) Read(path string) ([]byte, error) { return f(path) }
 func (ReadFunc) Close() {}
 
 func (f ReadFunc) Open() (Reader, error) { return f, nil }
+
+func BenchmarkScannerDo(b *testing.B) {
+	w, _, order := cleanScanner(b)
+	b.ReportAllocs()
+	for b.Loop() {
+		for i := range order {
+			if w.Do(i) != nil {
+				b.Fatal("read failed")
+			}
+		}
+	}
+}

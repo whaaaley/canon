@@ -65,12 +65,6 @@ func share[In, Out any, W Worker[In, Out]](workers []W, in []In, out []Out) erro
 	return failure.err()
 }
 
-func run[In, Out any, W Worker[In, Out]](w W, in []In, out []Out) {
-	for i, x := range in {
-		out[i] = w.Do(x)
-	}
-}
-
 func startWorkers[W any](start func() (W, error), size int) ([]W, error) {
 	workers := make([]W, 0, size)
 	for range size {
@@ -94,12 +88,6 @@ func batches(items int) int {
 }
 
 type queue struct{ next atomic.Int64 }
-
-func (q *queue) take(items int) (lo, hi int, ok bool) {
-	hi = int(q.next.Add(batch))
-	lo = hi - batch
-	return lo, min(hi, items), lo < items
-}
 
 func (q *queue) stop(items int) { q.next.Store(int64(items)) }
 

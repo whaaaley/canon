@@ -1,6 +1,6 @@
 # What keeps canon fast
 
-[Back to the README](README.md#performance)
+[Back to the README](../README.md#performance)
 
 ## Each step worked out once
 
@@ -48,7 +48,13 @@ The loop over governed files lives in `_hot.go` files, chosen from a profile of 
 Opening a file costs the one allocation the system call makes for its name, and testing a file that holds no claim costs none.
 Canon's rules ban the allocations visible in a hot file's text, and an `AllocsPerRun` test beside each one fails when its per-file work allocates more.
 
+## Bounds checks pinned per hot file
+
+`scripts/check.sh lint` builds with `-gcflags=-d=ssa/check_bce/debug=1` and counts the bounds checks the compiler leaves in each hot file.
+Each file has a pinned count in the script, and lint fails when a file holds more, so a change cannot add a bounds check to a hot loop unnoticed; a change that removes some lowers the count.
+Most that remain index tree-sitter's node tables, which the compiler cannot prove in range.
+
 ## A small runtime
 
 Canon runs once and exits, so `main.go` triggers garbage collection sooner than Go's default.
-It starts on two processors, and a project over 512 governed files is read and tested by a pool of up to eight workers, one per processor, each with its own reader and buffer.
+It starts on two processors, and a project over 512 governed files is read and tested by a pool of up to ten workers, one per processor, each with its own reader and buffer.

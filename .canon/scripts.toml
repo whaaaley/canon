@@ -1,0 +1,50 @@
+version = 4
+
+# Scripts and CI
+
+[[rule]]
+title = "Scripts are .sh files written one way"
+paths = ["scripts/**"]
+claims = [
+  { op = "matches", pattern = "script-head", each = true },
+  { op = "contains", value = 'cd "$(dirname "$0")/', each = true },
+  { op = "not matches", pattern = "shell-case" },
+  { op = "not matches", pattern = "shell-upper-variable" },
+]
+why = """
+Every script starts with #!/usr/bin/env bash and set -euo pipefail, moves to the repository root before touching files, names its variables in lowercase, and picks a subcommand by calling the function the argument names rather than with case.
+One shape across scripts lets a reader skim any of them the same way.
+"""
+
+[[rule]]
+title = "scripts holds only .sh files, in every folder"
+paths = ["scripts/**", "!scripts/**/*.sh"]
+kind = "file"
+forbidden = true
+why = """
+A script's suffix says what runs it, so the git hook is scripts/hooks/post-commit.sh too, linked into .git/hooks/post-commit.
+"""
+
+[[rule]]
+title = "scripts holds only canon's own scripts"
+paths = ["scripts/**", "!scripts/bench-compare.sh", "!scripts/check.sh", "!scripts/ci/create-release.sh", "!scripts/hooks/post-commit.sh"]
+kind = "file"
+forbidden = true
+why = """
+Files under scripts/ are restricted to scripts/check.sh, scripts/bench-compare.sh, scripts/ci/create-release.sh and scripts/hooks/post-commit.sh, which runs parity in the sibling checkouts that compare themselves with canon, keeping workflow wrappers and ad-hoc helpers out of canon.
+"""
+
+[[rule.rejected]]
+option = "Keep scripts/build and scripts/issues inside scripts/"
+why = """
+Canon's checks and release workflow run without build or issue wrappers.
+"""
+
+[[rule]]
+title = ".github holds only YAML workflows"
+paths = [".github/**", "!.github/workflows/*.yaml"]
+kind = "file"
+forbidden = true
+why = """
+Files under .github/ are limited to .yaml workflows under .github/workflows/, preventing .yml duplicates and stray config files.
+"""

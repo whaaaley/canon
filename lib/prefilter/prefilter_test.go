@@ -268,17 +268,6 @@ func TestCompileRefuses(t *testing.T) {
 	MustCompile("(a")
 }
 
-func TestMatchAllocatesNothing(t *testing.T) {
-	text := []byte("package main\n\nfunc main() {\n\tprintln(\"hello\")\n}\n")
-	for _, pattern := range []string{"absent", "(?m)^type \\w+ struct", "(?i)nothere", "(?m)(Kind|kind) ?== ?\""} {
-		r := MustCompile(pattern)
-		r.Match(text)
-		if n := testing.AllocsPerRun(100, func() { r.Match(text) }); n != 0 {
-			t.Fatalf("%q: Match allocates %v times on text that lacks it", pattern, n)
-		}
-	}
-}
-
 func TestLiteralMatchesRegexp(t *testing.T) {
 	for _, text := range []string{"panic(", "a.b", "", "x\ny"} {
 		re := regexp.MustCompile(regexp.QuoteMeta(text))

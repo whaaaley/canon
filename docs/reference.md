@@ -1,6 +1,6 @@
 # Canon reference
 
-[Back to the README](README.md)
+[Back to the README](../README.md)
 
 ## What it does
 
@@ -10,8 +10,11 @@ Each refusal prints a message and exits 2:
 
 - an unknown command or extra argument: `usage: canon check | canon show <path>... | canon help`;
 - `canon.toml` is missing: `canon: canon.toml not found`;
-- `version` is not 4: `canon: canon.toml has version <v>, and this canon reads version 4, where each matches and not matches claim names a pattern in [patterns]`;
+- `version` is not 4 in any rules file: `canon: <file> has version <v>, and this canon reads version 4, where each matches and not matches claim names a pattern in [patterns]`;
 - `uses` is not empty: `canon: uses is reserved and must be empty`;
+- both `canon.toml` and `.canon/` exist: `canon: canon.toml and .canon/ both exist; keep one`;
+- `.canon/` lacks its root file: `canon: .canon/ has no canon.toml`;
+- `.canon` is a file: `canon: .canon must be a folder`;
 - `canon show` on a `canon.toml` with schema problems: `canon: <first problem>`;
 - `canon.toml` or the project folder cannot be read: `canon: <reason>`.
 
@@ -122,6 +125,20 @@ Any other top-level key is a problem.
 
 Edit a rule in place when it changes, update its `why`, and record turned-down alternatives in its `rejected` list.
 
+#### One file or a folder
+
+A project may split its rules across a `.canon/` folder in place of `canon.toml`, never both.
+canon reads every `.toml` file in `.canon/` in name order, `.canon/canon.toml` first, and enforces all of them as one rule set:
+
+- every file starts with the same `version`;
+- `ignore` and `uses` live only in `.canon/canon.toml`;
+- `[keys]`, `[patterns]` and `[[rule]]` tables may sit in any file, and a key, pattern or rule title defined twice across files is a problem naming both;
+- a rule may name a pattern from another file, and clashes are found across all files as in one;
+- a file with no rules, keys or patterns, a file not ending in `.toml`, or a subfolder is a problem.
+
+Each schema problem from the folder starts with its file, as `.canon/docs.toml: "Rule one": missing why`, and the why under a problem or in `canon show` names its file, as `why (.canon/docs.toml):`.
+A project with one `canon.toml` prints exactly as before.
+
 ### Text
 
 A claim is a TOML table of `op` and either `value` or `pattern`, and optionally `each`, stating what the governed files hold:
@@ -189,6 +206,56 @@ canon reads only the current format.
 `canon show` refuses a `canon.toml` with a schema problem in `[patterns]` or in a claim's `pattern`, as it refuses every schema problem.
 It still prints rules when a sample is misjudged, which only `canon check` reports.
 
+#### Code patterns
+
+A pattern can hold code in place of a regular expression; canon matches it on each file's syntax tree, parsed with the language's tree-sitter grammar:
+
+```toml
+[patterns.panic-call]
+language = "go"
+code = "panic($$$ARGS)"
+hits = ["func f() { panic(1) }"]
+misses = ["func f() { recover() }"]
+```
+
+- A pattern holds `regex` or `code`, never both, and `code` needs `language`.
+- `language` names one of eleven languages, each parsed by its tree-sitter grammar's own Go module, and a claim naming a code pattern governs only the files among its paths with that language's suffixes:
+
+  | Language | Suffixes | Language | Suffixes |
+  | --- | --- | --- | --- |
+  | `bash` | bash, bats, cgi, command, env, fcgi, ksh, sh, tmux, tool, zsh | `python` | py, py3, pyi, bzl, bazel |
+  | `c` | c, h | `rust` | rs |
+  | `css` | css, scss | `tsx` | tsx |
+  | `go` | go | `typescript` | ts, cts, mts |
+  | `html` | html, htm, xhtml | `yaml` | yaml, yml |
+  | `json` | json | | |
+
+- canon built by a plain `go install` parses all eleven; a code pattern in any other language is refused.
+- `$NAME` stands for one named node, `$$$NAME` for any run of nodes, and `$_` and `$$$` for either without a name; the same `$NAME` used twice must match the same text.
+  Placeholders outside quotes and comments become names the grammar accepts, as ast-grep's `expando_char` makes them: `µ` in go, python and rust, `𐀀` in c, `_` in css, and `$` itself elsewhere.
+  So `code` must not hold `µ` or `𐀀` where they stand for `$`, and in css `code` must not name what a placeholder becomes, as `_X` for `$X`; other names that start with `_`, such as the selector `._card`, stay literal.
+- A node whose whole text is a placeholder is the placeholder, so `$X` in bash, which bash parses as an expansion, stands for one node too.
+- `code` must parse as one declaration, statement or expression of the language, and so must each sample; Go code is parsed after a `package` line, and every other language as a whole file, as ast-grep parses it.
+- Comments in governed files are skipped.
+- A governed file that holds the pattern's longest literal but does not parse is reported as `lib/a.go: does not parse as go`.
+- Two code claims clash when the forbidden pattern covers the required one, as `$PKG.Fatal($$$A)` covers `log.Fatal($$$A)`.
+  Otherwise canon searches every tree the language's grammar allows for a file that holds the required pattern and lacks the forbidden one.
+  When no such tree exists they clash, as `$$$A + 1` clashes with a ban on `$X + 1` in Go, since a sum always has a left side.
+  When the search finds a file, canon parses it back and checks both patterns against it before reporting that the claims do not clash.
+- Two required code claims clash when no tree holds both.
+- The search runs over a model of the language's syntax trees built from its grammar's `grammar.json` and `node-types.json`, generated into canon from the pinned grammar.
+  Where the model cannot follow the grammar exactly, it allows more trees than the language has, never fewer, so a search that finds no tree proves that no such file exists either:
+  - precedence and associativity are ignored, so the model holds trees a parser would group another way;
+  - a token defined by a regular expression, such as an identifier or a number, takes any text;
+  - a token the grammar's external scanner makes, or a node renamed from one, takes any text, and one the tree hides takes no place;
+  - a hidden rule that refers to itself allows any sequence of the node types it can reach;
+  - a node type that `node-types.json` gives children is never treated as a leaf, even when its grammar rule is a single token;
+  - a pattern node that has no children may hold its own text, whatever children the grammar gives its type;
+  - comments are left out, since patterns skip them.
+  Because the model allows more trees than the language, a file the search finds may not be real code, so canon parses it back before relying on it.
+- Canon warns instead of deciding when a pattern that covering did not settle uses the same placeholder twice, when the file the search built does not parse back, or when the search passes its limit.
+- A code claim is not compared with a text claim, nor with a rule that bans paths its paths overlap; canon warns instead.
+
 #### Cross-file Text
 
 A `sync` entry compares captures from one source file with captures from each regular file governed by the rule. Use `relation = "subset"` to require every source value in each target. Use `relation = "equal"` to also reject extra target values.
@@ -196,7 +263,7 @@ A `sync` entry compares captures from one source file with captures from each re
 ```toml
 [[rule]]
 title = "The reference documents the current rule format"
-paths = ["REFERENCE.md"]
+paths = ["docs/reference.md"]
 sync = [{ path = "src/rules/rules.go", source = '^const Version = ([0-9]+)$', target = '^version = ([0-9]+)$', relation = "equal" }]
 why = """
 The example uses the format version Canon accepts.
@@ -373,7 +440,7 @@ Where an exact comparison is not built yet, canon compares less and may miss a c
 - a `forbidden` rule or an `absent` list whose rule has a `kind` is not compared with an `exists` target;
 - a `forbidden` rule or an `absent` list whose rule has `!` patterns is not compared, with a warning;
 - a Text pair where either rule's paths hold a `!` pattern is not compared;
-- two paths patterns are taken to overlap only when canon finds a path both match, so a pair whose overlap is not decided within the search limit is not compared;
+- two paths patterns are taken to overlap only when canon finds a path both match, so a pair whose overlap is not decided within the search limit is not compared, with a warning when either claim states code;
 - an `exists` target is not compared against another rule's `absent` list, since their captures bind apart;
 - a pair whose search hits the fixed limits in `src/engine/text/machine.go` (`stateLimit` on states visited or `workLimit` on the steps it takes) is skipped without failing; canon prints `warning: "Codex review" and "No agent flags" were not decided within the search limit` instead.
 

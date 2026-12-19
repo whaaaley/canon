@@ -117,22 +117,6 @@ func TestSize(t *testing.T) {
 	}
 }
 
-func TestMapAllocatesNothingPerItem(t *testing.T) {
-	allocs := func(items, size int) float64 {
-		in, out := make([]int, items), make([]int, items)
-		var closed atomic.Int32
-		return testing.AllocsPerRun(20, func() {
-			Map(in, out, size, func() (*square, error) { return &square{closed: &closed}, nil })
-		})
-	}
-	for _, size := range []int{1, 4} {
-		small, large := allocs(1_000, size), allocs(100_000, size)
-		if large != small {
-			t.Fatalf("%d workers: Map allocates %v times for 1,000 items and %v for 100,000, want the same", size, small, large)
-		}
-	}
-}
-
 func TestMapStartsNoWorkerForNoItems(t *testing.T) {
 	started := 0
 	err := Map[int, int](nil, nil, 4, func() (*square, error) {

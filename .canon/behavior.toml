@@ -1,0 +1,206 @@
+version = 4
+
+# What check does
+
+[[rule]]
+title = "check tests claims against the files"
+paths = ["docs/reference.md", "src/check/check.go"]
+claims = [
+  { op = "contains", value = "A rule's claims are tested against the regular files its `paths` match." },
+  { op = "contains", value = "is held by no governed file" },
+  { op = "contains", value = "is held by %s" },
+]
+why = """
+canon check tests every rule's claims against the regular files its paths match: a required claim fails when no governed file holds it, and a forbidden claim fails naming each governed file that holds it.
+"""
+
+[[rule]]
+title = "check reads only regular files, within a size limit"
+paths = ["docs/reference.md", "src/cli/cli.go", "src/cli/read_hot.go", "src/cli/read_hot_unix.go", "src/cli/read_hot_windows.go"]
+claims = [
+  { op = "contains", value = "Canon never follows a symlink" },
+  { op = "contains", value = "larger than `fileLimit` in `src/cli/cli.go`" },
+  { op = "contains", value = "written in Go's quoted form, as `\"a\\nb.go\"`, so each problem stays on one line" },
+  { op = "contains", value = "const fileLimit = 8 << 20" },
+  { op = "contains", value = "unix.O_NOFOLLOW" },
+  { op = "contains", value = "windows.FILE_OPEN_REPARSE_POINT" },
+  { op = "contains", value = "windows.FILE_ATTRIBUTE_REPARSE_POINT" },
+]
+why = """
+canon check counts only regular files and never follows a symlink, so a link in the project cannot make it read a file outside the folder holding canon.toml.
+It reports a governed file larger than fileLimit instead of reading it, so one huge file cannot stall or exhaust a check.
+Every path it prints that holds a control character is Go-quoted, so a crafted file name cannot forge extra problem lines.
+"""
+
+[[rule]]
+title = "canon needs no version control"
+paths = ["README.md", "docs/reference.md", "src/**", "!src/**/*_test.go"]
+claims = [
+  { op = "contains", value = "Canon needs no version control" },
+  { op = "contains", value = "ignore = [" },
+  { op = "not contains", value = "git ls-files" },
+  { op = "not contains", value = "not a git repository" },
+]
+why = """
+A glob matches the files under the folder holding canon.toml, skipping every file matching a glob in the top-level ignore list, with no folder skipped by name, so canon runs in any folder, git repository or not, and a project lists .git/** in ignore itself.
+Reading git tied canon to one version control system for no gain, since the ignore list states what to skip as plainly as a .gitignore.
+"""
+
+[[rule.rejected]]
+option = "Globs match the files git lists"
+why = """
+Reading git tied canon to one version control system for no gain when ignore skips paths directly.
+"""
+
+[[rule]]
+title = "Claim clashes are decided by containment"
+paths = ["docs/reference.md", "src/engine/engine.go"]
+claims = [
+  { op = "contains", value = "clash when every text the required claim accepts is one the forbidden claim bans" },
+  { op = "contains", value = "Every clash line names the rules and an example: a text, a path or the values each rule allows." },
+  { op = "contains", value = "text.Clash(required, forbidden)" },
+]
+why = """
+A required and a forbidden claim clash when every text the required claim accepts is one the forbidden claim bans, whatever their wording, decided on automata and only when every path the required rule governs is governed by the forbidden rule.
+A clash line names the rules and an example text.
+A search past its fixed limit is a warning, never a failure, and a required pattern no text can match is its own problem.
+"""
+
+[[rule]]
+title = "Claim pairs settle by literals, then the shortest text, then a bounded search"
+paths = ["src/engine/text/text.go", "docs/reference.md"]
+claims = [
+  { op = "contains", value = "if found && !forbidden.Holds(shortest) {" },
+  { op = "contains", value = "when the forbidden claim does not hold on it, the pair cannot clash" },
+  { op = "contains", value = "they clash exactly when the forbidden text is part of the required text" },
+  { op = "contains", value = "`workLimit` on the steps it takes" },
+  { op = "contains", value = "Only a pair that test leaves open" },
+]
+why = """
+A contains claim and a not contains claim clash exactly when the forbidden text is a substring of the required one, so check decides such a pair by that test and runs no search.
+Any other pair is first settled by the required claim's shortest text: when the forbidden claim does not hold that text, the pair is compatible.
+Only a pair that test leaves open is searched in full, within stateLimit on the states visited and workLimit on the rune steps taken across them, and a pair past either is a warning.
+Holds also skips a pattern's regexp on a text lacking the longest literal every match holds, folding case only for ASCII literals without k or s and never using one holding U+FFFD, which took canon on tooling/parity's rules from 25 to 11 ms.
+"""
+
+[[rule.rejected]]
+option = "Claim search is bounded by its work, and literal pairs need no search"
+why = """
+Searching every non-literal pair hit workLimit on long literals that one shortest-text check settles.
+"""
+
+[[rule.rejected]]
+option = "Raise workLimit"
+why = """
+It costs time on every undecided pair.
+"""
+
+[[rule.rejected]]
+option = "Use a wall-clock timeout"
+why = """
+It would make the same rules give different results on a slower machine.
+"""
+
+[[rule]]
+title = "Path clashes are reported only where sound"
+paths = ["docs/reference.md", "src/engine/engine.go"]
+claims = [
+  { op = "contains", value = "Each comparison is sound: canon never reports a clash files could satisfy." },
+  { op = "contains", value = "if a.Gated || len(a.Exists) == 0 {" },
+  { op = "contains", value = "if b.Gated || !b.Forbidden || b.Kind != path.KindAny {" },
+  { op = "contains", value = "if !forbExact || forbLang == \"\" {" },
+  { op = "contains", value = "if path.HasNegation(a.Paths) {" },
+  { op = "contains", value = "verdict, witness := text.SubsetWitness(reqLang, forbLang)" },
+]
+why = """
+An exists target clashes with a forbidden rule or an absent list only when every path the target can name is banned.
+Where an exact comparison is not built, canon compares less and lists each known miss in the reference, so no reported clash is one the files could satisfy.
+"""
+
+[[rule.rejected]]
+option = "Report a clash wherever two path patterns overlap"
+why = """
+Overlap alone leaves paths that meet both rules, so such a clash could be false.
+"""
+
+[[rule]]
+title = "canon stays language-agnostic outside code patterns, with no TypeScript-specific checks"
+paths = ["src/**", "!src/engine/code/**"]
+claims = [{ op = "not matches", pattern = "ts-word" }]
+why = """
+canon checks any project's files as paths and text, so outside code patterns no rule, claim or plugin knows a particular programming language.
+Code patterns parse eleven languages, each through its own tree-sitter grammar, and every name of a language lives in src/engine/code.
+Syntax-aware checks such as imports and exports belong in tools that parse source.
+"""
+
+[[rule.rejected]]
+option = "Port import and export predicates as regular expressions"
+why = """
+Strings, comments, multi-line and dynamic imports fool them.
+"""
+
+[[rule.rejected]]
+option = "Add a TypeScript plugin inside canon"
+why = """
+It would make canon's results depend on one language's parser.
+"""
+
+# Commands and output
+
+[[rule]]
+title = "canon has three commands: check, show and help"
+paths = ["src/cli/cli.go"]
+claims = [{ op = "contains", value = "usage: canon check | canon show <path>... | canon help" }]
+why = """
+check reports problems, show names the rules governing given paths, and help prints the page.
+The usage line names exactly these three.
+"""
+
+[[rule]]
+title = "Exit codes, hint and next"
+paths = ["README.md", "docs/reference.md", "src/cli/cli.go"]
+claims = [
+  { op = "contains", value = "\n    2   canon refused to run" },
+  { op = "contains", value = "\n- `next:` " },
+  { op = "contains", value = "\n- `hint:` " },
+  { op = "contains", value = "Every run ends with a `hint:` line and a `next:` line" },
+  { op = "not contains", value = "don't:" },
+]
+why = """
+canon exits 0 when done, 1 when the rules have problems, and 2 when it refuses to run, ending every run (check, show, help, and refusals) with a hint: line and a next: line.
+The output ends with those two guidance lines.
+"""
+
+[[rule.rejected]]
+option = "Omit hint and next from canon show and canon help"
+why = """
+Every subcommand uses the same guidance format.
+"""
+
+[[rule]]
+title = "The README's Usage section is a man page"
+paths = ["README.md"]
+claims = [
+  { op = "contains", value = "\nNAME\n" },
+  { op = "contains", value = "\nSYNOPSIS\n" },
+  { op = "contains", value = "\nDESCRIPTION\n" },
+  { op = "contains", value = "\nCOMMANDS\n" },
+  { op = "contains", value = "\nEXIT STATUS\n" },
+  { op = "contains", value = "\nFILES\n" },
+]
+why = """
+canon's usage is one man page in man(7) section order, NAME, SYNOPSIS, DESCRIPTION, COMMANDS, EXIT STATUS and FILES, held as the single fenced block under the README's Usage heading.
+"""
+
+[[rule]]
+title = "canon help prints the README's Usage page"
+paths = ["README.md", "src/cli/cli.go"]
+claims = [
+  { op = "contains", value = "`canon help` prints this page, and `canon --help` prints the same." },
+  { op = "contains", value = "\n    help, --help\n" },
+  { op = "contains", value = "args[0] == \"help\" || args[0] == \"--help\"" },
+]
+why = """
+canon help and canon --help print the README's Usage page to stdout and exit 0, so a reader at a terminal and a reader of the README see the same page.
+The page is one Go string constant in src/cli, and a test there compares it byte for byte with the README's Usage block, since a claim tests one file and cannot compare two.
+"""

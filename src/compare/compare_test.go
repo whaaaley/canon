@@ -45,13 +45,35 @@ func TestComparisonReportsAllTools(t *testing.T) {
 	git("-c", "user.name=Test", "-c", "user.email=test@example.invalid",
 		"-c", "commit.gpgsign=false", "commit", "-qm", "fixture")
 	git("tag", "v1.2.3")
+	source := filepath.Join(root, "upstream")
+	if err := os.Mkdir(source, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	write(filepath.Join(source, "lib.rs"), "// note\nfn a() {\n\n    /* block\n    */ b();\n}\n", 0o644)
+	write(filepath.Join(source, "gen.rs"), "// @generated\nfn c() {}\n", 0o644)
+	upstreamGit := func(args ...string) {
+		t.Helper()
+		cmd := exec.Command("git", args...)
+		cmd.Dir = source
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v\n%s", args, err, out)
+		}
+	}
+	upstreamGit("init", "-q")
+	upstreamGit("add", ".")
+	upstreamGit("-c", "user.name=Test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false", "commit", "-qm", "fixture")
+	upstreamGit("tag", "v2.3.4")
+	upstreamGit("tag", "3.4.5")
+	original := upstreams
+	t.Cleanup(func() { upstreams = original })
+	upstreams = map[string]upstream{"alint": {source, "v%s", ".rs"}, "ast-grep": {source, "%s", ".rs"}}
 
 	tools := []struct {
 		name, version, config, marker string
 	}{
-		{"canon", "v1.2.3", "canon.toml", "not contains"},
+		{"canon", "v1.2.3", "canon.toml", "not (contains|matches)"},
 		{"alint", "2.3.4", ".alint.yml", "file_content_forbidden"},
-		{"ast-grep", "3.4.5", "sgrules/shared.yml", "kind: source_file"},
+		{"ast-grep", "3.4.5", "sgrules/shared.yml", "kind: source_file|selector: call_expression"},
 	}
 	args := []string{"compare", "1"}
 	for _, tool := range tools {
@@ -61,7 +83,7 @@ func TestComparisonReportsAllTools(t *testing.T) {
 			"case \"$1\" in check|scan) ;; *) exit 2 ;; esac\n"+
 			"test -f README.md || exit 2\n"+
 			"test ! -e untracked.txt || exit 2\n"+
-			"grep -q '"+tool.marker+"' '"+tool.config+"' || exit 2\n"+
+			"grep -qE '"+tool.marker+"' '"+tool.config+"' || exit 2\n"+
 			"exit 1\n", 0o755)
 		args = append(args, executable)
 	}
@@ -79,16 +101,26 @@ func TestComparisonReportsAllTools(t *testing.T) {
 	if err := json.Unmarshal(raw, &result); err != nil {
 		t.Fatal(err)
 	}
-	if result.Project != "sample" || result.Checks != 9 || result.Runs != 1 || len(result.Workloads) != 2 || result.Workloads[0].Files != 1+configFiles || result.Workloads[1].Files != widePackages*wideFilesPerPackage+3+configFiles {
+	if result.Project != "sample" || result.Checks != 9 || result.Runs != 1 || len(result.Workloads) != 4 || result.Workloads[0].Files != 1+configFiles || result.Workloads[1].Files != widePackages*wideFilesPerPackage+3+configFiles {
 		t.Fatalf("unexpected result: %+v", result)
 	}
 	svg, err := os.ReadFile("results.svg")
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, w := range result.Workloads {
-		if len(w.Rows) != len(tools) {
-			t.Fatalf("workload %s has %d rows, want %d", w.Name, len(w.Rows), len(tools))
+	if len(result.Sizes) != 3 || result.Sizes[0].Lines != 0 || result.Sizes[1].Lines != 3 || result.Sizes[2].Lines != 3 {
+		t.Fatalf("sizes %+v", result.Sizes)
+	}
+	if !strings.Contains(string(svg), "3 lines") {
+		t.Error("chart lacks the size panel")
+	}
+	for i, w := range result.Workloads {
+		want := len(tools)
+		if i >= 2 {
+			want = 2
+		}
+		if len(w.Rows) != want {
+			t.Fatalf("workload %s has %d rows, want %d", w.Name, len(w.Rows), want)
 		}
 	}
 	for i, row := range result.Workloads[1].Rows {

@@ -123,3 +123,41 @@ func astGrepPairs(t *testing.T, dir string) []string {
 	}
 	return pairs
 }
+
+func TestToolsAgreeOnCodeChecks(t *testing.T) {
+	bin := t.TempDir()
+	if out, err := exec.Command("go", "build", "-o", filepath.Join(bin, "canon"), "../..").CombinedOutput(); err != nil {
+		t.Fatalf("building canon: %v\n%s", err, out)
+	}
+	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+	for _, program := range []string{"canon", "ast-grep"} {
+		if _, err := exec.LookPath(program); err != nil {
+			t.Skipf("agreement requires %s on PATH", program)
+		}
+	}
+	dir := t.TempDir()
+	files := map[string]string{
+		"panic.go":   "package main\nfunc f() { panic(\"x\") }\n",
+		"fatal.go":   "package main\nfunc f() { log.Fatal(1, 2) }\n",
+		"print.go":   "package main\nfunc f() { fmt.Print() }\n",
+		"string.go":  "package main\nvar s = \"panic(1) log.Fatal(1) fmt.Print(1)\"\n",
+		"println.go": "package main\nfunc f() { fmt.Println(1); log.Fatalf(\"x\") }\n",
+	}
+	for name, text := range files {
+		if err := os.WriteFile(filepath.Join(dir, name), []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := exec.Command("git", "-C", dir, "init", "-q").Run(); err != nil {
+		t.Fatal(err)
+	}
+	writeCanon(dir, codeChecks)
+	writeAstGrep(dir, codeChecks)
+	want := []string{"check-1 panic.go", "check-2 fatal.go", "check-3 print.go"}
+	for name, got := range map[string][]string{"canon": canonPairs(t, dir), "ast-grep": astGrepPairs(t, dir)} {
+		slices.Sort(got)
+		if !slices.Equal(got, want) {
+			t.Errorf("%s reported %q, want %q", name, got, want)
+		}
+	}
+}

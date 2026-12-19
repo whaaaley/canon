@@ -1,0 +1,125 @@
+version = 4
+
+# Documentation and benchmarks
+
+[[rule]]
+title = "Docs use realistic examples"
+paths = ["README.md", "docs/reference.md"]
+claims = [
+  { op = "contains", value = "db.engine" },
+  { op = "not contains", value = "ui.background" },
+  { op = "not contains", value = "No blue" },
+  { op = "not matches", pattern = "blue-literal" },
+]
+why = """
+Examples in the docs use settings a real project decides, such as the database engine or test coverage, rather than colors like red and blue.
+A toy example hides why a project would write the rule at all, which is what a reader needs to see.
+"""
+
+[[rule]]
+title = "The reference explains each Path check"
+paths = ["docs/reference.md"]
+claims = [
+  { op = "matches", pattern = "ref-forbidden-row" },
+  { op = "matches", pattern = "ref-exists-row" },
+  { op = "matches", pattern = "ref-absent-row" },
+  { op = "matches", pattern = "ref-if-row" },
+  { op = "matches", pattern = "ref-unless-row" },
+  { op = "contains", value = "`${name:pascal}` for it in PascalCase" },
+]
+why = """
+Readers need the condition for each Path field and gate.
+Captures bind path segments, and targets name them with ${name} or ${name:pascal}.
+"""
+
+# Markdown files
+
+[[rule]]
+title = "The project's markdown files are a fixed set"
+paths = ["**/*.md", "!README.md", "!docs/reference.md", "!docs/performance.md", "!docs/benchmarks.md", "!SKILL.md", "!src/**/README.md", "!lib/**/README.md"]
+kind = "file"
+forbidden = true
+why = """
+canon's markdown is README.md for users, docs/reference.md for the rules format, docs/performance.md and docs/benchmarks.md for speed, SKILL.md for agents, and one README.md per part folder under src/ and lib/.
+A new markdown file joins this list on purpose, so notes do not pile up beside the code.
+"""
+
+[[rule]]
+title = "docs holds only markdown, one level deep"
+paths = ["docs/**", "!docs/*.md"]
+kind = "file"
+forbidden = true
+why = """
+Only README.md and SKILL.md sit at the root in capitals, where GitHub and agents look for them; every other document lives flat in docs/, and the fixed set above names each one in lowercase, so the root stays short.
+"""
+
+[[rule]]
+title = "README.md holds its sections"
+paths = ["README.md"]
+claims = [
+  { op = "contains", value = "\n## Background\n" },
+  { op = "contains", value = "\n## Install\n" },
+  { op = "contains", value = "\n## A first run\n" },
+  { op = "contains", value = "\n## Usage\n" },
+  { op = "contains", value = "\n## What it does\n" },
+  { op = "contains", value = "\n## Performance\n" },
+  { op = "contains", value = "\n## Compared with other tools\n" },
+  { op = "contains", value = "\n## Prior art\n" },
+  { op = "contains", value = "\n## Project structure\n" },
+  { op = "contains", value = "\n## Testing instructions\n" },
+  { op = "contains", value = "\n## Releases\n" },
+  { op = "contains", value = "\n## Code style\n" },
+  { op = "contains", value = "\n## Unsupported\n" },
+  { op = "contains", value = "\n## Common issues\n" },
+  { op = "contains", value = "\n## License\n" },
+]
+why = """
+A reader finds the same sections in the same order on every release: install, usage, what it does, performance, and how to work on canon.
+"""
+
+[[rule]]
+title = "docs/performance.md holds its sections"
+paths = ["docs/performance.md"]
+claims = [
+  { op = "contains", value = "\n## Each step worked out once\n" },
+  { op = "contains", value = "\n## Small tables\n" },
+  { op = "contains", value = "\n## No search where none is needed\n" },
+  { op = "contains", value = "\n## A pattern skipped when it cannot match\n" },
+  { op = "contains", value = "\n## A claim run only on lines that could match\n" },
+  { op = "contains", value = "\n## Search machines built on first use\n" },
+  { op = "contains", value = "\n## Fast path matching and containment\n" },
+  { op = "contains", value = "\n## Each file read once\n" },
+  { op = "contains", value = "\n## At most one allocation per clean file\n" },
+  { op = "contains", value = "\n## A small runtime\n" },
+]
+why = """
+Each section names one technique canon's speed rests on, so a change that drops a technique drops its section on purpose.
+"""
+
+[[rule]]
+title = "SKILL.md holds its sections"
+paths = ["SKILL.md"]
+claims = [
+  { op = "contains", value = "\n## Choose a check\n" },
+  { op = "contains", value = "\n## Write and verify\n" },
+]
+why = """
+An agent reads SKILL.md to pick a check, then to write and verify a rule, in that order.
+"""
+
+[[rule]]
+title = "Each part folder's README names the part"
+paths = ["src/**/README.md", "lib/**/README.md"]
+claims = [{ op = "matches", pattern = "md-title-first", each = true }]
+why = """
+A part's README opens with its name as a level-one heading, then says what the part holds and what it leaves out.
+"""
+
+[[rule]]
+title = "docs names are lowercase"
+paths = ["docs/{name:matches([A-Z])}.md"]
+kind = "file"
+forbidden = true
+why = """
+Only README.md and SKILL.md are written in capitals, at the root where GitHub and agents look for them, so a capitalized name in docs/ is a document that belongs at the root or a name to fix.
+"""

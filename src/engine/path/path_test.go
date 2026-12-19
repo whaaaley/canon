@@ -217,6 +217,11 @@ func TestLanguages(t *testing.T) {
 	})
 }
 
+func overlaps(a, b *Scope) bool {
+	_, ok := a.Overlap(b)
+	return ok
+}
+
 func TestScopeOverlaps(t *testing.T) {
 	cases := []struct {
 		a, b []string
@@ -236,10 +241,10 @@ func TestScopeOverlaps(t *testing.T) {
 		if errA != nil || errB != nil {
 			t.Fatal(errA, errB)
 		}
-		if got := a.Overlaps(b); got != c.want {
+		if got := overlaps(a, b); got != c.want {
 			t.Errorf("%v overlaps %v = %v, want %v", c.a, c.b, got, c.want)
 		}
-		if got := b.Overlaps(a); got != c.want {
+		if got := overlaps(b, a); got != c.want {
 			t.Errorf("%v overlaps %v = %v, want %v", c.b, c.a, got, c.want)
 		}
 	}

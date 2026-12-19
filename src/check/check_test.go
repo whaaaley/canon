@@ -51,9 +51,7 @@ func TestRun(t *testing.T) {
 			`Conflict: r1 and r2 cannot both hold on a.go: r1 contains "foo" requires "foo", which r2 not matches "f.o" forbids`,
 			`r2: not matches "f.o" is held by a.go`,
 		}
-		if !slices.Equal(problems, want) {
-			t.Fatalf("problems = %v, want %v", problems, want)
-		}
+		same(t, problems, want...)
 	})
 
 	t.Run("reports a conflict when two of the required claim's globs lie inside the forbidden rule's", func(t *testing.T) {
@@ -68,9 +66,7 @@ func TestRun(t *testing.T) {
 			`Conflict: r1 and r2 cannot both hold on src/a.go: r1 contains "foo" requires "foo", which r2 not contains "foo" forbids`,
 			`r2: not contains "foo" is held by src/a.go`,
 		}
-		if !slices.Equal(problems, want) {
-			t.Fatalf("problems = %v, want %v", problems, want)
-		}
+		same(t, problems, want...)
 	})
 
 	t.Run("passes when the required rule's globs reach past the forbidden rule's even if only the shared file exists", func(t *testing.T) {
@@ -84,9 +80,7 @@ func TestRun(t *testing.T) {
 		want := []string{
 			`r1: contains "foo" is held by no governed file`,
 		}
-		if !slices.Equal(problems, want) {
-			t.Fatalf("problems = %v, want %v", problems, want)
-		}
+		same(t, problems, want...)
 	})
 
 	t.Run("reports a text clash by glob containment even when no matching file exists", func(t *testing.T) {
@@ -102,9 +96,7 @@ func TestRun(t *testing.T) {
 			`Conflict: r1 and r2 cannot both hold on src/*.go: r1 contains "foo" requires "foo", which r2 not contains "foo" forbids`,
 			`r1: contains "foo" is held by no governed file`,
 		}
-		if !slices.Equal(problems, want) {
-			t.Fatalf("problems = %v, want %v", problems, want)
-		}
+		same(t, problems, want...)
 	})
 
 	t.Run("passes a required claim with a text the forbidden claim allows", func(t *testing.T) {
@@ -115,9 +107,7 @@ func TestRun(t *testing.T) {
 
 		problems, _, _ := Run(file, []string{"a.go"}, holding(map[string]string{"a.go": "foo"}))
 
-		if len(problems) != 0 {
-			t.Fatalf("problems = %v, want none", problems)
-		}
+		same(t, problems)
 	})
 
 	t.Run("passes a required claim whose files reach past the forbidden claim's", func(t *testing.T) {
@@ -128,9 +118,7 @@ func TestRun(t *testing.T) {
 
 		problems, _, _ := Run(file, []string{"a.txt", "b.txt"}, holding(map[string]string{"a.txt": "", "b.txt": "foo"}))
 
-		if len(problems) != 0 {
-			t.Fatalf("problems = %v, want none", problems)
-		}
+		same(t, problems)
 	})
 
 	t.Run("reports a required pattern no text matches on its own", func(t *testing.T) {
@@ -142,9 +130,7 @@ func TestRun(t *testing.T) {
 		problems, _, _ := Run(file, []string{"a.go"}, holding(map[string]string{"a.go": "a"}))
 
 		want := []string{`r1: matches "^a^" can hold on no file`, `r1: matches "^a^" is held by no governed file`}
-		if !slices.Equal(problems, want) {
-			t.Fatalf("problems = %v, want %v", problems, want)
-		}
+		same(t, problems, want...)
 	})
 
 	t.Run("warns of a pair the search leaves undecided without counting it", func(t *testing.T) {
@@ -176,9 +162,7 @@ func TestRun(t *testing.T) {
 
 		problems, _, _ := Run(file, []string{"a.go", "b.go"}, holding(map[string]string{"a.go": "x", "b.go": "go\nrun\n"}))
 
-		if len(problems) != 0 {
-			t.Fatalf("problems = %v, want none", problems)
-		}
+		same(t, problems)
 	})
 
 	t.Run("reports a forbidden claim naming every governed file holding it", func(t *testing.T) {
@@ -196,9 +180,7 @@ func TestRun(t *testing.T) {
 
 		problems, _, _ := Run(file, []string{"a.go", "b.go"}, holding(map[string]string{"a.go": "ok", "b.go": "panic("}))
 
-		if len(problems) != 0 {
-			t.Fatalf("problems = %v, want none", problems)
-		}
+		same(t, problems)
 	})
 
 	t.Run("quotes a path holding a newline so its problem stays on one line", func(t *testing.T) {
@@ -287,9 +269,7 @@ func TestRules(t *testing.T) {
 				}
 				return
 			}
-			if len(problems) != 0 {
-				t.Fatalf("problems = %v, want none", problems)
-			}
+			same(t, problems)
 		})
 	}
 
@@ -315,9 +295,7 @@ func TestRules(t *testing.T) {
 
 		problems, _, _ := Run(file, []string{"a.go"}, none)
 
-		if len(problems) != 0 {
-			t.Fatalf("problems = %v, want none", problems)
-		}
+		same(t, problems)
 	})
 
 	t.Run("reports one rule whose own value rules on a key clash", func(t *testing.T) {
@@ -353,9 +331,7 @@ func TestRules(t *testing.T) {
 
 		problems, _, _ := Run(file, []string{"src/api/a.go", "src/legacy/b.go"}, none)
 
-		if len(problems) != 0 {
-			t.Fatalf("problems = %v, want none", problems)
-		}
+		same(t, problems)
 	})
 
 	t.Run("compares a project key across files that do not overlap", func(t *testing.T) {
@@ -379,9 +355,7 @@ func TestRules(t *testing.T) {
 
 		problems, _, _ := Run(file, []string{"src/a.go", "src/legacy/b.go"}, none)
 
-		if len(problems) != 0 {
-			t.Fatalf("problems = %v, want none", problems)
-		}
+		same(t, problems)
 	})
 
 	t.Run("merges files sharing one conflicting group onto one line", func(t *testing.T) {
@@ -518,9 +492,7 @@ func TestPathChecks(t *testing.T) {
 
 		problems, _, _ := Run(file, []string{"src/ui/card.ts", "src/ui/tests/card.test.ts"}, none)
 
-		if len(problems) != 0 {
-			t.Fatalf("problems = %v, want none", problems)
-		}
+		same(t, problems)
 	})
 
 	t.Run("never reports forbidden or absent rules as stale when matching nothing", func(t *testing.T) {
@@ -531,9 +503,7 @@ func TestPathChecks(t *testing.T) {
 
 		problems, _, _ := Run(file, []string{"src/a/main.ts"}, none)
 
-		if len(problems) != 0 {
-			t.Fatalf("problems = %v, want none", problems)
-		}
+		same(t, problems)
 	})
 
 	t.Run("reports matches no folder when a kind = dir rule matches nothing", func(t *testing.T) {
@@ -651,9 +621,7 @@ func TestPathChecks(t *testing.T) {
 
 		problems, _, _ := Run(file, []string{"src/api/a.go", "src/legacy/b.go"}, none)
 
-		if len(problems) != 0 {
-			t.Fatalf("problems = %v, want none", problems)
-		}
+		same(t, problems)
 	})
 
 	t.Run("reports a gated file key clash on directories when the gate passes", func(t *testing.T) {
@@ -761,9 +729,7 @@ func TestEachClaim(t *testing.T) {
 	t.Run("names each governed file that lacks the text", func(t *testing.T) {
 		problems := run(t, rules.Rule{Name: "r", Paths: []string{"lib/*/*_test.go"}, Claims: []rules.Claim{{Op: "contains", Value: "AllocsPerRun", Each: true}}})
 		want := []string{`r: each contains "AllocsPerRun" is not held by lib/safe/safe_test.go`}
-		if !slices.Equal(problems, want) {
-			t.Fatalf("problems = %v, want %v", problems, want)
-		}
+		same(t, problems, want...)
 	})
 
 	t.Run("passes a plain required claim that one file holds", func(t *testing.T) {
@@ -866,4 +832,11 @@ func TestRequiredPairs(t *testing.T) {
 			t.Fatalf("conflicts = %q", got)
 		}
 	})
+}
+
+func same(t *testing.T, problems []string, want ...string) {
+	t.Helper()
+	if !slices.Equal(problems, want) {
+		t.Fatalf("problems = %v, want %v", problems, want)
+	}
 }

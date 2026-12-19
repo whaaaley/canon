@@ -1,0 +1,71 @@
+version = 4
+
+# Legacy
+
+[[rule]]
+title = "No legacy handling"
+paths = ["src/**", "!src/**/*_test.go", "!src/testtree/**", "!src/engine/code/grammars/**"]
+claims = [
+  { op = "not matches", pattern = "older-format" },
+  { op = "not matches", pattern = "previous-format" },
+  { op = "not matches", pattern = "legacy" },
+  { op = "not matches", pattern = "backwards-compat" },
+  { op = "not matches", pattern = "deprecated" },
+  { op = "not matches", pattern = "no-longer" },
+  { op = "not matches", pattern = "is-replaced-by" },
+  { op = "not matches", pattern = "version-one" },
+]
+why = """
+canon reads only the files and state the current version writes, with no code that loads, converts, explains or cleans up what a previous version left behind, since breaking changes are fine and every such path is a branch no current input reaches.
+A change to a stored format or location breaks an old install outright: a rules file in an old format is refused like any unsupported one, an old field is an unknown key, and the user clears old state by hand.
+The generated files in src/engine/code/grammars/ are left out, since they hold each grammar's own rules as upstream wrote them.
+"""
+
+[[rule.rejected]]
+option = "Keep a reader or hint for an old format until nobody uses it"
+why = """
+Nobody ever checks when old formats stop being used.
+"""
+
+# Comments
+
+[[rule]]
+title = "Go code holds no comments but upstream URLs"
+paths = ["**/*.go", "!src/engine/code/grammars/**"]
+kind = "file"
+claims = [
+  { op = "not matches", pattern = "comment-not-url" },
+]
+why = """
+A comment in the code tends to argue for why the code is the way it is, which goes stale and invites the next change to argue back instead of fixing it.
+The code says what it does, and a known limitation or workaround is written in README.md or docs/reference.md, where it is reviewed as documentation.
+Go is canon's primary language, so the ban covers Go; scripts keep their comments, since shell spells out little of its intent.
+A comment may hold only a URL to an upstream issue, as // https://github.com/golang/go/issues/..., or a //go: directive.
+The generated files in src/engine/code/grammars/ are left out, since their grammar text holds // inside strings and each opens with Go's generated-code marker.
+"""
+
+# Types
+
+[[rule]]
+title = "A closed set of states has its own type"
+paths = ["src/**/*.go", "lib/**/*.go", "!**/*_test.go", "!**/types.go", "!src/compare/checks.go"]
+kind = "file"
+claims = [
+  { op = "not matches", pattern = "closed-set-field" },
+  { op = "not matches", pattern = "closed-set-compare" },
+]
+why = """
+A field or parameter that holds one of a fixed set of values, such as a rule's kind or a claim's op, gets a named type with a constant per value, as path.Kind and text.Op do.
+rules.Load turns each string from canon.toml into that type once, after checking it, so later code compares constants and a misspelled value fails to compile instead of never matching.
+src/compare/checks.go is left out, since it holds these same patterns and their samples as text to hand the other tools.
+"""
+
+[[rule]]
+title = "Each package declares its closed sets in types.go"
+paths = ["src/**/*.go", "lib/**/*.go", "!**/types.go", "!**/*_test.go"]
+kind = "file"
+claims = [{ op = "not matches", pattern = "closed-set-type" }]
+why = """
+A named string or integer type with a constant per value is a closed set of states, and every such type sits in its package's types.go with its constants.
+One file per package lists every state the package can be in, so a reader or an agent finds them all in one place.
+"""

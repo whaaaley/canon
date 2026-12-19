@@ -5,10 +5,11 @@ import (
 	"sync"
 
 	"github.com/whaaaley/canon/lib/pool"
+	"github.com/whaaaley/canon/src/engine/code"
 	"github.com/whaaaley/canon/src/engine/text"
 )
 
-const maxProcs = 8
+const maxProcs = 10
 
 var procs struct {
 	sync.Mutex
@@ -34,8 +35,8 @@ func restoreProcs() {
 	}
 }
 
-func scanFiles(order []string, readers map[string][]*text.Claim, syncReads map[string][]syncRead, open func() (Reader, error), held map[result]bool, failures map[string]error) error {
-	s := &scan{order: order, readers: readers, syncReads: syncReads, first: make([]int, len(order)+1)}
+func scanFiles(order []string, readers map[string][]*text.Claim, syncReads map[string][]syncRead, open func() (Reader, error), held map[result]bool, failures map[string]error, unparsed map[string]bool) error {
+	s := &scan{order: order, readers: readers, syncReads: syncReads, first: make([]int, len(order)+1), broken: make([]bool, len(order))}
 	for i, p := range order {
 		s.first[i+1] = s.first[i] + len(readers[p])
 	}
@@ -51,7 +52,7 @@ func scanFiles(order []string, readers map[string][]*text.Claim, syncReads map[s
 	errs := make([]error, len(order))
 	err := pool.Map(index, errs, pool.Size(len(order), filesPerWorker), func() (scanner, error) {
 		reader, err := open()
-		return scanner{s, reader}, err
+		return scanner{s, reader, &codeScratch{parsers: map[string]*code.Parser{}}}, err
 	})
 	if err != nil {
 		return err
@@ -61,6 +62,9 @@ func scanFiles(order []string, readers map[string][]*text.Claim, syncReads map[s
 			failures[p] = errs[i]
 			continue
 		}
+		if s.broken[i] {
+			unparsed[p] = true
+		}
 		for j, claim := range readers[p] {
 			if s.holds[s.first[i]+j] {
 				held[result{claim, p}] = true
@@ -68,4 +72,24 @@ func scanFiles(order []string, readers map[string][]*text.Claim, syncReads map[s
 		}
 	}
 	return nil
+}
+
+func (c *codeScratch) find(content []byte) bool {
+	language := c.patterns[0].Language()
+	parser, ok := c.parsers[language]
+	if !ok {
+		parser = code.NewParser(language)
+		c.parsers[language] = parser
+	}
+	if cap(c.found) < len(c.patterns) {
+		c.found = make([]bool, len(c.patterns))
+	}
+	c.found = c.found[:len(c.patterns)]
+	clear(c.found)
+	return parser.FindEach(content, c.patterns, c.found)
+}
+
+func (c *codeScratch) add(j int, pattern *code.Pattern) {
+	c.wanted = append(c.wanted, j)
+	c.patterns = append(c.patterns, pattern)
 }

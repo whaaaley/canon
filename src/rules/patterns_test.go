@@ -63,6 +63,12 @@ func TestLoadReportsNamedPatternProblems(t *testing.T) {
 		{"inline regex", legacy + usesLegacy + strings.Replace(claimWith(`{ op = "matches", value = "x" }`), `"t"`, `"u"`, 1), `"u": claim 1 op matches takes pattern, not value`},
 		{"pattern on contains", legacy + claimWith(`{ op = "contains", pattern = "legacy" }`), `"t": claim 1 op contains takes value, not pattern`},
 		{"both", legacy + claimWith(`{ op = "matches", pattern = "legacy", value = "x" }`), `"t": claim 1 op matches takes pattern, not value`},
+		{"regex and code", strings.Replace(legacy, "regex = '(?i)legacy'\n", "regex = 'x'\ncode = 'f()'\n", 1) + usesLegacy, "patterns.legacy: holds regex and code"},
+		{"language on regex", legacy + "language = \"go\"\n" + usesLegacy, "patterns.legacy: language applies only to code"},
+		{"code not text", strings.Replace(legacy, "regex = '(?i)legacy'\n", "code = 1\nlanguage = \"go\"\n", 1) + usesLegacy, "patterns.legacy: code must be a string"},
+		{"code without language", strings.Replace(legacy, "regex = '(?i)legacy'\n", "code = 'f()'\n", 1) + usesLegacy, "patterns.legacy: code needs language, a string"},
+		{"unknown language", strings.Replace(legacy, "regex = '(?i)legacy'\n", "code = 'f()'\nlanguage = \"cobol\"\n", 1) + usesLegacy, "patterns.legacy: language cobol is not one canon ships"},
+		{"code does not parse", strings.Replace(legacy, "regex = '(?i)legacy'\n", "code = 'func ('\nlanguage = \"go\"\n", 1) + usesLegacy, "patterns.legacy: code does not parse"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -87,5 +93,18 @@ func TestLoadReportsABrokenPatternOnceNotPerClaim(t *testing.T) {
 	want := []string{`"t": states no check`}
 	if err != nil || len(problems) != 2 || !strings.HasPrefix(problems[0], "patterns.legacy: regex does not compile") || problems[1] != want[0] {
 		t.Fatalf("problems %q err %v, want the pattern's problem and no claim problem", problems, err)
+	}
+}
+
+func TestLoadReadsCodePatterns(t *testing.T) {
+	code := strings.Replace(legacy, "regex = '(?i)legacy'\n", "code = 'legacy($$$A)'\nlanguage = \"go\"\n", 1)
+	root := testtree.With(t, map[string]string{FileName: header4 + code + usesLegacy})
+	file, problems, err := Load(root)
+	if err != nil || len(problems) != 0 {
+		t.Fatalf("err %v, problems %q", err, problems)
+	}
+	claim := file.Rules[0].Claims[0]
+	if claim.Value != "legacy($$$A)" || claim.Language != "go" {
+		t.Fatalf("claim = %+v, want the code and its language", claim)
 	}
 }

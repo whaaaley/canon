@@ -7,7 +7,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
-	"github.com/whaaaley/canon/src/engine"
+	"github.com/whaaaley/canon/lib/shown"
 	"github.com/whaaaley/canon/src/rules"
 )
 
@@ -110,7 +110,7 @@ func syncProblems(comparisons []*syncComparison, unreadable func(string) bool) [
 	var problems []string
 	for _, comparison := range comparisons {
 		prefix := comparison.name + ": "
-		source := engine.ShownPath(comparison.source)
+		source := shown.Path(comparison.source)
 		if !comparison.available {
 			problems = append(problems, prefix+"source "+source+" is not a regular file in the checked tree")
 			continue
@@ -141,7 +141,7 @@ func syncProblems(comparisons []*syncComparison, unreadable func(string) bool) [
 				}
 			}
 			if len(differences) > 0 {
-				problems = append(problems, prefix+engine.ShownPath(target)+" differs from "+source+": "+strings.Join(differences, "; "))
+				problems = append(problems, prefix+shown.Path(target)+" differs from "+source+": "+strings.Join(differences, "; "))
 			}
 		}
 	}
@@ -150,7 +150,7 @@ func syncProblems(comparisons []*syncComparison, unreadable func(string) bool) [
 
 func syncReadProblem(p string, result syncResult) string {
 	if result.problem != "" {
-		return engine.ShownPath(p) + ": " + result.problem
+		return shown.Path(p) + ": " + result.problem
 	}
 	return ""
 }

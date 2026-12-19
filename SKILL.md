@@ -5,11 +5,11 @@ description: Write, revise, or troubleshoot rules in canon.toml. Use for checkab
 
 # Canon rules
 
-Run commands from the directory containing `canon.toml`. Before editing governed files, run `canon show <path>...` and read each matching rule's `why` and rejected alternatives. For syntax, see **The rules file**, **Text**, **Value**, **Path**, and **Clashes** in the [Canon reference](REFERENCE.md).
+Run commands from the directory containing `canon.toml`. Before editing governed files, run `canon show <path>...` and read each matching rule's `why` and rejected alternatives. For syntax, see **The rules file**, **Text**, **Value**, **Path**, and **Clashes** in the [Canon reference](docs/reference.md).
 
 ## Choose a check
 
-- **Text** uses `claims`. Positive `contains` and `matches` need a match in at least one governed file. Negative claims fail if any governed file matches. `matches` and `not matches` take `pattern`, the name of an entry in `[patterns]`, such as `{ op = "not matches", pattern = "legacy" }`. Define each pattern once as `[patterns.<name>]` with `regex`, at least one `hits` text it must match, and at least one `misses` text it must not. `canon check` tests every sample. Regexes use Go's RE2 syntax, with `^` and `$` matching at line boundaries. A positive claim passes once any governed file holds it; add `each = true` to require it in every governed file.
+- **Text** uses `claims`. Positive `contains` and `matches` need a match in at least one governed file. Negative claims fail if any governed file matches. `matches` and `not matches` take `pattern`, the name of an entry in `[patterns]`, such as `{ op = "not matches", pattern = "legacy" }`. Define each pattern once as `[patterns.<name>]` with `regex`, at least one `hits` text it must match, and at least one `misses` text it must not. `canon check` tests every sample. Regexes use Go's RE2 syntax, with `^` and `$` matching at line boundaries. A pattern can hold Go code in place of `regex`, as `language = "go"` and `code = "panic($$$ARGS)"`, matched on syntax trees: `$NAME` is one node and `$$$NAME` any run of nodes. A positive claim passes once any governed file holds it; add `each = true` to require it in every governed file.
 - **Path** uses `forbidden`, `exists`, or `absent`. Use captures in targets such as `src/${name}.test.go` to require a companion per match. `if` and `unless` gate checks but do not define checks themselves.
 - **Value** uses `rules` and keys declared in `[keys]` to compare declared constraints at project or file scope. Use Text claims to check config file contents.
 

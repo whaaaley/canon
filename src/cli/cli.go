@@ -59,7 +59,7 @@ func runCommand(args []string, dir string, stdout io.Writer) int {
 	if code, refused := loadRefusal(stdout, err); refused {
 		return code
 	}
-	var whyByName map[string]string
+	var whyByName map[string]rules.Rule
 	if len(problems) == 0 {
 		var warnings []string
 		paths, err := files.List(dir, file.Ignore)
@@ -79,9 +79,9 @@ func runCommand(args []string, dir string, stdout io.Writer) int {
 		for _, warning := range warnings {
 			fmt.Fprintln(stdout, warning)
 		}
-		whyByName = map[string]string{}
+		whyByName = map[string]rules.Rule{}
 		for _, rule := range file.Rules {
-			whyByName[rule.Name] = rule.Why
+			whyByName[rule.Name] = rule
 		}
 	}
 	for _, problem := range problems {
@@ -120,7 +120,7 @@ func runShow(dir string, paths []string, stdout io.Writer) int {
 	for _, rule := range file.Rules {
 		if path.Governs(rule.Paths, cleaned) {
 			fmt.Fprintln(stdout, rule.Name)
-			printWhy(stdout, "why", rule.Why)
+			printWhy(stdout, label("why", rule), rule.Why)
 			for _, rejected := range rule.Rejected {
 				printWhy(stdout, "rejected "+strconv.Quote(rejected.Option), rejected.Why)
 			}
@@ -141,19 +141,26 @@ func refusal(stdout io.Writer, message, hint, next string) int {
 	return guide.Refuse(stdout, message, guide.Block{Hint: hint, Next: next})
 }
 
-func printProblem(stdout io.Writer, problem string, whyByName map[string]string) {
+func label(text string, rule rules.Rule) string {
+	if rule.File == "" {
+		return text
+	}
+	return text + " (" + rule.File + ")"
+}
+
+func printProblem(stdout io.Writer, problem string, whyByName map[string]rules.Rule) {
 	fmt.Fprintln(stdout, problem)
 	if len(whyByName) == 0 {
 		return
 	}
 	if rest, isConflict := strings.CutPrefix(problem, "Conflict: "); isConflict {
 		for _, name := range conflictRuleNames(rest) {
-			printWhy(stdout, name, whyByName[name])
+			printWhy(stdout, label(name, whyByName[name]), whyByName[name].Why)
 		}
 		return
 	}
 	if name, rest, ok := leadingQuote(problem); ok && strings.HasPrefix(rest, ": ") {
-		printWhy(stdout, "why", whyByName[name])
+		printWhy(stdout, label("why", whyByName[name]), whyByName[name].Why)
 	}
 }
 
