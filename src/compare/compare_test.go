@@ -10,7 +10,7 @@ import (
 	"testing"
 )
 
-func TestComparisonReportsAllTools(t *testing.T) {
+func TestRunReportsAllToolsAndLoad(t *testing.T) {
 	for _, program := range []string{"git", "rsync"} {
 		if _, err := exec.LookPath(program); err != nil {
 			t.Skipf("comparison requires %s", program)
@@ -97,6 +97,14 @@ func TestComparisonReportsAllTools(t *testing.T) {
 			"exit 1\n", 0o755)
 		args = append(args, executable)
 	}
+	loads := []float64{1.25, 3.5}
+	originalLoad := readLoad
+	t.Cleanup(func() { readLoad = originalLoad })
+	readLoad = func() float64 {
+		value := loads[0]
+		loads = loads[1:]
+		return value
+	}
 	t.Chdir(project)
 	originalArgs := os.Args
 	t.Cleanup(func() { os.Args = originalArgs })
@@ -113,6 +121,9 @@ func TestComparisonReportsAllTools(t *testing.T) {
 	}
 	if result.Project != "sample" || result.Checks != 9 || result.Runs != 1 || len(result.Workloads) != 4 || result.Workloads[0].Files != 1+configFiles || result.Workloads[1].Files != widePackages*wideFilesPerPackage+3+configFiles {
 		t.Fatalf("unexpected result: %+v", result)
+	}
+	if result.Load.Before != 1.25 || result.Load.After != 3.5 {
+		t.Fatalf("load before %v and after %v, want 1.25 and 3.5", result.Load.Before, result.Load.After)
 	}
 	svg, err := os.ReadFile("results-time.svg")
 	if err != nil {

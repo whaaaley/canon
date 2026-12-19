@@ -50,6 +50,25 @@ type results struct {
 	Runs      int        `json:"runs"`
 	Workloads []workload `json:"workloads"`
 	Sizes     []size     `json:"sizes"`
+	Load      load       `json:"load"`
+}
+
+type load struct {
+	Before float64 `json:"before"`
+	After  float64 `json:"after"`
+}
+
+var readLoad = func() float64 {
+	text, err := os.ReadFile("/proc/loadavg")
+	if err != nil {
+		return 0
+	}
+	first, _, _ := strings.Cut(string(text), " ")
+	value, err := strconv.ParseFloat(first, 64)
+	if err != nil {
+		return 0
+	}
+	return value
 }
 
 type size struct {
@@ -130,6 +149,7 @@ func main() {
 	parsed := filepath.Join(scratch, "parsed")
 	writeCode(parsed, "var example = \"text naming panic and Fatal and Print\"")
 	files := widePackages * wideFilesPerPackage
+	before := readLoad()
 	out := results{
 		Go:       runtime.Version(),
 		Platform: runtime.GOOS,
@@ -144,6 +164,7 @@ func main() {
 			measure(fmt.Sprintf("Code patterns, %d generated files parsed", files), parsed, scratch, runs, codeTools, codeChecks),
 		},
 	}
+	out.Load = load{before, readLoad()}
 	if keep != "" {
 		writeCanon(parsed, codeChecks)
 		must(keepTree(parsed, keep))
