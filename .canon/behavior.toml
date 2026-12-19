@@ -148,12 +148,12 @@ It would make canon's results depend on one language's parser.
 # Commands and output
 
 [[rule]]
-title = "canon has three commands: check, show and help"
-paths = ["src/cli/cli.go"]
-claims = [{ op = "contains", value = "usage: canon check | canon show <path>... | canon help" }]
+title = "canon has four commands: check, show, uncovered and help"
+paths = ["src/cli/cli.go", "docs/reference.md"]
+claims = [{ op = "contains", value = "usage: canon check | canon show <path>... | canon uncovered | canon help", each = true }]
 why = """
-check reports problems, show names the rules governing given paths, and help prints the page.
-The usage line names exactly these three.
+check reports problems, show names the rules governing given paths, uncovered lists the files no rule governs, and help prints the page.
+The usage line names exactly these four, in the code and in the reference.
 """
 
 [[rule]]
@@ -167,7 +167,7 @@ claims = [
   { op = "not contains", value = "don't:" },
 ]
 why = """
-canon exits 0 when done, 1 when the rules have problems, and 2 when it refuses to run, ending every run (check, show, help, and refusals) with a hint: line and a next: line.
+canon exits 0 when done, 1 when the rules have problems, and 2 when it refuses to run, ending every run (check, show, uncovered, help, and refusals) with a hint: line and a next: line.
 The output ends with those two guidance lines.
 """
 

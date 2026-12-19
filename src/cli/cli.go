@@ -20,7 +20,7 @@ import (
 
 const fileLimit = 8 << 20
 
-const usage = "usage: canon check | canon show <path>... | canon help"
+const usage = "usage: canon check | canon show <path>... | canon uncovered | canon help"
 
 type recordingWriter struct {
 	w   io.Writer
