@@ -97,7 +97,7 @@ func TestRunReportsAllToolsAndLoad(t *testing.T) {
 			"exit 1\n", 0o755)
 		args = append(args, executable)
 	}
-	loads := []float64{1.25, 3.5}
+	loads := []float64{1.25, 1.25, 3.5}
 	originalLoad := readLoad
 	t.Cleanup(func() { readLoad = originalLoad })
 	readLoad = func() float64 {
@@ -199,4 +199,31 @@ func TestKeep(t *testing.T) {
 			t.Fatal(err)
 		}
 	})
+}
+
+func TestRefusesWhenBusy(t *testing.T) {
+	if os.Getenv("COMPARE_BUSY_CHILD") == "1" {
+		readLoad = func() float64 { return 3.0 }
+		os.Args = []string{"compare", "x", "a", "b", "c", "d"}
+		main()
+		return
+	}
+	run := func(extra ...string) (int, string, bool) {
+		t.Helper()
+		dir := t.TempDir()
+		cmd := exec.Command(os.Args[0], "-test.run=^TestRefusesWhenBusy$")
+		cmd.Dir = dir
+		cmd.Env = append(os.Environ(), append([]string{"COMPARE_BUSY_CHILD=1"}, extra...)...)
+		out, _ := cmd.CombinedOutput()
+		_, err := os.Stat(filepath.Join(dir, "results.json"))
+		return cmd.ProcessState.ExitCode(), string(out), err == nil
+	}
+	code, out, wrote := run("BENCH_ANY_LOAD=")
+	if code != 2 || !strings.Contains(out, "load is 3.00") || wrote {
+		t.Fatalf("busy: exit %d, wrote results %v, output %q", code, wrote, out)
+	}
+	code, out, _ = run("BENCH_ANY_LOAD=1")
+	if code != 2 || strings.Contains(out, "load is") || !strings.Contains(out, "runs must be a positive integer") {
+		t.Fatalf("BENCH_ANY_LOAD=1: exit %d, output %q", code, out)
+	}
 }

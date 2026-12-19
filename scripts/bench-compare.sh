@@ -7,6 +7,7 @@ project=$(realpath "${3:-.}")
 cd "$(dirname "$0")/.."
 
 # Times canon at CANON_REF, the newest tag by default, against alint and ast-grep on the shared checks, BENCH_RUNS times each (15 by default).
+# It refuses to start while the one-minute load is above 1.5, unless BENCH_ANY_LOAD=1 is set.
 work=$(mktemp -d)
 trap 'git worktree remove --force "$work/canon-src" 2>/dev/null; rm -rf "$work"' EXIT
 git worktree add -q --detach "$work/canon-src" "${CANON_REF:-$(git describe --tags --abbrev=0)}"

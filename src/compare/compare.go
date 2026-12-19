@@ -98,6 +98,9 @@ type tool struct {
 }
 
 func main() {
+	if err := busy(readLoad(), os.Getenv("BENCH_ANY_LOAD") != ""); err != nil {
+		fail(err.Error())
+	}
 	keep := ""
 	if len(os.Args) > 2 && os.Args[1] == "--keep" {
 		keep = os.Args[2]
@@ -605,4 +608,13 @@ var chartParts = []chartPart{
 	{"results-time.svg", "Time per check: canon, alint and ast-grep", []metric{{"Time per check, in ms (shorter is faster)", "ms", func(r row) float64 { return r.Time.Median }}}, false},
 	{"results-memory.svg", "Peak memory per check: canon, alint and ast-grep", []metric{{"Peak memory per check, in MiB (shorter is less)", "MiB", func(r row) float64 { return r.Memory.Median }}}, false},
 	{"results-size.svg", "Size of each project: canon, alint and ast-grep", nil, true},
+}
+
+const maxLoad = 1.5
+
+func busy(load float64, anyLoad bool) error {
+	if anyLoad || load <= maxLoad {
+		return nil
+	}
+	return fmt.Errorf("compare: the one-minute load is %.2f, above %.1f, so other work would skew the timings; wait for a quiet machine, or set BENCH_ANY_LOAD=1 to run anyway", load, maxLoad)
 }

@@ -49,7 +49,8 @@ Each tool gets those checks in its own format: `canon.toml` for canon, `.alint.y
 Each ast-grep rule matches a whole file by regular expression, or for a required text, a whole file that lacks it.
 ast-grep runs with `--no-ignore vcs`, so it reads files `.gitignore` would hide, as canon and alint do; it still skips hidden folders, which hold no Go or Markdown files here.
 `results.json` holds every median with the fastest and slowest run.
-It also records the one-minute load average from `/proc/loadavg` before and after the runs, as `load`, or 0 where that file is absent; rerun the comparison when either load is above 1.5, since other work on the machine slows each tool by a different amount.
+It also records the one-minute load average from `/proc/loadavg` before and after the runs, as `load`, or 0 where that file is absent.
+The comparison refuses to start while that load is above 1.5, since other work on the machine slows each tool by a different amount; set `BENCH_ANY_LOAD=1` to run it anyway, and rerun it when the load recorded after the runs is above 1.5 too.
 
 The chart is measured on Linux, and each tool also ships for other platforms:
 
