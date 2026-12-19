@@ -148,3 +148,36 @@ func TestComparisonReportsAllTools(t *testing.T) {
 }
 
 const configFiles = 4
+
+func TestKeep(t *testing.T) {
+	root := t.TempDir()
+	src := filepath.Join(root, "parsed")
+	if err := os.MkdirAll(src, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(src, "a.go"), []byte("package a\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	t.Run("refuses a folder that exists", func(t *testing.T) {
+		dst := filepath.Join(root, "old")
+		if err := os.MkdirAll(dst, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		err := keepTree(src, dst)
+		if err == nil || !strings.Contains(err.Error(), dst) {
+			t.Fatalf("keepTree into an existing folder: %v", err)
+		}
+		if _, err := os.Stat(filepath.Join(dst, "parsed")); err == nil {
+			t.Fatal("keepTree copied into an existing folder")
+		}
+	})
+	t.Run("copies into a new folder", func(t *testing.T) {
+		dst := filepath.Join(root, "new")
+		if err := keepTree(src, dst); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := os.Stat(filepath.Join(dst, "a.go")); err != nil {
+			t.Fatal(err)
+		}
+	})
+}

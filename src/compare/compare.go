@@ -79,8 +79,14 @@ type tool struct {
 }
 
 func main() {
+	keep := ""
+	if len(os.Args) > 2 && os.Args[1] == "--keep" {
+		keep = os.Args[2]
+		os.Args = append(os.Args[:1], os.Args[3:]...)
+		must(checkKeep(keep))
+	}
 	if len(os.Args) != 6 {
-		fail("usage: compare <runs> <canon> <alint> <ast-grep> <project>")
+		fail("usage: compare [--keep <dir>] <runs> <canon> <alint> <ast-grep> <project>")
 	}
 	runs, err := strconv.Atoi(os.Args[1])
 	if err != nil || runs < 1 {
@@ -137,6 +143,10 @@ func main() {
 			measure(fmt.Sprintf("Code patterns, %d generated files lacking their words", files), skipped, scratch, runs, codeTools, codeChecks),
 			measure(fmt.Sprintf("Code patterns, %d generated files parsed", files), parsed, scratch, runs, codeTools, codeChecks),
 		},
+	}
+	if keep != "" {
+		writeCanon(parsed, codeChecks)
+		must(keepTree(parsed, keep))
 	}
 
 	for _, r := range out.Workloads[0].Rows {
@@ -545,4 +555,18 @@ func must(err error) {
 func fail(message string) {
 	fmt.Fprintln(os.Stderr, message)
 	os.Exit(2)
+}
+
+func checkKeep(dir string) error {
+	if _, err := os.Lstat(dir); err == nil {
+		return fmt.Errorf("compare: --keep folder %s exists", dir)
+	}
+	return nil
+}
+
+func keepTree(src, dst string) error {
+	if err := checkKeep(dst); err != nil {
+		return err
+	}
+	return exec.Command("cp", "-a", src, dst).Run()
 }

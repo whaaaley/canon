@@ -254,6 +254,7 @@ Run `ln -s ../../scripts/hooks/post-commit.sh .git/hooks/post-commit` once per c
   Without `--target`, the `gh` CLI would tag the default branch's newest commit instead.
 - A tag is never moved or reused, because the Go module proxy caches each version for good.
 - When the previous tag is already at HEAD, the release notes carry the head commit rather than an empty range.
+- It runs `scripts/check.sh chart` before tagging, so a stale chart stops the release before a tag exists.
 
 ## Code style
 

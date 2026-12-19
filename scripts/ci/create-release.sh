@@ -6,6 +6,8 @@ cd "$(dirname "$0")/../.."
 # Tags are never moved or reused, since a module proxy or registry caches each version for good.
 series=v0.6
 [ -n "${GITHUB_SHA:-}" ] || { echo "GITHUB_SHA is not set" >&2; exit 1; }
+# A stale chart stops the release before anything is tagged.
+scripts/check.sh chart
 
 prev=$(git describe --tags --match 'v*' --abbrev=0 2>/dev/null || true)
 last=$(git tag -l "$series.*" --sort=-version:refname | awk -v prefix="$series." '
