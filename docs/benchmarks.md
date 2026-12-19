@@ -75,14 +75,14 @@ To run it, install alint and ast-grep, then from this repository's root:
 scripts/bench-compare.sh "$(command -v alint)" "$(command -v ast-grep)"
 ```
 
-`scripts/bench-compare.sh` builds canon and `src/compare` from the working tree, then rewrites `results.json` and `results.svg`.
+`scripts/bench-compare.sh` builds canon and `src/compare` from the working tree, then rewrites `results.json` and its three charts, `results-time.svg`, `results-memory.svg` and `results-size.svg`.
 It needs `rsync` and GNU time: `/usr/bin/time` on Linux, or `gtime` from Homebrew's `gnu-time` on macOS.
 `src/compare` copies tracked files, generates the large tree, writes each tool's rules into the copy, warms the file cache with one untimed run, and times `BENCH_RUNS` runs (15 by default).
 Each run is its own process, so memory is the whole peak, including each tool's runtime.
 Memory is read through GNU time, because a process Linux forks inherits its parent's peak memory, which would add `src/compare`'s own Go heap to every tool.
 On Linux, `src/compare` turns off transparent huge pages for the tools it runs, since whether a process is given one 2 MiB page more or less would otherwise move its peak memory by 2 MiB from run to run.
 
-When the chart changes, commit `results.json` and `results.svg` first.
-Then run `git log -1 --abbrev=7 --format=%h -- results.svg`, put the hash it prints in the `v` parameter of the chart's URL at the top of README.md, so browsers fetch the new image, and commit that change separately.
+When the charts change, commit `results.json` and the three `results-*.svg` files first.
+Then run `git log -1 --abbrev=7 --format=%h -- results-time.svg`, and likewise for the memory and size charts, put each hash it prints in the `v` parameter of that chart's URL in README.md's Performance section, so browsers fetch the new image, and commit that change separately.
 Run `scripts/check.sh chart` to verify the URL before pushing both commits.
 

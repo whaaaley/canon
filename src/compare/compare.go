@@ -166,8 +166,10 @@ func main() {
 	text, err := json.MarshalIndent(out, "", "  ")
 	must(err)
 	must(os.WriteFile("results.json", append(text, '\n'), 0o644))
-	must(os.WriteFile("results.svg", []byte(draw(out)), 0o644))
-	fmt.Printf("wrote results.json and results.svg for %s and %s\n", out.Workloads[0].Name, out.Workloads[1].Name)
+	for _, part := range chartParts {
+		must(os.WriteFile(part.file, []byte(draw(out, part)), 0o644))
+	}
+	fmt.Printf("wrote results.json and its three charts for %s and %s\n", out.Workloads[0].Name, out.Workloads[1].Name)
 }
 
 func writeWide(dir string) {
@@ -459,9 +461,9 @@ func codeLines(text string) int {
 	return n
 }
 
-func draw(out results) string {
+func draw(out results, part chartPart) string {
 	const width, barX, barMax, barH, rowStep = 720, 110, 520.0, 14, 22
-	title := "Canon compared with alint and ast-grep"
+	title := part.title
 	subtitle := fmt.Sprintf("Median of %d runs, %s on %s %s", out.Runs, out.Go, out.Platform, out.Arch)
 	lines := []string{
 		`<style>.label, .value, .title, .heading { font: 13px ui-sans-serif, system-ui, sans-serif; fill: #6e7781 } .title { font-size: 14px; font-weight: 600 } .value { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px } .heading { font-weight: 600; fill: #8c959f } .section { font: 600 13px ui-sans-serif, system-ui, sans-serif; fill: #6e7781 } .theirs { fill: #8c959f; fill-opacity: 0.6 } .ours { fill: #2f81f7 }</style>`,
@@ -483,16 +485,12 @@ func draw(out results) string {
 		fmt.Sprintf(`<text x="18" y="40" class="label">%s</text>`, ours),
 		fmt.Sprintf(`<rect x="%d" y="29" width="12" height="12" rx="2" class="theirs"/>`, theirsX),
 		fmt.Sprintf(`<text x="%d" y="40" class="label">%s</text>`, theirsX+18, strings.Join(theirs, ", ")))
-	metrics := []struct {
-		heading string
-		unit    string
-		value   func(row) float64
-	}{
-		{"Time per check, in ms (shorter is faster)", "ms", func(r row) float64 { return r.Time.Median }},
-		{"Peak memory per check, in MiB (shorter is less)", "MiB", func(r row) float64 { return r.Memory.Median }},
-	}
+	metrics := part.metrics
 	y := 52
 	for _, w := range out.Workloads {
+		if len(metrics) == 0 {
+			break
+		}
 		y += 26
 		lines = append(lines, fmt.Sprintf(`<text x="0" y="%d" class="section">%s, %d files</text>`, y, w.Name, w.Files))
 		for _, m := range metrics {
@@ -518,9 +516,7 @@ func draw(out results) string {
 			}
 		}
 	}
-	if len(out.Sizes) > 0 {
-		y += 26
-		lines = append(lines, fmt.Sprintf(`<text x="0" y="%d" class="section">Size of each project</text>`, y))
+	if part.sizes && len(out.Sizes) > 0 {
 		y += 24
 		lines = append(lines, fmt.Sprintf(`<text x="0" y="%d" class="heading">Lines of code, without blanks, comments or generated code (shorter is smaller)</text>`, y))
 		y += 8
@@ -569,4 +565,23 @@ func keepTree(src, dst string) error {
 		return err
 	}
 	return exec.Command("cp", "-a", src, dst).Run()
+}
+
+type metric struct {
+	heading string
+	unit    string
+	value   func(row) float64
+}
+
+type chartPart struct {
+	file    string
+	title   string
+	metrics []metric
+	sizes   bool
+}
+
+var chartParts = []chartPart{
+	{"results-time.svg", "Time per check: canon, alint and ast-grep", []metric{{"Time per check, in ms (shorter is faster)", "ms", func(r row) float64 { return r.Time.Median }}}, false},
+	{"results-memory.svg", "Peak memory per check: canon, alint and ast-grep", []metric{{"Peak memory per check, in MiB (shorter is less)", "MiB", func(r row) float64 { return r.Memory.Median }}}, false},
+	{"results-size.svg", "Size of each project: canon, alint and ast-grep", nil, true},
 }

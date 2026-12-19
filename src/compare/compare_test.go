@@ -114,15 +114,23 @@ func TestComparisonReportsAllTools(t *testing.T) {
 	if result.Project != "sample" || result.Checks != 9 || result.Runs != 1 || len(result.Workloads) != 4 || result.Workloads[0].Files != 1+configFiles || result.Workloads[1].Files != widePackages*wideFilesPerPackage+3+configFiles {
 		t.Fatalf("unexpected result: %+v", result)
 	}
-	svg, err := os.ReadFile("results.svg")
+	svg, err := os.ReadFile("results-time.svg")
+	if err != nil {
+		t.Fatal(err)
+	}
+	memory, err := os.ReadFile("results-memory.svg")
+	if err != nil || !strings.Contains(string(memory), "MiB") {
+		t.Fatalf("memory chart: %v", err)
+	}
+	sizeChart, err := os.ReadFile("results-size.svg")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(result.Sizes) != 3 || result.Sizes[0].Lines != 0 || result.Sizes[1].Lines != 3 || result.Sizes[2].Lines != 3 {
 		t.Fatalf("sizes %+v", result.Sizes)
 	}
-	if !strings.Contains(string(svg), "3 lines") {
-		t.Error("chart lacks the size panel")
+	if !strings.Contains(string(sizeChart), "3 lines") || strings.Contains(string(svg), "3 lines") {
+		t.Error("the size panel is not alone in results-size.svg")
 	}
 	for i, w := range result.Workloads {
 		want := len(tools)

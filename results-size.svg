@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 160" role="img" aria-label="Size of each project: canon, alint and ast-grep. Median of 15 runs, go1.27.4 on linux amd64">
+<style>.label, .value, .title, .heading { font: 13px ui-sans-serif, system-ui, sans-serif; fill: #6e7781 } .title { font-size: 14px; font-weight: 600 } .value { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px } .heading { font-weight: 600; fill: #8c959f } .section { font: 600 13px ui-sans-serif, system-ui, sans-serif; fill: #6e7781 } .theirs { fill: #8c959f; fill-opacity: 0.6 } .ours { fill: #2f81f7 }</style>
+<text x="0" y="16" class="title">Size of each project: canon, alint and ast-grep</text>
+<text x="720" y="16" text-anchor="end" class="label">Median of 15 runs, go1.27.4 on linux amd64</text>
+<rect x="0" y="29" width="12" height="12" rx="2" class="ours"/>
+<text x="18" y="40" class="label">canon v0.7.0</text>
+<rect x="126" y="29" width="12" height="12" rx="2" class="theirs"/>
+<text x="144" y="40" class="label">alint 0.24.0, ast-grep 0.51.4</text>
+<text x="0" y="76" class="heading">Lines of code, without blanks, comments or generated code (shorter is smaller)</text>
+<text x="0" y="95" class="label">canon</text>
+<rect x="110" y="84" width="21.3" height="14" rx="3" class="ours"/>
+<text x="720" y="95" text-anchor="end" class="value">11923 lines</text>
+<text x="0" y="117" class="label">alint</text>
+<rect x="110" y="106" width="520.0" height="14" rx="3" class="theirs"/>
+<text x="720" y="117" text-anchor="end" class="value">290980 lines</text>
+<text x="0" y="139" class="label">ast-grep</text>
+<rect x="110" y="128" width="73.5" height="14" rx="3" class="theirs"/>
+<text x="720" y="139" text-anchor="end" class="value">41148 lines</text>
+</svg>

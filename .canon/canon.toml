@@ -114,9 +114,9 @@ hits = ["| `unless` | list | applies only when no target exists |\n"]
 misses = ["| `unless` | list | applies when a target exists |\n"]
 
 [patterns.chart-image-url]
-regex = '^<img src="results\.svg\?v=[0-9a-f]{7,64}"'
-hits = ["<img src=\"results.svg?v=9e1f764\" width=\"100%\">\n"]
-misses = ["<img src=\"results.svg?v=abc\" width=\"100%\">\n", "<img src=\"results.svg\">\n"]
+regex = '^<img src="results-(time|memory|size)\.svg\?v=[0-9a-f]{7,64}"'
+hits = ["<img src=\"results-time.svg?v=9e1f764\" width=\"100%\">\n"]
+misses = ["<img src=\"results-time.svg?v=abc\" width=\"100%\">\n", "<img src=\"results.svg?v=9e1f764\">\n"]
 
 [patterns.non-engine-import]
 regex = '"github\.com/whaaaley/canon/src/([^e]|e[^n]|en[^g]|eng[^i]|engi[^n]|engin[^e]|engine[^/"])'

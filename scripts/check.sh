@@ -49,9 +49,11 @@ chart() {
   [ "$version" = "$tag" ] || { echo "$results measures canon $version, not the newest release $tag" >&2; exit 1; }
   [ "$commit" = "$(git rev-list -n 1 "$tag")" ] || { echo "$results measures commit $commit, not $tag's" >&2; exit 1; }
   [ "$results" = results.json ] || return 0
-  git diff --quiet HEAD -- results.svg || { echo "commit results.svg first" >&2; exit 1; }
-  want=$(git log -1 --format=%h --abbrev=7 -- results.svg)
-  grep -q "results.svg?v=$want\"" README.md || { echo "README.md must show results.svg?v=$want" >&2; exit 1; }
+  for svg in results-time.svg results-memory.svg results-size.svg; do
+    git diff --quiet HEAD -- "$svg" || { echo "commit $svg first" >&2; exit 1; }
+    want=$(git log -1 --format=%h --abbrev=7 -- "$svg")
+    grep -q "$svg?v=$want\"" README.md || { echo "README.md must show $svg?v=$want" >&2; exit 1; }
+  done
 }
 
 declare -F "${1:-}" >/dev/null || { echo "usage: scripts/check.sh lint|test|coverage|decisions|chart" >&2; exit 2; }
