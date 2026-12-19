@@ -105,16 +105,16 @@ A hot test file that tested nothing would satisfy the rule that each hot file ha
 
 [[rule]]
 title = "The chart counts each tool's lines of code the same way"
-paths = ["src/compare/compare.go"]
+paths = ["scripts/loc.sh"]
 claims = [
-  { op = "contains", value = "\"--depth\", \"1\", \"--branch\"" },
-  { op = "contains", value = "strings.Contains(text, \"Code generated\") || strings.Contains(text, \"@generated\")" },
+  { op = "contains", value = "--depth 1 --branch" },
+  { op = "contains", value = "/Code generated|@generated/" },
   { op = "contains", value = "(vendor|third_party|testdata|fixtures|grammars)" },
 ]
 why = """
-The chart's last panel shows each tool's size, so canon is held to staying small enough for one person to read, not only fast.
-The harness shallow-clones alint and ast-grep at the very versions it times and counts each project the same way: every non-blank line outside comments in tracked files of its main language, Go for canon and Rust for the others, tests included.
-It leaves out generated files, marked "Code generated" or "@generated", and vendored, fixture and generated-model folders, since nobody writes or reads those lines by hand.
+results-size.svg shows each tool's size, so canon is held to staying small enough for one person to read, not only fast.
+scripts/loc.sh, shared word for word with sibling repositories but for its settings line, shallow-clones alint and ast-grep at the very versions it times and counts each project the same way: every non-blank line outside comments in tracked files of its main language, Go for canon and Rust for the others, tests included.
+It leaves out generated files, marked "Code generated" or "@generated" in a comment, and vendored, fixture and generated-model folders, since nobody writes or reads those lines by hand.
 """
 
 [[rule.rejected]]

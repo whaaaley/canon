@@ -49,7 +49,6 @@ type results struct {
 	Checks    int        `json:"checks"`
 	Runs      int        `json:"runs"`
 	Workloads []workload `json:"workloads"`
-	Sizes     []size     `json:"sizes"`
 	Load      load       `json:"load"`
 }
 
@@ -69,21 +68,6 @@ var readLoad = func() float64 {
 		return 0
 	}
 	return value
-}
-
-type size struct {
-	Tool    string `json:"tool"`
-	Version string `json:"version"`
-	Lines   int    `json:"lines"`
-}
-
-type upstream struct {
-	repo, tag, ext string
-}
-
-var upstreams = map[string]upstream{
-	"alint":    {"https://github.com/asamarts/alint", "v%s", ".rs"},
-	"ast-grep": {"https://github.com/ast-grep/ast-grep", "%s", ".rs"},
 }
 
 const (
@@ -173,27 +157,13 @@ func main() {
 		must(keepTree(parsed, keep))
 	}
 
-	for _, r := range out.Workloads[0].Rows {
-		source := abs
-		ext := ".go"
-		if u, ok := upstreams[r.Tool]; ok {
-			source, ext = filepath.Join(scratch, "source-"+r.Tool), u.ext
-			clone := exec.Command("git", "clone", "-q", "--depth", "1", "--branch", fmt.Sprintf(u.tag, r.Version), u.repo, source)
-			if text, err := clone.CombinedOutput(); err != nil {
-				fail("compare: cloning " + u.repo + ": " + string(text))
-			}
-		}
-		out.Sizes = append(out.Sizes, size{r.Tool, r.Version, countLines(source, ext)})
-		fmt.Fprintf(os.Stderr, "size: %s %d lines\n", r.Tool, out.Sizes[len(out.Sizes)-1].Lines)
-	}
-
 	text, err := json.MarshalIndent(out, "", "  ")
 	must(err)
 	must(os.WriteFile("results.json", append(text, '\n'), 0o644))
 	for _, part := range chartParts {
 		must(os.WriteFile(part.file, []byte(draw(out, part)), 0o644))
 	}
-	fmt.Printf("wrote results.json and its three charts for %s and %s\n", out.Workloads[0].Name, out.Workloads[1].Name)
+	fmt.Printf("wrote results.json and its two charts for %s and %s\n", out.Workloads[0].Name, out.Workloads[1].Name)
 }
 
 func writeWide(dir string) {
@@ -443,48 +413,6 @@ func spreadOf(values []float64) spread {
 	return spread{sorted[0], sorted[len(sorted)/2], sorted[len(sorted)-1]}
 }
 
-var skippedDir = regexp.MustCompile(`(^|/)(vendor|third_party|testdata|fixtures|grammars)/`)
-
-func countLines(dir, ext string) int {
-	listed, err := exec.Command("git", "-C", dir, "ls-files", "-z", "--cached", "--others", "--exclude-standard").Output()
-	must(err)
-	total := 0
-	for name := range strings.SplitSeq(strings.TrimRight(string(listed), "\x00"), "\x00") {
-		if filepath.Ext(name) != ext || skippedDir.MatchString(name) {
-			continue
-		}
-		text, err := os.ReadFile(filepath.Join(dir, name))
-		must(err)
-		total += codeLines(string(text))
-	}
-	return total
-}
-
-func codeLines(text string) int {
-	if strings.Contains(text, "Code generated") || strings.Contains(text, "@generated") {
-		return 0
-	}
-	n, block := 0, false
-	for line := range strings.SplitSeq(text, "\n") {
-		line = strings.TrimSpace(line)
-		switch {
-		case block:
-			if _, after, ok := strings.Cut(line, "*/"); ok {
-				block = false
-				if strings.TrimSpace(after) != "" {
-					n++
-				}
-			}
-		case line == "" || strings.HasPrefix(line, "//"):
-		case strings.HasPrefix(line, "/*"):
-			block = !strings.Contains(line, "*/")
-		default:
-			n++
-		}
-	}
-	return n
-}
-
 func draw(out results, part chartPart) string {
 	const width, barX, barMax, barH, rowStep = 720, 110, 520.0, 14, 22
 	title := part.title
@@ -540,26 +468,6 @@ func draw(out results, part chartPart) string {
 			}
 		}
 	}
-	if part.sizes && len(out.Sizes) > 0 {
-		y += 24
-		lines = append(lines, fmt.Sprintf(`<text x="0" y="%d" class="heading">Lines of code, without blanks, comments or generated code (shorter is smaller)</text>`, y))
-		y += 8
-		longest := 0
-		for _, sz := range out.Sizes {
-			longest = max(longest, sz.Lines)
-		}
-		for _, sz := range out.Sizes {
-			cls := "theirs"
-			if sz.Tool == "canon" {
-				cls = "ours"
-			}
-			lines = append(lines,
-				fmt.Sprintf(`<text x="0" y="%d" class="label">%s</text>`, y+11, sz.Tool),
-				fmt.Sprintf(`<rect x="%d" y="%d" width="%.1f" height="%d" rx="3" class="%s"/>`, barX, y, max(float64(sz.Lines)/float64(longest)*barMax, 2.0), barH, cls),
-				fmt.Sprintf(`<text x="%d" y="%d" text-anchor="end" class="value">%d lines</text>`, width, y+11, sz.Lines))
-			y += rowStep
-		}
-	}
 	head := []string{
 		fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" role="img" aria-label="%s. %s">`, width, y+10, title, subtitle),
 	}
@@ -601,13 +509,11 @@ type chartPart struct {
 	file    string
 	title   string
 	metrics []metric
-	sizes   bool
 }
 
 var chartParts = []chartPart{
-	{"results-time.svg", "Time per check: canon, alint and ast-grep", []metric{{"Time per check, in ms (shorter is faster)", "ms", func(r row) float64 { return r.Time.Median }}}, false},
-	{"results-memory.svg", "Peak memory per check: canon, alint and ast-grep", []metric{{"Peak memory per check, in MiB (shorter is less)", "MiB", func(r row) float64 { return r.Memory.Median }}}, false},
-	{"results-size.svg", "Size of each project: canon, alint and ast-grep", nil, true},
+	{"results-time.svg", "Time per check: canon, alint and ast-grep", []metric{{"Time per check, in ms (shorter is faster)", "ms", func(r row) float64 { return r.Time.Median }}}},
+	{"results-memory.svg", "Peak memory per check: canon, alint and ast-grep", []metric{{"Peak memory per check, in MiB (shorter is less)", "MiB", func(r row) float64 { return r.Memory.Median }}}},
 }
 
 const maxLoad = 1.5

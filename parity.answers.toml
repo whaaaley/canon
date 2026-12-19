@@ -48,6 +48,12 @@ behavior = "canon's releases are v0.7 and check the chart first"
 why = "Each repo keeps its own release series, and only canon charts a benchmark that a stale chart must stop."
 verdict = "project"
 behavior = "canon's releases are v0.7 and check the chart first"
+[comparison.parity.files."scripts/loc.sh"]
+
+[[comparison.parity.files."scripts/loc.sh".8c8b30289554]]
+why = "Line 3 is each repo's own settings line: canon counts its Go and compares alint and ast-grep."
+verdict = "project"
+behavior = "canon charts itself against alint and ast-grep"
 [comparison.saga]
 [comparison.saga.files]
 [comparison.saga.files.".github/workflows/check.yaml"]
@@ -125,6 +131,12 @@ behavior = "canon's releases are tagged v0.7.<patch>"
 why = "Each repo keeps its own release series, and only canon charts a benchmark that a stale chart must stop."
 verdict = "project"
 behavior = "canon's releases are v0.7 and check the chart first"
+[comparison.saga.files."scripts/loc.sh"]
+
+[[comparison.saga.files."scripts/loc.sh".93c905a9d3af]]
+why = "Line 3 is each repo's own settings line: canon counts its Go and compares alint and ast-grep."
+verdict = "project"
+behavior = "canon charts itself against alint and ast-grep"
 [comparison.via]
 [comparison.via.files]
 [comparison.via.files.".github/workflows/check.yaml"]
@@ -146,12 +158,12 @@ verdict = "project"
 behavior = "canon releases binaries for five platforms"
 [comparison.via.files."parity.toml"]
 
-[[comparison.via.files."parity.toml".7f428e9e7102]]
+[[comparison.via.files."parity.toml".076e7bacfa98]]
 why = "Each repo's parity.toml names the other three repos."
 verdict = "project"
 behavior = "canon compares itself with saga, parity and via"
 
-[[comparison.via.files."parity.toml".b9490dda24da]]
+[[comparison.via.files."parity.toml".e974794cb3e7]]
 why = "Each repo's parity.toml names the other three repos."
 verdict = "project"
 behavior = "canon compares itself with saga, parity and via"
@@ -166,3 +178,9 @@ behavior = "canon's releases are v0.7 and check the chart first"
 why = "Each repo keeps its own release series, raised by hand when a feature ships."
 verdict = "project"
 behavior = "canon's releases are tagged v0.7.<patch>"
+[comparison.via.files."scripts/loc.sh"]
+
+[[comparison.via.files."scripts/loc.sh".8c8b30289554]]
+why = "Line 3 is each repo's own settings line: canon counts its Go and compares alint and ast-grep."
+verdict = "project"
+behavior = "canon charts itself against alint and ast-grep"

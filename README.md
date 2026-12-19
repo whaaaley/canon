@@ -179,10 +179,10 @@ When every file is parsed for code patterns, canon and ast-grep both peak near 1
 
 ### Size
 
-<img src="results-size.svg?v=967d652" width="100%" alt="Lines of code of canon, alint and ast-grep">
+<img src="results-size.svg?v=e78947e" width="100%" alt="Lines of code of canon, alint and ast-grep">
 
-The last chart counts each project's lines of code, without blanks, comments or generated code, at the versions it times.
-canon has 11,943 lines, against 290,980 for alint and 41,148 for ast-grep, so canon stays small enough for one person to read through and review in full.
+`scripts/loc.sh` counts each project's lines of code, tests included, without blanks, comments or generated code, at the versions the other charts time.
+canon has 12,799 lines, against 292,054 for alint and 41,148 for ast-grep, so canon stays small enough for one person to read through and review in full.
 
 ### Limits the code works around
 
@@ -248,7 +248,7 @@ canon/
     guide/                      hint, skill and next lines for agents, and exit codes 0, 1 and 2
     glob/                       glob patterns with named captures, matched without regexp in common shapes
     prefilter/                  Go regexp run only where a text every match needs appears
-  results.json, results-*.svg  benchmark measurements and their three charts
+  results.json, results-*.svg  benchmark measurements and their three charts, the size chart written by scripts/loc.sh
   assets/                       README header graphic
   scripts/                      check, bench-compare.sh and ci/create-release.sh
   .github/workflows/            check.yaml and release.yaml

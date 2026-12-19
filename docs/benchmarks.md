@@ -77,7 +77,8 @@ To run it, install alint and ast-grep, then from this repository's root:
 scripts/bench-compare.sh "$(command -v alint)" "$(command -v ast-grep)"
 ```
 
-`scripts/bench-compare.sh` builds canon and `src/compare` from the working tree, then rewrites `results.json` and its three charts, `results-time.svg`, `results-memory.svg` and `results-size.svg`.
+`scripts/bench-compare.sh` builds canon and `src/compare` from the working tree, then rewrites `results.json` and its two charts, `results-time.svg` and `results-memory.svg`.
+`scripts/loc.sh` rewrites `results-size.svg`, counting the lines of code of canon and of alint and ast-grep at the tags its settings line names; pass a folder to write the chart there instead.
 It needs `rsync` and GNU time: `/usr/bin/time` on Linux, or `gtime` from Homebrew's `gnu-time` on macOS.
 `src/compare` copies tracked files, generates the large tree, writes each tool's rules into the copy, warms the file cache with one untimed run, and times `BENCH_RUNS` runs (15 by default).
 Each run is its own process, so memory is the whole peak, including each tool's runtime.

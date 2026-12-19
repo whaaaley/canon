@@ -55,28 +55,6 @@ func TestRunReportsAllToolsAndLoad(t *testing.T) {
 	readBuild = func(string) (*debug.BuildInfo, error) {
 		return &debug.BuildInfo{Settings: []debug.BuildSetting{{Key: "vcs.revision", Value: strings.TrimSpace(string(head))}, {Key: "vcs.modified", Value: "false"}}}, nil
 	}
-	source := filepath.Join(root, "upstream")
-	if err := os.Mkdir(source, 0o755); err != nil {
-		t.Fatal(err)
-	}
-	write(filepath.Join(source, "lib.rs"), "// note\nfn a() {\n\n    /* block\n    */ b();\n}\n", 0o644)
-	write(filepath.Join(source, "gen.rs"), "// @generated\nfn c() {}\n", 0o644)
-	upstreamGit := func(args ...string) {
-		t.Helper()
-		cmd := exec.Command("git", args...)
-		cmd.Dir = source
-		if out, err := cmd.CombinedOutput(); err != nil {
-			t.Fatalf("git %v: %v\n%s", args, err, out)
-		}
-	}
-	upstreamGit("init", "-q")
-	upstreamGit("add", ".")
-	upstreamGit("-c", "user.name=Test", "-c", "user.email=test@example.invalid", "-c", "commit.gpgsign=false", "commit", "-qm", "fixture")
-	upstreamGit("tag", "v2.3.4")
-	upstreamGit("tag", "3.4.5")
-	original := upstreams
-	t.Cleanup(func() { upstreams = original })
-	upstreams = map[string]upstream{"alint": {source, "v%s", ".rs"}, "ast-grep": {source, "%s", ".rs"}}
 
 	tools := []struct {
 		name, version, config, marker string
@@ -132,16 +110,6 @@ func TestRunReportsAllToolsAndLoad(t *testing.T) {
 	memory, err := os.ReadFile("results-memory.svg")
 	if err != nil || !strings.Contains(string(memory), "MiB") {
 		t.Fatalf("memory chart: %v", err)
-	}
-	sizeChart, err := os.ReadFile("results-size.svg")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(result.Sizes) != 3 || result.Sizes[0].Lines != 0 || result.Sizes[1].Lines != 3 || result.Sizes[2].Lines != 3 {
-		t.Fatalf("sizes %+v", result.Sizes)
-	}
-	if !strings.Contains(string(sizeChart), "3 lines") || strings.Contains(string(svg), "3 lines") {
-		t.Error("the size panel is not alone in results-size.svg")
 	}
 	for i, w := range result.Workloads {
 		want := len(tools)
