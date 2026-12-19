@@ -118,7 +118,7 @@ func TestHelp(t *testing.T) {
 
 			code, out := project(t, map[string]string{}).run(t, arg)
 
-			want := block + "hint: canon takes check, show with paths, or help\nnext: run canon check\n"
+			want := block + "hint: canon takes check, show with paths, uncovered, or help\nnext: run canon check\n"
 			if code != 0 || out != want {
 				t.Fatalf("exit %d, output differs from the README's Usage block with guidance:\n%s", code, out)
 			}
@@ -694,4 +694,28 @@ func TestRunRefusesWhenItsOutputCannotBeWritten(t *testing.T) {
 			t.Errorf("canon %s with a failing stdout exits %d, want 2", args[0], code)
 		}
 	}
+}
+
+func TestUncovered(t *testing.T) {
+	t.Run("lists each file no rule governs, with a count, leaving out governed, ignored and rules files", func(t *testing.T) {
+		files := rulesWith(rule("Rule one", `["src/**"]`, `claims = [{ op = "contains", value = "package" }]`))
+		files["canon.toml"] = strings.Replace(files["canon.toml"], "ignore = []", `ignore = ["build/**"]`, 1)
+		files["build/out.o"] = "x"
+		files["docs/b.md"] = "x"
+
+		code, out := project(t, files).run(t, "uncovered")
+
+		want := "README.md\ndocs/b.md\n2 files no rule governs\nhint: each file above is one to cover with a rule or delete\nnext: add a rule for each file that belongs, delete the rest, then run canon uncovered again\n"
+		if code != 0 || out != want {
+			t.Fatalf("exit %d, output %q, want %q", code, out, want)
+		}
+	})
+
+	t.Run("refuses when the rules cannot be read", func(t *testing.T) {
+		code, _ := project(t, map[string]string{"src/a.go": "package a\n"}).run(t, "uncovered")
+
+		if code != 2 {
+			t.Fatalf("exit %d, want 2", code)
+		}
+	})
 }

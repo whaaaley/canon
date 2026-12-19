@@ -6,6 +6,7 @@ const page = `NAME
 SYNOPSIS
     canon check
     canon show <path>...
+    canon uncovered
     canon help
 
 DESCRIPTION
@@ -20,12 +21,16 @@ COMMANDS
         Print each rule whose paths match any of the given paths, as
         its quoted title, why, and rejected options.
 
+    uncovered
+        Print each file no rule's paths govern, ignored files and the
+        rules themselves aside, then how many there are.
+
     help, --help
         Print this page.
 
 EXIT STATUS
-    0   check: no problems; show: the output was printed; help:
-        the page was printed.
+    0   check: no problems; show and uncovered: the output was
+        printed; help: the page was printed.
     1   check: problems, each printed on its own line.
     2   canon refused to run, printing why.
 

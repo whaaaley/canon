@@ -6,6 +6,7 @@ import (
 	"io"
 	gopath "path"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -47,13 +48,16 @@ func Run(args []string, dir string, stdout io.Writer) int {
 func runCommand(args []string, dir string, stdout io.Writer) int {
 	if len(args) == 1 && (args[0] == "help" || args[0] == "--help") {
 		fmt.Fprint(stdout, page)
-		return guide.Block{Hint: "canon takes check, show with paths, or help", Next: "run canon check"}.Exit(stdout, guide.OK)
+		return guide.Block{Hint: "canon takes check, show with paths, uncovered, or help", Next: "run canon check"}.Exit(stdout, guide.OK)
 	}
 	if len(args) > 1 && args[0] == "show" {
 		return runShow(dir, args[1:], stdout)
 	}
+	if len(args) == 1 && args[0] == "uncovered" {
+		return runUncovered(dir, stdout)
+	}
 	if len(args) != 1 || args[0] != "check" {
-		return refusal(stdout, usage, "canon takes check, show with paths, or help", "run canon check")
+		return refusal(stdout, usage, "canon takes check, show with paths, uncovered, or help", "run canon check")
 	}
 	file, problems, err := rules.Load(dir)
 	if code, refused := loadRefusal(stdout, err); refused {
@@ -202,4 +206,31 @@ func conflictRuleNames(s string) []string {
 func leadingQuote(s string) (quoted, rest string, ok bool) {
 	quoted, err := strconv.QuotedPrefix(s)
 	return quoted, s[len(quoted):], err == nil
+}
+
+func runUncovered(dir string, stdout io.Writer) int {
+	file, problems, err := rules.Load(dir)
+	if code, refused := loadRefusal(stdout, err); refused {
+		return code
+	}
+	if len(problems) > 0 {
+		return refusal(stdout, "canon: "+problems[0], "uncovered needs a rules file with no schema problems", "fix what the line above names, then run canon uncovered again")
+	}
+	paths, err := files.List(dir, file.Ignore)
+	if err != nil {
+		return refusal(stdout, "canon: "+err.Error(), "canon could not list the project's files", "fix what the line above names, then run canon uncovered again")
+	}
+	slices.Sort(paths)
+	count := 0
+	for _, p := range paths {
+		if p == "canon.toml" || strings.HasPrefix(p, ".canon/") {
+			continue
+		}
+		if !slices.ContainsFunc(file.Rules, func(rule rules.Rule) bool { return path.Governs(rule.Paths, []string{p}) }) {
+			fmt.Fprintln(stdout, p)
+			count++
+		}
+	}
+	fmt.Fprintln(stdout, guide.Count(count, "file", "files")+" no rule governs")
+	return guide.Block{Hint: "each file above is one to cover with a rule or delete", Next: "add a rule for each file that belongs, delete the rest, then run canon uncovered again"}.Exit(stdout, guide.OK)
 }
