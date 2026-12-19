@@ -3,13 +3,13 @@
 <text x="0" y="16" class="title">Size of each project: canon, alint and ast-grep</text>
 <text x="720" y="16" text-anchor="end" class="label">Median of 15 runs, go1.27.4 on linux amd64</text>
 <rect x="0" y="29" width="12" height="12" rx="2" class="ours"/>
-<text x="18" y="40" class="label">canon v0.7.2</text>
+<text x="18" y="40" class="label">canon v0.7.4</text>
 <rect x="126" y="29" width="12" height="12" rx="2" class="theirs"/>
 <text x="144" y="40" class="label">alint 0.24.0, ast-grep 0.51.4</text>
 <text x="0" y="76" class="heading">Lines of code, without blanks, comments or generated code (shorter is smaller)</text>
 <text x="0" y="95" class="label">canon</text>
 <rect x="110" y="84" width="21.3" height="14" rx="3" class="ours"/>
-<text x="720" y="95" text-anchor="end" class="value">11923 lines</text>
+<text x="720" y="95" text-anchor="end" class="value">11943 lines</text>
 <text x="0" y="117" class="label">alint</text>
 <rect x="110" y="106" width="520.0" height="14" rx="3" class="theirs"/>
 <text x="720" y="117" text-anchor="end" class="value">290980 lines</text>

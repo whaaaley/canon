@@ -3,45 +3,45 @@
 <text x="0" y="16" class="title">Peak memory per check: canon, alint and ast-grep</text>
 <text x="720" y="16" text-anchor="end" class="label">Median of 15 runs, go1.27.4 on linux amd64</text>
 <rect x="0" y="29" width="12" height="12" rx="2" class="ours"/>
-<text x="18" y="40" class="label">canon v0.7.2</text>
+<text x="18" y="40" class="label">canon v0.7.4</text>
 <rect x="126" y="29" width="12" height="12" rx="2" class="theirs"/>
 <text x="144" y="40" class="label">alint 0.24.0, ast-grep 0.51.4</text>
-<text x="0" y="78" class="section">canon, 191 files</text>
+<text x="0" y="78" class="section">canon, 190 files</text>
 <text x="0" y="102" class="heading">Peak memory per check, in MiB (shorter is less)</text>
 <text x="0" y="121" class="label">canon</text>
-<rect x="110" y="110" width="79.9" height="14" rx="3" class="ours"/>
-<text x="720" y="121" text-anchor="end" class="value">8.4 MiB</text>
+<rect x="110" y="110" width="78.2" height="14" rx="3" class="ours"/>
+<text x="720" y="121" text-anchor="end" class="value">8.2 MiB</text>
 <text x="0" y="143" class="label">alint</text>
-<rect x="110" y="132" width="126.8" height="14" rx="3" class="theirs"/>
+<rect x="110" y="132" width="126.2" height="14" rx="3" class="theirs"/>
 <text x="720" y="143" text-anchor="end" class="value">13.3 MiB</text>
 <text x="0" y="165" class="label">ast-grep</text>
 <rect x="110" y="154" width="520.0" height="14" rx="3" class="theirs"/>
-<text x="720" y="165" text-anchor="end" class="value">54.6 MiB</text>
+<text x="720" y="165" text-anchor="end" class="value">54.7 MiB</text>
 <text x="0" y="202" class="section">10000 generated files, 10007 files</text>
 <text x="0" y="226" class="heading">Peak memory per check, in MiB (shorter is less)</text>
 <text x="0" y="245" class="label">canon</text>
-<rect x="110" y="234" width="365.4" height="14" rx="3" class="ours"/>
-<text x="720" y="245" text-anchor="end" class="value">13.6 MiB</text>
+<rect x="110" y="234" width="362.0" height="14" rx="3" class="ours"/>
+<text x="720" y="245" text-anchor="end" class="value">13.4 MiB</text>
 <text x="0" y="267" class="label">alint</text>
 <rect x="110" y="256" width="520.0" height="14" rx="3" class="theirs"/>
 <text x="720" y="267" text-anchor="end" class="value">19.3 MiB</text>
 <text x="0" y="289" class="label">ast-grep</text>
-<rect x="110" y="278" width="462.3" height="14" rx="3" class="theirs"/>
-<text x="720" y="289" text-anchor="end" class="value">17.2 MiB</text>
+<rect x="110" y="278" width="468.5" height="14" rx="3" class="theirs"/>
+<text x="720" y="289" text-anchor="end" class="value">17.4 MiB</text>
 <text x="0" y="326" class="section">Code patterns, 10000 generated files lacking their words, 10004 files</text>
 <text x="0" y="350" class="heading">Peak memory per check, in MiB (shorter is less)</text>
 <text x="0" y="369" class="label">canon</text>
-<rect x="110" y="358" width="465.9" height="14" rx="3" class="ours"/>
-<text x="720" y="369" text-anchor="end" class="value">12.5 MiB</text>
+<rect x="110" y="358" width="461.8" height="14" rx="3" class="ours"/>
+<text x="720" y="369" text-anchor="end" class="value">12.4 MiB</text>
 <text x="0" y="391" class="label">ast-grep</text>
 <rect x="110" y="380" width="520.0" height="14" rx="3" class="theirs"/>
 <text x="720" y="391" text-anchor="end" class="value">14.0 MiB</text>
 <text x="0" y="428" class="section">Code patterns, 10000 generated files parsed, 10004 files</text>
 <text x="0" y="452" class="heading">Peak memory per check, in MiB (shorter is less)</text>
 <text x="0" y="471" class="label">canon</text>
-<rect x="110" y="460" width="520.0" height="14" rx="3" class="ours"/>
-<text x="720" y="471" text-anchor="end" class="value">14.0 MiB</text>
+<rect x="110" y="460" width="513.6" height="14" rx="3" class="ours"/>
+<text x="720" y="471" text-anchor="end" class="value">13.8 MiB</text>
 <text x="0" y="493" class="label">ast-grep</text>
-<rect x="110" y="482" width="516.4" height="14" rx="3" class="theirs"/>
-<text x="720" y="493" text-anchor="end" class="value">13.9 MiB</text>
+<rect x="110" y="482" width="520.0" height="14" rx="3" class="theirs"/>
+<text x="720" y="493" text-anchor="end" class="value">14.0 MiB</text>
 </svg>
