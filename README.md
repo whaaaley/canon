@@ -9,8 +9,6 @@
 Canon is a rule checker for coding agents.
 Canon checks a project's rules against each other from the rules alone, and against the files.
 
-<img src="results.svg?v=354e79d" width="100%" alt="Time and peak memory of canon, alint and ast-grep on shared checks">
-
 Rules live in one file, `canon.toml`, or split across a `.canon/` folder of `.toml` files.
 Each rule targets a set of paths (such as `src/**`) and states checks across three domains: Text, Value, and Path.
 Because each check defines a set of allowed texts, values, or paths, canon proves most clashes from `canon.toml` alone, without reading any file (some rules also need the files, such as rules gated by `if` or `unless`, as [Clashes](docs/reference.md#clashes) explains):
@@ -160,12 +158,31 @@ Canon needs no version control. It checks the tree under the folder containing `
 
 ## Performance
 
-The chart at the top times canon against alint and ast-grep on nine shared text checks, on a copy of this repository and on 10,000 generated Go files.
-canon is the fastest of the three on both trees, and uses the least memory.
-The chart's last panel counts each project's lines of code, without blanks, comments or generated code, at the versions it times, to show canon stays small enough to read.
+The charts time canon against alint and ast-grep at the versions they name.
 [docs/benchmarks.md](docs/benchmarks.md) explains how to run canon's own Go benchmarks, profile a workload, and rerun the comparison.
 [docs/performance.md](docs/performance.md) explains each technique that keeps a check fast.
 [Compared with other tools](#compared-with-other-tools) sets out what each tool checks beyond the shared checks.
+
+### Time
+
+<img src="results-time.svg?v=1f4c5a1" width="100%" alt="Time per check of canon, alint and ast-grep on each workload">
+
+On a copy of this repository and on 10,000 generated Go files, canon runs the nine shared text checks faster than alint and ast-grep: 77.6 ms on the generated files, against 156.5 ms and 540.4 ms.
+On code patterns, canon skips files that lack a pattern's words in 60.3 ms, against ast-grep's 469.4 ms, and when every file must be parsed the two are level, at 474.7 ms and 473.1 ms.
+
+### Memory
+
+<img src="results-memory.svg?v=1f4c5a1" width="100%" alt="Peak memory per check of canon, alint and ast-grep on each workload">
+
+Each check's peak memory stays close to the Go runtime's own: canon peaks at 13.3 MiB on the generated files, against alint's 19.3 MiB and ast-grep's 17.3 MiB.
+When every file is parsed for code patterns, canon and ast-grep both peak near 14 MiB, since each then holds a syntax tree for the file it reads.
+
+### Size
+
+<img src="results-size.svg?v=1f4c5a1" width="100%" alt="Lines of code of canon, alint and ast-grep">
+
+The last chart counts each project's lines of code, without blanks, comments or generated code, at the versions it times.
+canon has 11,923 lines, against 290,980 for alint and 41,148 for ast-grep, so canon stays small enough for one person to read through and review in full.
 
 ### Limits the code works around
 
@@ -231,7 +248,7 @@ canon/
     guide/                      hint, skill and next lines for agents, and exit codes 0, 1 and 2
     glob/                       glob patterns with named captures, matched without regexp in common shapes
     prefilter/                  Go regexp run only where a text every match needs appears
-  results.json, results.svg     benchmark measurements and chart
+  results.json, results-*.svg  benchmark measurements and their three charts
   assets/                       README header graphic
   scripts/                      check.sh, bench-compare.sh, ci/create-release.sh, and hooks/post-commit.sh
   .github/workflows/            check.yaml and release.yaml
@@ -247,7 +264,7 @@ Run each check from the repository's root:
 - `scripts/check.sh coverage` runs the `lib/` tests with coverage and fails when any part is under 100% of statements.
 - `scripts/check.sh decisions` runs `canon check` on canon's own rules.
 - `scripts/check.sh bce` builds with the bounds-check report and fails when a hot file has more bounds checks than it pins.
-- `scripts/check.sh chart` fails unless `results.json` measures the newest release tag at the commit it points at, and the README image URL names the latest commit that changed `results.svg`. It needs full Git history.
+- `scripts/check.sh chart` fails unless `results.json` measures the newest release tag at the commit it points at, and each README chart URL names the latest commit that changed its SVG. It needs full Git history.
 
 A maintainer can turn on an optional post-commit hook: `scripts/hooks/post-commit.sh` runs `parity check --skip-missing` in the two sibling checkouts named in the script that compare themselves with canon, skips any that are absent, and always exits 0.
 Run `ln -s ../../scripts/hooks/post-commit.sh .git/hooks/post-commit` once per clone to turn it on; without such checkouts it does nothing.
