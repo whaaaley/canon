@@ -221,12 +221,17 @@ func runUncovered(dir string, stdout io.Writer) int {
 		return refusal(stdout, "canon: "+err.Error(), "canon could not list the project's files", "fix what the line above names, then run canon uncovered again")
 	}
 	slices.Sort(paths)
+	type scope struct{ kept, removed []*path.Template }
+	scopes := make([]scope, len(file.Rules))
+	for i, rule := range file.Rules {
+		scopes[i].kept, scopes[i].removed, _ = path.Split(rule.Paths)
+	}
 	count := 0
 	for _, p := range paths {
 		if p == "canon.toml" || strings.HasPrefix(p, ".canon/") {
 			continue
 		}
-		if !slices.ContainsFunc(file.Rules, func(rule rules.Rule) bool { return path.Governs(rule.Paths, []string{p}) }) {
+		if !slices.ContainsFunc(scopes, func(s scope) bool { return path.AnyMatches(s.kept, p) && !path.AnyMatches(s.removed, p) }) {
 			fmt.Fprintln(stdout, p)
 			count++
 		}
