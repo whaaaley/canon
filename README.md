@@ -9,7 +9,7 @@
 Canon is a rule checker for coding agents.
 Canon checks a project's rules against each other from the rules alone, and against the files.
 
-<img src="results.svg?v=83b321b" width="100%" alt="Time and peak memory of canon, alint and ast-grep on shared checks">
+<img src="results.svg?v=354e79d" width="100%" alt="Time and peak memory of canon, alint and ast-grep on shared checks">
 
 Rules live in one file, `canon.toml`, or split across a `.canon/` folder of `.toml` files.
 Each rule targets a set of paths (such as `src/**`) and states checks across three domains: Text, Value, and Path.
