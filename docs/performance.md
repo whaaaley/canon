@@ -58,3 +58,15 @@ Most that remain index tree-sitter's node tables, which the compiler cannot prov
 
 Canon runs once and exits, so `main.go` triggers garbage collection sooner than Go's default.
 It starts on two processors, and a project over 512 governed files is read and tested by a pool of up to ten workers, one per processor, each with its own reader and buffer.
+
+## Rejected experiments
+
+Each was measured on real rules files and dropped, so a later reader need not run it again.
+
+- **SMT claims:** Z3 timed out on pairs the automata search proves in a millisecond.
+- **Glob overlap:** reporting rules that share a file but no key or claim flagged only independent topics on one file, so it would be noise on every rules file.
+- **Stale forbidden claims:** flagging forbidden claims whose text never appeared in history cannot tell a guardrail written ahead of time from a leftover, and most flags were guardrails.
+- **Mined rules:** a mechanical miner recovered none of 43 real required claims, and an agent recovered 4 of 11 and 2 of 15, so mining cannot bootstrap a rules file.
+- **Pattern lint:** only 5 of 29 flags on claim text were real weaknesses, too few for a check that fails.
+- **Memory past 20%:** the Go heap never passes 1 MB on typical rules files and the rest of the peak is the Go runtime, so further memory stages were dropped.
+
