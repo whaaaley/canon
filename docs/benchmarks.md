@@ -51,8 +51,9 @@ ast-grep runs with `--no-ignore vcs`, so it reads files `.gitignore` would hide,
 `results.json` holds every median with the fastest and slowest run.
 It also records the one-minute load average from `/proc/loadavg` before and after the runs, as `load`, or 0 where that file is absent.
 The comparison refuses to start while that load is above 1.5, since other work on the machine slows each tool by a different amount; set `BENCH_ANY_LOAD=1` to run it anyway, and rerun it when the load recorded after the runs is above 1.5 too.
+macOS has no `/proc/loadavg`, so there `load` reads 0 and the refusal never fires, which leaves a run on a Mac fair only while nothing else is running on that machine.
 
-The chart is measured on Linux, and each tool also ships for other platforms:
+The charts are measured on macOS, on an 8-core arm64 MacBook Air, and each tool also ships for other platforms:
 
 | Tool | Platforms |
 | --- | --- |

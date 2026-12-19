@@ -165,17 +165,17 @@ The charts time canon against alint and ast-grep at the versions they name.
 
 ### Time
 
-<img src="results-time.svg?v=967d652" width="100%" alt="Time per check of canon, alint and ast-grep on each workload">
+<img src="results-time.svg?v=2bf9f30" width="100%" alt="Time per check of canon, alint and ast-grep on each workload">
 
-On a copy of this repository and on 10,000 generated Go files, canon runs the nine shared text checks faster than alint and ast-grep: 75.7 ms on the generated files, against 158.0 ms and 534.7 ms.
-On code patterns, canon skips files that lack a pattern's words in 49.9 ms, against ast-grep's 445.6 ms, and when every file must be parsed canon still leads, at 390.8 ms against 399.9 ms.
+On 10,000 generated Go files, canon runs the nine shared text checks in 126.5 ms, against alint's 140.1 ms and ast-grep's 383.4 ms; on the small copy of this repository alint is quicker, at 7.7 ms against canon's 13.5 ms.
+On code patterns, canon skips files that lack a pattern's words in 118.2 ms, against ast-grep's 361.9 ms, and when every file must be parsed canon still leads, at 265.8 ms against 374.4 ms.
 
 ### Memory
 
-<img src="results-memory.svg?v=967d652" width="100%" alt="Peak memory per check of canon, alint and ast-grep on each workload">
+<img src="results-memory.svg?v=2bf9f30" width="100%" alt="Peak memory per check of canon, alint and ast-grep on each workload">
 
-Each check's peak memory stays close to the Go runtime's own: canon peaks at 13.4 MiB on the generated files, against alint's 19.3 MiB and ast-grep's 17.4 MiB.
-When every file is parsed for code patterns, canon and ast-grep both peak near 14 MiB, since each then holds a syntax tree for the file it reads.
+Each check's peak memory stays close to the Go runtime's own: canon peaks at 14.1 MiB on the generated files, against alint's 24.2 MiB and ast-grep's 12.1 MiB.
+When every file is parsed for code patterns, canon peaks at 14.1 MiB and ast-grep at 10.6 MiB, since each then holds a syntax tree for the file it reads.
 
 ### Size
 
