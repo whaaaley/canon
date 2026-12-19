@@ -415,7 +415,7 @@ A gate that is off on the tree makes every rule under it pass, so gated rules ar
   A `project` key is compared from the rules alone.
   A `file` key is compared from the rules alone when one rule's paths lie inside the paths of every other rule on that key, all of those rules share the same `kind`, and none uses a `!` pattern.
   Otherwise canon checks the key on each matching path in the tree.
-- **Path against Path.** An `exists` target clashes with a `forbidden` rule, or with an `absent` list of the same rule, when every path the target can name is one the other bans, and the banning rule has no `kind`.
+- **Path against Path.** An `exists` target clashes with a `forbidden` rule, with an `absent` list of the same rule, or with an `absent` list of another rule whose `paths` are the same patterns, so their captures bind alike, when every path the target can name is one the other bans, and the banning rule has no `kind`.
   An `exists` target can be met by a file or by a folder holding one, so a ban limited to one kind is not compared.
 
 For regex-based Text and Path comparisons, Canon searches two state machines together for a string the first accepts and the second rejects. This searches the intersection of the first pattern and the complement of the second.
@@ -441,7 +441,7 @@ Where an exact comparison is not built yet, canon compares less and may miss a c
 - a `forbidden` rule or an `absent` list whose rule has `!` patterns is not compared, with a warning;
 - a Text pair where either rule's paths hold a `!` pattern is not compared;
 - two paths patterns are taken to overlap only when canon finds a path both match, so a pair whose overlap is not decided within the search limit is not compared, with a warning when either claim states code;
-- an `exists` target is not compared against another rule's `absent` list, since their captures bind apart;
+- an `exists` target is compared against another rule's `absent` list only when both rules have the same `paths`, since otherwise their captures bind apart;
 - a pair whose search hits the fixed limits in `src/engine/text/machine.go` (`stateLimit` on states visited or `workLimit` on the steps it takes) is skipped without failing; canon prints `warning: "Codex review" and "No agent flags" were not decided within the search limit` instead.
 
 Two `contains`-style claims, `contains` against `not contains`, need no search: they clash exactly when the forbidden text is part of the required text.
