@@ -7,7 +7,7 @@ import (
 )
 
 func TestGitIgnore(t *testing.T) {
-	g := ParseGitIgnore([]byte("# comment\n\n*.log\n!keep.log\nbuild/\n/only-root.txt\ndocs/**/draft.md\n\\#hash\ntrail \n*.tm[!p]\n**/cache\nvendor/**\n"))
+	g := ParseGitIgnore([]byte("# comment\n\n*.log\n!keep.log\nbuild/\n/only-root.txt\ndocs/**/draft.md\n\\#hash\ntrail \n*.tm[!p]\n**/cache\nvendor/**\ncafé.txt\n"))
 	cases := []struct {
 		path  string
 		isDir bool
@@ -28,6 +28,8 @@ func TestGitIgnore(t *testing.T) {
 		{"x.tmx", false, true},
 		{"x.tmp", false, false},
 		{"a/cache", true, true},
+		{"café.txt", false, true},
+		{"cafe.txt", false, false},
 		{"vendor/x/y.go", false, true},
 		{"comment", false, false},
 		{"src/a.go", false, false},
