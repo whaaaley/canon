@@ -37,7 +37,7 @@ func TestGitIgnore(t *testing.T) {
 			t.Errorf("Ignored(%q, %v) = %v, want %v", c.path, c.isDir, got, c.want)
 		}
 	}
-	if n := testing.AllocsPerRun(20, func() { g.Ignored("deep/b.log", false) }); n != 0 {
+	if n := testing.AllocsPerRun(20, func() { g.Ignored("deep/b.log", false) }); n != 0 && !race {
 		t.Fatalf("Ignored allocates %v times, want 0", n)
 	}
 }
