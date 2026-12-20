@@ -301,8 +301,8 @@ These features were proposed and decided against:
 
 ## Common issues
 
-Install a version by its name, such as `go install github.com/whaaaley/canon@v0.7.4`, or try again a little later.
-Install the version by name, such as `go install github.com/whaaaley/canon@v0.2.0`, or try again later.
+**`go install github.com/whaaaley/canon@latest` installs an older version.** The Go module proxy can take a while to learn about a new release.
+Install the version by name, such as `go install github.com/whaaaley/canon@v0.7.8`, or try again later.
 
 ## License
 
