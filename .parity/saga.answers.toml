@@ -68,7 +68,7 @@ verdict = "project"
 behavior = "canon's upload skips the binary its platform already has"
 [files.".hooks/commit-msg"]
 
-[[files.".hooks/commit-msg".dff1949f8f71]]
+[[files.".hooks/commit-msg".297145b0ac0f]]
 why = "saga runs validate-commit until Dustin approves motto there, and then takes this hook."
 verdict = "project"
 behavior = "canon checks commits with motto"
