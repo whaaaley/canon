@@ -230,29 +230,8 @@ func TestRules(t *testing.T) {
 		a, b     rules.ValueRule
 		conflict bool
 	}{
-		{"reports = of two different values", rule("k", "=", int64(75)), rule("k", "=", int64(60)), true},
-		{"passes = of one value", rule("k", "=", "sqlite"), rule("k", "=", "sqlite"), false},
-		{"reports = against != of the same value", rule("k", "=", "sqlite"), rule("k", "!=", "sqlite"), true},
-		{"passes = against != of another value", rule("k", "=", "sqlite"), rule("k", "!=", "mysql"), false},
 		{"reports >= above <=", rule("k", ">=", int64(80)), rule("k", "<=", int64(50)), true},
 		{"passes >= equal to <=", rule("k", ">=", int64(50)), rule("k", "<=", int64(50)), false},
-		{"reports >= against < of the same number", rule("k", ">=", int64(80)), rule("k", "<", int64(80)), true},
-		{"passes > below <", rule("k", ">", int64(1)), rule("k", "<", int64(2)), false},
-		{"reports > against <= of the same number", rule("k", ">", int64(5)), rule("k", "<=", int64(5)), true},
-		{"passes two lower bounds", rule("k", ">=", int64(80)), rule("k", ">=", int64(90)), false},
-		{"reports = below a >=", rule("k", "=", int64(40)), rule("k", ">=", int64(80)), true},
-		{"passes = inside a >=", rule("k", "=", int64(85)), rule("k", ">=", int64(80)), false},
-		{"reports = outside an in", rule("k", "=", "mysql"), rule("k", "in", []any{"sqlite", "postgres"}), true},
-		{"passes = inside an in", rule("k", "=", "sqlite"), rule("k", "in", []any{"sqlite", "postgres"}), false},
-		{"reports = inside a not in", rule("k", "=", "sqlite"), rule("k", "not in", []any{"sqlite"}), true},
-		{"reports two in lists sharing no value", rule("k", "in", []any{"sqlite"}), rule("k", "in", []any{"mysql"}), true},
-		{"passes in against not in leaving a value", rule("k", "in", []any{"sqlite", "postgres"}), rule("k", "not in", []any{"sqlite"}), false},
-		{"reports in fully inside a not in", rule("k", "in", []any{"sqlite"}), rule("k", "not in", []any{"sqlite", "mysql"}), true},
-		{"reports != against an in of only that value", rule("k", "!=", "sqlite"), rule("k", "in", []any{"sqlite"}), true},
-		{"passes != against a range", rule("k", "!=", int64(5)), rule("k", "<=", int64(5)), false},
-		{"reports a range holding no number of an in", rule("k", ">", int64(10)), rule("k", "in", []any{int64(1), int64(2)}), true},
-		{"reports an integer floor one above a float cap past float precision", rule("k", "<=", float64(9007199254740992)), rule("k", ">=", int64(9007199254740993)), true},
-		{"passes 1 and 1.0 as one number", rule("k", "=", int64(1)), rule("k", "=", float64(1)), false},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

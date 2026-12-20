@@ -151,41 +151,21 @@ func TestRefusals(t *testing.T) {
 		expect(t, code, out, 2, "canon: canon.toml not found")
 	})
 
-	t.Run("refuses a version 2 file", func(t *testing.T) {
-		files := rulesWith()
-		files["canon.toml"] = strings.Replace(files["canon.toml"], "version = 4", "version = 2", 1)
+	for _, c := range []struct{ name, old, new, want string }{
+		{"refuses a version 2 file", "version = 4", "version = 2", "canon: canon.toml has version 2, and this canon reads version 4, where each matches and not matches claim names a pattern in [patterns]"},
+		{"refuses a file whose version is not an integer", "version = 4", `version = "4"`, "and this canon reads version 4, where each matches and not matches claim names a pattern in [patterns]"},
+		{"refuses a file with no version", "version = 4\n", "", "and this canon reads version 4, where each matches and not matches claim names a pattern in [patterns]"},
+		{"refuses a non-empty uses list", "uses = []", `uses = ["shared"]`, "canon: uses is reserved and must be empty"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			files := rulesWith()
+			files["canon.toml"] = strings.Replace(files["canon.toml"], c.old, c.new, 1)
 
-		code, out := run(t, files, "check")
+			code, out := run(t, files, "check")
 
-		expect(t, code, out, 2, "canon: canon.toml has version 2, and this canon reads version 4, where each matches and not matches claim names a pattern in [patterns]")
-	})
-
-	t.Run("refuses a file whose version is not an integer", func(t *testing.T) {
-		files := rulesWith()
-		files["canon.toml"] = strings.Replace(files["canon.toml"], "version = 4", `version = "4"`, 1)
-
-		code, out := run(t, files, "check")
-
-		expect(t, code, out, 2, "and this canon reads version 4, where each matches and not matches claim names a pattern in [patterns]")
-	})
-
-	t.Run("refuses a file with no version", func(t *testing.T) {
-		files := rulesWith()
-		files["canon.toml"] = strings.Replace(files["canon.toml"], "version = 4\n", "", 1)
-
-		code, out := run(t, files, "check")
-
-		expect(t, code, out, 2, "and this canon reads version 4, where each matches and not matches claim names a pattern in [patterns]")
-	})
-
-	t.Run("refuses a non-empty uses list", func(t *testing.T) {
-		files := rulesWith()
-		files["canon.toml"] = strings.Replace(files["canon.toml"], "uses = []", `uses = ["shared"]`, 1)
-
-		code, out := run(t, files, "check")
-
-		expect(t, code, out, 2, "canon: uses is reserved and must be empty")
-	})
+			expect(t, code, out, 2, c.want)
+		})
+	}
 }
 
 func TestCheckPasses(t *testing.T) {
@@ -273,7 +253,6 @@ func TestCheckReads(t *testing.T) {
 			t.Fatal("read through a symlink")
 		}
 	})
-
 }
 
 func TestCheckSchema(t *testing.T) {
