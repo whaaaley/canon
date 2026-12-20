@@ -89,27 +89,8 @@ func pathClashes(rules []Rule) ([]string, []string) {
 			warnings = append(warnings, fmt.Sprintf("warning: %s was not compared, since %s has ! patterns", a.Name, a.Name))
 			continue
 		}
-		markers := captureMarkers(a)
-		for _, target := range a.Exists {
-			reqLang, _, err := path.TargetLanguage(target, markers)
-			if err != nil {
-				continue
-			}
-			for _, absent := range a.Absent {
-				forbLang, exact, err := path.TargetLanguage(absent, markers)
-				if err != nil || !exact {
-					continue
-				}
-				verdict, witness := text.SubsetWitness(reqLang, forbLang)
-				switch verdict {
-				case text.Escapes:
-				case text.Clashes:
-					problems = append(problems, fmt.Sprintf("Conflict: %s cannot hold: %s needs %s, which %s forbids", a.Name, a.Name, shown.Path(readableWitness(witness)), a.Name))
-				case text.Undecided, text.Uncompared:
-					warnings = append(warnings, fmt.Sprintf("warning: %s was not decided within the search limit", a.Name))
-				}
-			}
-		}
+		p, w := absentClashes(a, a)
+		problems, warnings = append(problems, p...), append(warnings, w...)
 	}
 	p, w := crossAbsentClashes(rules)
 	return append(problems, p...), append(warnings, w...)
@@ -509,6 +490,35 @@ func forbiddenPaths(r Rule) []string {
 	return nil
 }
 
+func absentClashes(a, b Rule) (problems, warnings []string) {
+	pair := a.Name + " and " + b.Name + " were"
+	if a.Name == b.Name {
+		pair = a.Name + " was"
+	}
+	markers := captureMarkers(a)
+	for _, target := range a.Exists {
+		reqLang, _, err := path.TargetLanguage(target, markers)
+		if err != nil {
+			continue
+		}
+		for _, absent := range b.Absent {
+			forbLang, exact, err := path.TargetLanguage(absent, markers)
+			if err != nil || !exact {
+				continue
+			}
+			verdict, witness := text.SubsetWitness(reqLang, forbLang)
+			switch verdict {
+			case text.Escapes:
+			case text.Clashes:
+				problems = append(problems, fmt.Sprintf("Conflict: %s: %s needs %s, which %s forbids", clashHead(a.Name, b.Name), a.Name, shown.Path(readableWitness(witness)), b.Name))
+			case text.Undecided, text.Uncompared:
+				warnings = append(warnings, "warning: "+pair+" not decided within the search limit")
+			}
+		}
+	}
+	return problems, warnings
+}
+
 func crossAbsentClashes(rules []Rule) ([]string, []string) {
 	var problems, warnings []string
 	for _, a := range rules {
@@ -522,27 +532,8 @@ func crossAbsentClashes(rules []Rule) ([]string, []string) {
 			if len(a.Paths) > len(b.Paths) || !slices.Equal(a.Paths, b.Paths[:len(a.Paths)]) {
 				continue
 			}
-			markers := captureMarkers(a)
-			for _, target := range a.Exists {
-				reqLang, _, err := path.TargetLanguage(target, markers)
-				if err != nil {
-					continue
-				}
-				for _, absent := range b.Absent {
-					forbLang, exact, err := path.TargetLanguage(absent, markers)
-					if err != nil || !exact {
-						continue
-					}
-					verdict, witness := text.SubsetWitness(reqLang, forbLang)
-					switch verdict {
-					case text.Escapes:
-					case text.Clashes:
-						problems = append(problems, fmt.Sprintf("Conflict: %s: %s needs %s, which %s forbids", clashHead(a.Name, b.Name), a.Name, shown.Path(readableWitness(witness)), b.Name))
-					case text.Undecided, text.Uncompared:
-						warnings = append(warnings, fmt.Sprintf("warning: %s and %s were not decided within the search limit", a.Name, b.Name))
-					}
-				}
-			}
+			p, w := absentClashes(a, b)
+			problems, warnings = append(problems, p...), append(warnings, w...)
 		}
 	}
 	return problems, warnings
