@@ -505,13 +505,17 @@ func absentClashes(a, b Rule, problems, warnings []string) ([]string, []string) 
 			switch verdict {
 			case text.Escapes:
 			case text.Clashes:
-				problems = append(problems, fmt.Sprintf("Conflict: %s: %s needs %s, which %s forbids", clashHead(a.Name, b.Name), a.Name, shown.Path(readableWitness(witness)), b.Name))
-			case text.Undecided, text.Uncompared:
-				pair := a.Name + " and " + b.Name + " were"
-				if a.Name == b.Name {
-					pair = a.Name + " was"
+				if needs := shown.Path(readableWitness(witness)); a.Name == b.Name {
+					problems = append(problems, fmt.Sprintf("Conflict: %s cannot hold: %s needs %s, which %s forbids", a.Name, a.Name, needs, a.Name))
+				} else {
+					problems = append(problems, fmt.Sprintf("Conflict: %s: %s needs %s, which %s forbids", clashHead(a.Name, b.Name), a.Name, needs, b.Name))
 				}
-				warnings = append(warnings, "warning: "+pair+" not decided within the search limit")
+			case text.Undecided, text.Uncompared:
+				if a.Name == b.Name {
+					warnings = append(warnings, fmt.Sprintf("warning: %s was not decided within the search limit", a.Name))
+				} else {
+					warnings = append(warnings, fmt.Sprintf("warning: %s and %s were not decided within the search limit", a.Name, b.Name))
+				}
 			}
 		}
 	}
