@@ -189,7 +189,7 @@ claims = [
   { op = "not contains", value = "fmt.Print" },
 ]
 why = """
-Call and Do run a function and return its error or a *Panic holding the panic's value and stack; Async runs one on a new goroutine and sends one Result.
+Do runs a function and returns its error or a *Panic holding the panic's value and stack.
 Panic unwraps to its value when that value is an error, so errors.Is sees through it, and nothing allocates when nothing panics.
 """
 
@@ -208,7 +208,7 @@ A panic means a bug, and the part only carries it out as a value.
 [[rule.rejected]]
 option = "Groups of goroutines, waiting on many results, or cancellation"
 why = """
-Async is for one function; a group is the caller's or pool's job.
+Do is for one function; a group is the caller's or pool's job.
 """
 
 [[rule]]

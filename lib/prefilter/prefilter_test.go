@@ -1,7 +1,6 @@
 package prefilter
 
 import (
-	"github.com/whaaaley/canon/lib/safe"
 	"math/rand/v2"
 	"os"
 	"regexp"
@@ -287,11 +286,9 @@ func TestLiteralMatchesRegexp(t *testing.T) {
 func TestFindAllKeepsAQuoteRunningToTheEnd(t *testing.T) {
 	for _, pattern := range []string{`(?m)^f\Q`, `(?m)^f\Q)`} {
 		re := regexp.MustCompile(pattern)
-		got, err := safe.Call(func() ([][]int, error) {
-			return MustCompile(pattern).FindAllSubmatchIndex([]byte("f\nf)"), -1), nil
-		})
-		if want := re.FindAllSubmatchIndex([]byte("f\nf)"), -1); err != nil || !slices.EqualFunc(got, want, slices.Equal[[]int]) {
-			t.Errorf("%q FindAll = %v, %v, want %v", pattern, got, err, want)
+		got := MustCompile(pattern).FindAllSubmatchIndex([]byte("f\nf)"), -1)
+		if want := re.FindAllSubmatchIndex([]byte("f\nf)"), -1); !slices.EqualFunc(got, want, slices.Equal[[]int]) {
+			t.Errorf("%q FindAll = %v, want %v", pattern, got, want)
 		}
 	}
 }

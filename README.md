@@ -244,7 +244,7 @@ canon/
     path/                       passing and breaking trees for Path checks
   lib/                          parts that know nothing of canon, each tested on its own, with its scope in .canon/structure.toml
     pool/                       worker pool: each worker owns its state, results keep input order
-    safe/                       Call, Do and Async: a panic comes back as an error
+    safe/                       Do: a panic comes back as an error
     guide/                      hint, skill and next lines for agents, and exit codes 0, 1 and 2
     glob/                       glob patterns with named captures, matched without regexp in common shapes
     prefilter/                  Go regexp run only where a text every match needs appears
