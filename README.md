@@ -250,7 +250,7 @@ canon/
     prefilter/                  Go regexp run only where a text every match needs appears
   results.json, results-*.svg  benchmark measurements and their three charts, the size chart written by scripts/loc.sh
   assets/                       README header graphic
-  scripts/                      check, bench-compare.sh and ci/create-release.sh
+  scripts/                      check, bench-compare.sh and loc.sh
   .github/workflows/            check.yaml and release.yaml
 ```
 
@@ -269,13 +269,12 @@ Run each check from the repository's root:
 
 ## Releases
 
-`.github/workflows/release.yaml` runs `scripts/ci/create-release.sh` once the checks pass:
+`.github/workflows/release.yaml` runs [cadence](https://github.com/whaaaley/cadence), at the version it pins, once the checks pass:
 
-- It tags the next patch within the release series, on the commit the checks ran on.
-  Without `--target`, the `gh` CLI would tag the default branch's newest commit instead.
-- A tag is never moved or reused, because the Go module proxy caches each version for good.
-- When the previous tag is already at HEAD, the release notes carry the head commit rather than an empty range.
-- It runs `scripts/check chart` before tagging, so a stale chart stops the release before a tag exists.
+- cadence numbers the release from the Conventional Commits since the newest one: before 1.0.0 a `feat` or a breaking change raises the minor version, and anything else the patch.
+- It tags the commit the checks ran on, and never moves or reuses a tag, because the Go module proxy caches each version for good.
+- The checks include `scripts/check chart`, so a stale chart stops the release before a tag exists.
+- Each binary job skips a file the release already holds, so running the workflow again finishes a release without duplicating it.
 
 ## Code style
 

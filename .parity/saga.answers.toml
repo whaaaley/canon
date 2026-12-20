@@ -27,10 +27,30 @@ why = "canon ships a binary for each platform, built by cgo on that platform; sa
 verdict = "project"
 behavior = "canon releases binaries for five platforms"
 
+[[files.".github/workflows/release.yaml".1c54f9bf8c03]]
+why = "canon uploads one binary per platform, named by the matrix, where saga uploads its one archive."
+verdict = "project"
+behavior = "canon's upload skips the binary its platform already has"
+
+[[files.".github/workflows/release.yaml".2db22cc981f6]]
+why = "The comment says why a release may not be cut short; saga sets the same, without the comment."
+verdict = "project"
+behavior = "canon's workflow explains why a release runs to its end"
+
+[[files.".github/workflows/release.yaml".4ee3246e1c65]]
+why = "saga is written in Rust and has no go.mod, so it sets up the newest Go for cadence alone."
+verdict = "project"
+behavior = "canon builds with the Go version its go.mod names"
+
 [[files.".github/workflows/release.yaml".5b8f79a951aa]]
 why = "canon ships a Go binary built on each platform by cgo; saga ships one Linux archive for saga update."
 verdict = "project"
 behavior = "canon releases binaries for five platforms"
+
+[[files.".github/workflows/release.yaml".71fc2a0ae019]]
+why = "canon uploads one binary per platform, named by the matrix, where saga uploads its one archive."
+verdict = "project"
+behavior = "canon's upload skips the binary its platform already has"
 
 [[files.".github/workflows/release.yaml".91c6b9405419]]
 why = "canon ships a Go binary built on each platform by cgo; saga ships one Linux archive for saga update."
@@ -42,27 +62,22 @@ why = "canon ships a Go binary built on each platform by cgo; saga ships one Lin
 verdict = "project"
 behavior = "canon releases binaries for five platforms"
 
-[[files.".github/workflows/release.yaml".9e89f43687a2]]
-why = "canon ships a binary for each platform, built by cgo on that platform; saga ships one Linux archive for saga update."
+[[files.".github/workflows/release.yaml".a72bf277b665]]
+why = "canon uploads one binary per platform, named by the matrix, where saga uploads its one archive."
 verdict = "project"
-behavior = "canon releases binaries for five platforms"
-[files."scripts/ci/build-archive.sh"]
+behavior = "canon's upload skips the binary its platform already has"
+[files.".hooks/commit-msg"]
 
-[[files."scripts/ci/build-archive.sh".file]]
-why = "saga builds a Linux archive for saga update; canon builds per-platform binaries in release.yaml and needs no archive script."
+[[files.".hooks/commit-msg".dff1949f8f71]]
+why = "saga runs validate-commit until Dustin approves motto there, and then takes this hook."
 verdict = "project"
-behavior = "canon ships plain binaries"
-[files."scripts/ci/create-release.sh"]
+behavior = "canon checks commits with motto"
+[files.".parity/_shared.toml"]
 
-[[files."scripts/ci/create-release.sh".0342e63982d1]]
-why = "Each repo keeps its own release series, raised by hand when a feature ships."
+[[files.".parity/_shared.toml".91f38f4e6f6f]]
+why = "saga keeps scripts/ci for build-archive.sh, where the Go projects have nothing left there."
 verdict = "project"
-behavior = "canon's releases are tagged v0.7.<patch>"
-
-[[files."scripts/ci/create-release.sh".74d2df8f5b76]]
-why = "Each repo keeps its own release series, and only canon charts a benchmark that a stale chart must stop."
-verdict = "project"
-behavior = "canon's releases are v0.7 and check the chart first"
+behavior = "canon has no scripts/ci"
 [files."scripts/loc.sh"]
 
 [[files."scripts/loc.sh".93c905a9d3af]]

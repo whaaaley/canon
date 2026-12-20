@@ -555,11 +555,11 @@ A library names its root file after its package instead, as treescan does with t
 
 [[rule]]
 title = "scripts holds only canon's own scripts"
-paths = ["scripts/**", "!scripts/bench-compare.sh", "!scripts/check", "!scripts/loc.sh", "!scripts/ci/create-release.sh", "!scripts/**/*.py"]
+paths = ["scripts/**", "!scripts/bench-compare.sh", "!scripts/check", "!scripts/loc.sh", "!scripts/**/*.py"]
 kind = "file"
 forbidden = true
 why = """
-Files under scripts/ are restricted to scripts/check, scripts/bench-compare.sh, scripts/loc.sh and scripts/ci/create-release.sh, keeping workflow wrappers and ad-hoc helpers out of canon.
+Files under scripts/ are restricted to scripts/check, scripts/bench-compare.sh and scripts/loc.sh, keeping workflow wrappers and ad-hoc helpers out of canon.
 """
 
 [[rule.rejected]]
