@@ -17,7 +17,7 @@ verdict = "project"
 behavior = "canon's CI runs Go's checks on three platforms"
 [files.".github/workflows/release.yaml"]
 
-[[files.".github/workflows/release.yaml".6ea57ae668ca]]
+[[files.".github/workflows/release.yaml".be7cfe5b1c23]]
 why = "Only canon ships a binary for each platform, and only saga a Linux archive; the others are installed with go install."
 verdict = "project"
 behavior = "canon's release carries no files"

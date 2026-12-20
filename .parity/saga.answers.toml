@@ -47,6 +47,11 @@ why = "canon ships a Go binary built on each platform by cgo; saga ships one Lin
 verdict = "project"
 behavior = "canon releases binaries for five platforms"
 
+[[files.".github/workflows/release.yaml".650615d7afb5]]
+why = "A bare tag name can resolve to a branch first, so canon builds from the commit the checks ran on; saga's archive job should take the same line."
+verdict = "project"
+behavior = "canon builds its binaries from the commit cadence tagged"
+
 [[files.".github/workflows/release.yaml".71fc2a0ae019]]
 why = "canon uploads one binary per platform, named by the matrix, where saga uploads its one archive."
 verdict = "project"

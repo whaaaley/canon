@@ -273,7 +273,8 @@ Run each check from the repository's root:
 
 - cadence numbers the release from the Conventional Commits since the newest one: before 1.0.0 a `feat` or a breaking change raises the minor version, and anything else the patch.
 - It tags the commit the checks ran on, and never moves or reuses a tag, because the Go module proxy caches each version for good.
-- The checks include `scripts/check chart`, so a stale chart stops the release before a tag exists.
+- The checks include `scripts/check chart`, which stops the release when `results.json` names no release, or another commit than its tag's, or when a README chart link is out of date.
+  It cannot ask for the newest release there, since CI never reruns the benchmark: the charts are remeasured on a machine after a release, where the check does ask for the newest.
 - Each binary job skips a file the release already holds, so running the workflow again finishes a release without duplicating it.
 
 ## Code style
