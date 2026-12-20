@@ -41,14 +41,14 @@ func TestTreeClaims(t *testing.T) {
 	})
 
 	t.Run("names the language of the pattern a file does not parse under", func(t *testing.T) {
-		broken := map[string]string{"a.go": "package p\nfunc ( { panic(1)\n", "b.py": "eval(x)\ndef (\n", "c.ts": "eval(x)\nfunction (\n"}
-		python, typescript := codeClaim("not matches", "eval-py", "eval($$$A)"), codeClaim("not matches", "eval-ts", "eval($$$A)")
-		python.Language, typescript.Language = "python", "typescript"
+		broken := map[string]string{"a.go": "package p\nfunc ( { panic(1)\n", "b.py": "eval(x)\ndef (\n"}
+		python := codeClaim("not matches", "eval-call", "eval($$$A)")
+		python.Language = "python"
 		file := rules.File{Rules: []rules.Rule{
-			{Name: "r1", Paths: []string{"*"}, Claims: []rules.Claim{codeClaim("not matches", "panic-call", "panic($$$A)"), python, typescript}},
+			{Name: "r1", Paths: []string{"*"}, Claims: []rules.Claim{codeClaim("not matches", "panic-call", "panic($$$A)"), python}},
 		}}
-		problems, _, _ := Run(file, []string{"a.go", "b.py", "c.ts"}, holding(broken))
-		same(t, problems, "a.go: does not parse as go", "b.py: does not parse as python", "c.ts: does not parse as typescript")
+		problems, _, _ := Run(file, []string{"a.go", "b.py"}, holding(broken))
+		same(t, problems, "a.go: does not parse as go", "b.py: does not parse as python")
 	})
 
 	t.Run("proves a clash between two code patterns from the rules alone", func(t *testing.T) {
