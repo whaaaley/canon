@@ -1,0 +1,35 @@
+[files]
+[files.".github/workflows/check.yaml"]
+
+[[files.".github/workflows/check.yaml".14f8b52b73e1]]
+why = "canon is a Go module that runs on three platforms, so its CI sets up Go, runs its coverage, rules and chart checks, and tests on Linux, macOS and Windows."
+verdict = "project"
+behavior = "canon's CI runs Go's checks on three platforms"
+
+[[files.".github/workflows/check.yaml".67dd57de9c22]]
+why = "canon is a Go module that runs on three platforms, so its CI sets up Go, runs its coverage, rules and chart checks, and tests on Linux, macOS and Windows."
+verdict = "project"
+behavior = "canon's CI runs Go's checks on three platforms"
+[files.".github/workflows/release.yaml"]
+
+[[files.".github/workflows/release.yaml".b5ae9afb9d82]]
+why = "canon ships a binary for each platform, built by cgo on that platform."
+verdict = "project"
+behavior = "canon releases binaries for five platforms"
+[files."scripts/ci/create-release.sh"]
+
+[[files."scripts/ci/create-release.sh".0342e63982d1]]
+why = "Each repo keeps its own release series, raised by hand when a feature ships."
+verdict = "project"
+behavior = "canon's releases are tagged v0.7.<patch>"
+
+[[files."scripts/ci/create-release.sh".74d2df8f5b76]]
+why = "Each repo keeps its own release series, and only canon charts a benchmark that a stale chart must stop."
+verdict = "project"
+behavior = "canon's releases are v0.7 and check the chart first"
+[files."scripts/loc.sh"]
+
+[[files."scripts/loc.sh".8c8b30289554]]
+why = "Line 3 is each repo's own settings line: canon counts its Go and compares alint and ast-grep."
+verdict = "project"
+behavior = "canon charts itself against alint and ast-grep"

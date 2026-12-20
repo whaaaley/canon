@@ -462,21 +462,21 @@ canon checks its own folder layout in canon.toml using Path checks, without a se
 
 [[rule]]
 title = "Root holds only canon's allowed folders"
-paths = ["*", "!.canon", "!.github", "!assets", "!docs", "!lib", "!scripts", "!src", "!fixtures", "!.hooks"]
+paths = ["*", "!.canon", "!.github", "!assets", "!docs", "!lib", "!scripts", "!src", "!fixtures", "!.hooks", "!.parity"]
 kind = "dir"
 forbidden = true
 why = """
-The repository root holds only the nine tracked folders (.canon, .github, .hooks, assets, docs, lib, scripts, src and fixtures), .hooks holding the git hooks core.hooksPath points at, beside ignored local tool state.
+The repository root holds only the ten tracked folders (.canon, .github, .hooks, .parity, assets, docs, lib, scripts, src and fixtures), .hooks holding the git hooks core.hooksPath points at and .parity what canon compares with its sibling repositories, beside ignored local tool state.
 Code from other projects arrives through go.mod, never copied in.
 """
 
 [[rule]]
 title = "Root holds only canon's allowed files"
-paths = ["*", "!.gitattributes", "!.gitignore", "!LICENSE", "!README.md", "!SKILL.md", "!go.mod", "!go.sum", "!main.go", "!results.json", "!results-time.svg", "!results-memory.svg", "!results-size.svg", "!parity.toml", "!parity.answers.toml"]
+paths = ["*", "!.gitattributes", "!.gitignore", "!LICENSE", "!README.md", "!SKILL.md", "!go.mod", "!go.sum", "!main.go", "!results.json", "!results-time.svg", "!results-memory.svg", "!results-size.svg"]
 kind = "file"
 forbidden = true
 why = """
-The repository root holds only canon's fourteen allowed files, parity.toml and parity.answers.toml among them, which compare canon's shared files with its sibling repositories, beside ignored local files.
+The repository root holds only canon's twelve allowed files, beside ignored local files.
 Stray root files such as compiled binaries or notes are caught immediately.
 """
 
