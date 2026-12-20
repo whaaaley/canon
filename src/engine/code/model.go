@@ -5,7 +5,6 @@ import (
 	"maps"
 	"slices"
 	"strings"
-	"sync"
 )
 
 type rule struct {
@@ -68,11 +67,9 @@ type kind struct {
 }
 
 type model struct {
-	kinds     []*kind
-	index     map[symbol]int
-	root      int
-	reach     [][]bool
-	reachOnce sync.Once
+	kinds []*kind
+	index map[symbol]int
+	root  int
 }
 
 type builder struct {
@@ -392,34 +389,4 @@ func (b *builder) reachable(name string, seen map[string]bool) []int {
 		walk(r)
 	}
 	return out
-}
-
-func (m *model) holds(outer, inner int) bool {
-	m.reachOnce.Do(m.reachAll)
-	return m.reach[outer][inner]
-}
-
-func (m *model) reachAll() {
-	m.reach = make([][]bool, len(m.kinds))
-	for k := range m.kinds {
-		seen := make([]bool, len(m.kinds))
-		todo := []int{k}
-		for len(todo) > 0 {
-			at := todo[len(todo)-1]
-			todo = todo[:len(todo)-1]
-			a := m.kinds[at].children
-			if a == nil {
-				continue
-			}
-			for _, edges := range a.edges {
-				for _, e := range edges {
-					if !seen[e.on] {
-						seen[e.on] = true
-						todo = append(todo, e.on)
-					}
-				}
-			}
-		}
-		m.reach[k] = seen
-	}
 }

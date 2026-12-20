@@ -108,7 +108,34 @@ func modelData(t *testing.T, dir string) []byte {
 	return out
 }
 
+func reach(m *model) [][]bool {
+	out := make([][]bool, len(m.kinds))
+	for k := range m.kinds {
+		seen := make([]bool, len(m.kinds))
+		todo := []int{k}
+		for len(todo) > 0 {
+			at := todo[len(todo)-1]
+			todo = todo[:len(todo)-1]
+			a := m.kinds[at].children
+			if a == nil {
+				continue
+			}
+			for _, edges := range a.edges {
+				for _, e := range edges {
+					if !seen[e.on] {
+						seen[e.on] = true
+						todo = append(todo, e.on)
+					}
+				}
+			}
+		}
+		out[k] = seen
+	}
+	return out
+}
+
 func reachTable(m *model) string {
+	holds := reach(m)
 	words := (len(m.kinds) + 63) / 64
 	var b strings.Builder
 	b.WriteString("[]Kind{\n")
@@ -117,7 +144,7 @@ func reachTable(m *model) string {
 		for w := range words {
 			var word uint64
 			for i := w * 64; i < min(len(m.kinds), (w+1)*64); i++ {
-				if m.holds(k, i) {
+				if holds[k][i] {
 					word |= 1 << (i - w*64)
 				}
 			}
