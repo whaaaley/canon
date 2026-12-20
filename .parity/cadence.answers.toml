@@ -1,0 +1,35 @@
+[files]
+[files.".github/workflows/check.yaml"]
+
+[[files.".github/workflows/check.yaml".14f8b52b73e1]]
+why = "These jobs check canon alone: its cgo build, library coverage, rules, charts and tests on three systems."
+verdict = "project"
+behavior = "canon's CI checks its cgo build, coverage, rules and charts on three systems"
+
+[[files.".github/workflows/check.yaml".67dd57de9c22]]
+why = "These jobs check canon alone: its cgo build, library coverage, rules, charts and tests on three systems."
+verdict = "project"
+behavior = "canon's CI checks its cgo build, coverage, rules and charts on three systems"
+[files.".github/workflows/release.yaml"]
+
+[[files.".github/workflows/release.yaml".02fb0036a655]]
+why = "cadence releases itself from its own source, where the others run the release they pin."
+verdict = "project"
+behavior = "canon releases through the cadence release it pins"
+
+[[files.".github/workflows/release.yaml".be7cfe5b1c23]]
+why = "Only canon ships a binary for each platform; the others are installed with go install."
+verdict = "project"
+behavior = "canon's release carries a binary for each platform"
+[files.".hooks/commit-msg"]
+
+[[files.".hooks/commit-msg".f26548ebde8c]]
+why = "cadence names the motto release its go.mod requires, since a bare path would need motto's dependencies in its go.sum."
+verdict = "project"
+behavior = "canon checks commits with the motto release it pins"
+[files."scripts/loc.sh"]
+
+[[files."scripts/loc.sh".8c8b30289554]]
+why = "Line 3 names each repo's own code and the tools it is compared with."
+verdict = "project"
+behavior = "canon's chart compares canon with alint and ast-grep"
