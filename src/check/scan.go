@@ -35,7 +35,7 @@ func restoreProcs() {
 	}
 }
 
-func scanFiles(order []string, readers map[string][]*text.Claim, syncReads map[string][]syncRead, open func() (Reader, error), held map[result]bool, failures map[string]error, unparsed map[string]bool) error {
+func scanFiles(order []string, readers map[string][]*text.Claim, syncReads map[string][]syncRead, open func() (Reader, error), held map[result]bool, failures map[string]error, unparsed map[string]string) error {
 	s := &scan{order: order, readers: readers, syncReads: syncReads, first: make([]int, len(order)+1), broken: make([]bool, len(order))}
 	for i, p := range order {
 		s.first[i+1] = s.first[i] + len(readers[p])
@@ -62,10 +62,10 @@ func scanFiles(order []string, readers map[string][]*text.Claim, syncReads map[s
 			failures[p] = errs[i]
 			continue
 		}
-		if s.broken[i] {
-			unparsed[p] = true
-		}
 		for j, claim := range readers[p] {
+			if s.broken[i] && claim.Tree() {
+				unparsed[p] = claim.Code().Language()
+			}
 			if s.holds[s.first[i]+j] {
 				held[result{claim, p}] = true
 			}

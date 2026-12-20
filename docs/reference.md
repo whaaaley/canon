@@ -241,7 +241,7 @@ misses = ["func f() { recover() }"]
 - A node whose whole text is a placeholder is the placeholder, so `$X` in bash, which bash parses as an expansion, stands for one node too.
 - `code` must parse as one declaration, statement or expression of the language, and so must each sample; Go code is parsed after a `package` line, and every other language as a whole file, as ast-grep parses it.
 - Comments in governed files are skipped.
-- A governed file that holds the pattern's longest literal but does not parse is reported as `lib/a.go: does not parse as go`.
+- A governed file that holds the pattern's longest literal but does not parse is reported with the pattern's language, as `lib/a.go: does not parse as go` or `lib/a.py: does not parse as python`.
 - Two code claims clash when the forbidden pattern covers the required one, as `$PKG.Fatal($$$A)` covers `log.Fatal($$$A)`.
   Otherwise canon searches every tree the language's grammar allows for a file that holds the required pattern and lacks the forbidden one.
   When no such tree exists they clash, as `$$$A + 1` clashes with a ban on `$X + 1` in Go, since a sum always has a left side.

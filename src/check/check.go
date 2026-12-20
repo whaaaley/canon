@@ -258,7 +258,7 @@ func fileProblems(active []rules.Rule, compiled [][]*text.Claim, governed [][]st
 	})
 	held := map[result]bool{}
 	failures := map[string]error{}
-	unparsed := map[string]bool{}
+	unparsed := map[string]string{}
 	if err := scanFiles(order, readers, syncReads, open, held, failures, unparsed); err != nil {
 		return nil, err
 	}
@@ -266,7 +266,7 @@ func fileProblems(active []rules.Rule, compiled [][]*text.Claim, governed [][]st
 	var problems []string
 	reported := map[string]bool{}
 	for _, p := range slices.Sorted(maps.Keys(unparsed)) {
-		problems = append(problems, fmt.Sprintf("%s: does not parse as go", shown.Path(p)))
+		problems = append(problems, fmt.Sprintf("%s: does not parse as %s", shown.Path(p), unparsed[p]))
 	}
 	unreadable := func(p string) bool {
 		err, failed := failures[p]
