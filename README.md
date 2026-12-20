@@ -179,7 +179,7 @@ When every file is parsed for code patterns, canon peaks at 14.3 MiB and ast-gre
 
 ### Size
 
-<img src="results-size.svg?v=e78947e" width="100%" alt="Lines of code of canon, alint and ast-grep">
+<img src="results-size.svg?v=a7420fe" width="100%" alt="Lines of code of canon, alint and ast-grep">
 
 `scripts/loc.sh` counts each project's lines of code, tests included, without blanks, comments or generated code, at the versions the other charts time.
 canon has 12,799 lines, against 292,054 for alint and 41,148 for ast-grep, so canon stays small enough for one person to read through and review in full.
@@ -259,6 +259,7 @@ canon/
 Run each check from the repository's root:
 
 - `scripts/check lint` checks formatting with `gofmt`, runs `go vet`, and runs [exhaustive](https://github.com/nishanths/exhaustive), which fails a `switch` on one of canon's enum types that leaves out a value.
+  It also fails when `results-size.svg` shows a different line count from the tracked files; run `scripts/loc.sh` to draw it again.
 - `scripts/check test` runs `go test ./...`, so every language's tests run.
   Tests that need files build them in their own temporary folders, and the Path checks also run every case in `fixtures/path`, and `lib/glob` runs every vector in `lib/glob/testdata`.
 - `scripts/check coverage` runs the `lib/` tests with coverage and fails when any part is under 100% of statements.

@@ -65,7 +65,15 @@ verdict = "project"
 behavior = "canon's releases are v0.7 and check the chart first"
 [files."scripts/loc.sh"]
 
-[[files."scripts/loc.sh".93c905a9d3af]]
-why = "Line 3 is each repo's own settings line: canon counts its Go and compares alint and ast-grep."
+[[files."scripts/loc.sh".88094854d2fc]]
+why = "The --check option lets lint refuse a size chart whose count is out of date, so saga should take it too."
+verdict = "reference"
+
+[[files."scripts/loc.sh".9dbdf7399da1]]
+why = "The --check option lets lint refuse a size chart whose count is out of date, so saga should take it too."
+verdict = "reference"
+
+[[files."scripts/loc.sh".e8c032c95d7e]]
+why = "Line 3 is each repo's own settings line: canon counts its Go and compares alint and ast-grep. The --check line beside it is for saga to adopt."
 verdict = "project"
 behavior = "canon charts itself against alint and ast-grep"
