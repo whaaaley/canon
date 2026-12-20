@@ -1,6 +1,9 @@
 package code
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func mustCompile(t *testing.T, code string) *Pattern {
 	t.Helper()
@@ -80,6 +83,14 @@ func TestMatchUnparsable(t *testing.T) {
 	_, parsed := mustCompile(t, "panic($$$A)").Match([]byte("package p\nfunc f() { panic( }\n"))
 	if parsed {
 		t.Fatal("parsed a broken file")
+	}
+}
+
+func TestMatchDeeplyNested(t *testing.T) {
+	const depth = 200_000
+	source := "package p\nvar x = " + strings.Repeat("(", depth) + "1" + strings.Repeat(")", depth) + "\nfunc f() { panic(1) }\n"
+	if hit, parsed := mustCompile(t, "panic($$$A)").Match([]byte(source)); !hit || !parsed {
+		t.Fatalf("hit %v, parsed %v", hit, parsed)
 	}
 }
 
