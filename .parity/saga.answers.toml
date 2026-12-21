@@ -27,11 +27,6 @@ why = "canon ships a binary for each platform, built by cgo on that platform."
 verdict = "project"
 behavior = "canon releases binaries for five platforms"
 
-[[files.".github/workflows/release.yaml".0f4131a0d2ca]]
-why = "canon ships a binary for each platform, built by cgo on that platform; saga ships one Linux archive for saga update."
-verdict = "project"
-behavior = "canon releases binaries for five platforms"
-
 [[files.".github/workflows/release.yaml".4ee3246e1c65]]
 why = "saga is written in Rust and has no go.mod, so it sets up the newest Go for cadence alone."
 verdict = "project"
@@ -47,6 +42,11 @@ why = "canon uploads one binary per platform, named by the matrix, where saga up
 verdict = "project"
 behavior = "canon's upload skips the binary its platform already has"
 
+[[files.".github/workflows/release.yaml".77ae1fd792e7]]
+why = "canon ships a binary for each platform, built by cgo on that platform; saga ships one Linux archive for saga update."
+verdict = "project"
+behavior = "canon releases binaries for five platforms"
+
 [[files.".github/workflows/release.yaml".91c6b9405419]]
 why = "canon ships a Go binary built on each platform by cgo; saga ships one Linux archive for saga update."
 verdict = "project"
@@ -61,6 +61,11 @@ behavior = "canon releases binaries for five platforms"
 why = "canon uploads one binary per platform, named by the matrix, where saga uploads its one archive."
 verdict = "project"
 behavior = "canon's upload skips the binary its platform already has"
+
+[[files.".github/workflows/release.yaml".b02172e15778]]
+why = "canon ships a binary for each platform, built by cgo on that platform; saga ships one Linux archive for saga update."
+verdict = "project"
+behavior = "canon releases binaries for five platforms"
 [files.".gitignore"]
 
 [[files.".gitignore".7e126ce6b2f7]]
