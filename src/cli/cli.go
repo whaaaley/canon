@@ -248,14 +248,17 @@ func linkedExclude(dir string, reader *governedReader, failed error) ([]byte, er
 	if err != nil {
 		return nil, failed
 	}
-	gitDir, found := strings.CutPrefix(strings.TrimSpace(string(pointer)), "gitdir: ")
+	gitDir, found := strings.CutPrefix(strings.TrimRight(string(pointer), "\r\n"), "gitdir: ")
 	if !found {
 		return nil, failed
+	}
+	if gitDir == "" {
+		return nil, errors.New(".git names no git directory")
 	}
 	gitDir = beside(dir, gitDir)
 	common, err := readIn(gitDir, "commondir")
 	if err == nil {
-		gitDir = beside(gitDir, strings.TrimSpace(string(common)))
+		gitDir = beside(gitDir, strings.TrimRight(string(common), "\r\n"))
 	} else if !errors.Is(err, fs.ErrNotExist) {
 		return nil, err
 	}
@@ -265,7 +268,7 @@ func linkedExclude(dir string, reader *governedReader, failed error) ([]byte, er
 func readIn(root, name string) ([]byte, error) {
 	reader, err := newGovernedReader(root)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("git directory %s: %v", root, err)
 	}
 	defer reader.Close()
 	return reader.Read(name)

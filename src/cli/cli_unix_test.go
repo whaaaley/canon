@@ -122,3 +122,20 @@ func TestRefusesALinkedExcludeItCannotReadUnix(t *testing.T) {
 		expect(t, code, out, 2, "canon could not read .gitignore")
 	})
 }
+
+func TestGitIgnoreKeepsSpacesInLinkedPathsUnix(t *testing.T) {
+	at, gitDir, _ := linkedCheckout(t, true)
+	spaced := gitDir + " "
+	if err := os.Rename(gitDir, spaced); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(at.root, ".git"), []byte("gitdir: "+spaced+"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	code, out := at.run(t, "uncovered")
+
+	if code != 0 || !strings.HasPrefix(out, "README.md\n1 file no rule governs\n") {
+		t.Fatalf("exit %d, output %q, want the exclude read from the path ending in a space", code, out)
+	}
+}

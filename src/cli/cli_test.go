@@ -766,6 +766,43 @@ func TestGitIgnoreReadsLinkedExclude(t *testing.T) {
 	}
 }
 
+func TestGitIgnoreLinkedGitDirectory(t *testing.T) {
+	t.Run("a missing git directory refuses", func(t *testing.T) {
+		at, gitDir, _ := linkedCheckout(t, true)
+		if err := os.RemoveAll(gitDir); err != nil {
+			t.Fatal(err)
+		}
+
+		code, out := at.run(t, "uncovered")
+
+		expect(t, code, out, 2, "canon could not read .gitignore", "git directory")
+	})
+
+	t.Run("an empty gitdir pointer refuses", func(t *testing.T) {
+		at, _, _ := linkedCheckout(t, true)
+		if err := os.WriteFile(filepath.Join(at.root, ".git"), []byte("gitdir: \n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+
+		code, out := at.run(t, "uncovered")
+
+		expect(t, code, out, 2, "canon could not read .gitignore", ".git names no git directory")
+	})
+
+	t.Run("a git directory with no exclude file skips it", func(t *testing.T) {
+		at, _, common := linkedCheckout(t, false)
+		if err := os.Remove(filepath.Join(common, "info", "exclude")); err != nil {
+			t.Fatal(err)
+		}
+
+		code, out := at.run(t, "uncovered")
+
+		if code != 0 || !strings.HasPrefix(out, "README.md\nlocal.txt\n2 files no rule governs\n") {
+			t.Fatalf("exit %d, output %q, want local.txt listed", code, out)
+		}
+	})
+}
+
 func TestGitIgnoreReadsInfoExclude(t *testing.T) {
 	files := rulesWith(rule("Rule one", `["src/**"]`, `claims = [{ op = "contains", value = "package" }]`))
 	files["canon.toml"] = strings.Replace(files["canon.toml"], "uses = []", "uses = []\ngitignore = true", 1)
