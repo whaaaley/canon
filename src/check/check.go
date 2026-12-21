@@ -19,8 +19,7 @@ import (
 func Run(file rules.File, paths []string, open func() (Reader, error)) ([]string, []string, error) {
 	problems := patternProblems(file)
 	tree := buildTree(paths)
-	governedText := make([][]string, len(file.Rules))
-	governedValue := make([][]string, len(file.Rules))
+	governed, governedText := make([][]string, len(file.Rules)), make([][]string, len(file.Rules))
 	var pathProblems []string
 
 	for i, r := range file.Rules {
@@ -64,11 +63,8 @@ func Run(file rules.File, paths []string, open func() (Reader, error)) ([]string
 			}
 			pathProblems = append(pathProblems, checkTargets(name, p, captures, r.Exists, true, tree)...)
 			pathProblems = append(pathProblems, checkTargets(name, p, captures, r.Absent, false, tree)...)
-			if tree.files[p] && r.Kind != path.KindDir {
-				governedText[i] = append(governedText[i], p)
-				governedValue[i] = append(governedValue[i], p)
-			} else if r.Kind == path.KindDir {
-				governedValue[i] = append(governedValue[i], p)
+			if r.Kind == path.KindDir || tree.files[p] {
+				governed[i] = append(governed[i], p)
 			}
 		}
 		if !exemptStale {
@@ -103,9 +99,12 @@ func Run(file rules.File, paths []string, open func() (Reader, error)) ([]string
 			compiled[i] = append(compiled[i], claim)
 		}
 		vals := r.Values
-		governed := governedValue[i]
+		if r.Kind != path.KindDir {
+			governedText[i] = governed[i]
+		}
+		ruleGoverned := governed[i]
 		if len(compiled[i]) > 0 && len(vals) == 0 {
-			governed = governedText[i]
+			ruleGoverned = governedText[i]
 		}
 		engineRules[i] = engine.Rule{
 			Name:      name,
@@ -117,7 +116,7 @@ func Run(file rules.File, paths []string, open func() (Reader, error)) ([]string
 			Absent:    r.Absent,
 			Claims:    compiled[i],
 			Values:    vals,
-			Governed:  governed,
+			Governed:  ruleGoverned,
 		}
 	}
 

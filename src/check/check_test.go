@@ -819,3 +819,26 @@ func same(t *testing.T, problems []string, want ...string) {
 		t.Fatalf("problems = %v, want %v", problems, want)
 	}
 }
+
+func TestRunListsEachGovernedFileOnce(t *testing.T) {
+	paths := make([]string, 100000)
+	for i := range paths {
+		paths[i] = fmt.Sprintf("src/f%06d.go", i)
+	}
+	rule := rules.Rule{Name: "no debug calls", Paths: []string{"**"}, Claims: []rules.Claim{{Op: "not contains", Value: "debug("}}}
+	open := ReadFunc(func(string) ([]byte, error) { return []byte("package a\n"), nil }).Open
+	spent := func(file rules.File) uint64 {
+		var before, after runtime.MemStats
+		runtime.GC()
+		runtime.ReadMemStats(&before)
+		if problems, _, err := Run(file, paths, open); err != nil || len(problems) > 0 {
+			t.Fatalf("got %v, %v", problems, err)
+		}
+		runtime.ReadMemStats(&after)
+		return after.TotalAlloc - before.TotalAlloc
+	}
+	bare, ruled := spent(rules.File{}), spent(rules.File{Rules: []rules.Rule{rule}})
+	if per := (ruled - min(ruled, bare)) / uint64(len(paths)); per > 300 {
+		t.Errorf("a rule governing %d files cost %d bytes a path, as if its paths were listed twice", len(paths), per)
+	}
+}
