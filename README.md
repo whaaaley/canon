@@ -198,7 +198,7 @@ When every file must be parsed, canon takes 264.4 ms against 376.9 ms, and peaks
 
 ### Size
 
-<img src="results-size.svg?v=1e343f3" width="100%" alt="Lines of code of canon, alint and ast-grep">
+<img src="results-size.svg?v=8d7da1a" width="100%" alt="Lines of code of canon, alint and ast-grep">
 
 `scripts/loc.sh` counts each project's lines of code, tests included, without blanks, comments or generated code, at the versions the other charts time.
 canon covers most of what the other two check, and adds clash detection, as [Compared with other tools](#compared-with-other-tools) sets out, yet it is under a twentieth of alint's size and under a third of ast-grep's.
