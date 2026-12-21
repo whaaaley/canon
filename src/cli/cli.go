@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"os"
 	gopath "path"
 	"path/filepath"
 	"slices"
@@ -225,6 +226,9 @@ func gitIgnoreOf(dir string, file rules.File) (*files.GitIgnore, error) {
 	var git *files.GitIgnore
 	for _, name := range []string{".git/info/exclude", ".gitignore"} {
 		content, err := reader.Read(name)
+		if name == ".git/info/exclude" && err != nil {
+			content, err = linkedExclude(dir, reader, err)
+		}
 		if errors.Is(err, fs.ErrNotExist) {
 			continue
 		}
@@ -238,6 +242,29 @@ func gitIgnoreOf(dir string, file rules.File) (*files.GitIgnore, error) {
 		}
 	}
 	return git, nil
+}
+
+func linkedExclude(dir string, reader *governedReader, failed error) ([]byte, error) {
+	pointer, err := reader.Read(".git")
+	if err != nil {
+		return nil, failed
+	}
+	gitDir, found := strings.CutPrefix(strings.TrimSpace(string(pointer)), "gitdir: ")
+	if !found {
+		return nil, failed
+	}
+	gitDir = beside(dir, gitDir)
+	if common, err := os.ReadFile(filepath.Join(gitDir, "commondir")); err == nil {
+		gitDir = beside(gitDir, strings.TrimSpace(string(common)))
+	}
+	return os.ReadFile(filepath.Join(gitDir, "info", "exclude"))
+}
+
+func beside(dir, path string) string {
+	if filepath.IsAbs(path) {
+		return path
+	}
+	return filepath.Join(dir, path)
 }
 
 func runUncovered(dir string, stdout io.Writer) int {

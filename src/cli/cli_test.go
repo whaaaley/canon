@@ -6,6 +6,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -721,6 +722,41 @@ func TestGitIgnoreSetting(t *testing.T) {
 			t.Fatalf("with gitignore off, output %q", offOut)
 		}
 	})
+}
+
+func TestGitIgnoreReadsLinkedExclude(t *testing.T) {
+	for _, common := range []string{"", "../.."} {
+		t.Run("commondir "+strconv.Quote(common), func(t *testing.T) {
+			gitDir := t.TempDir()
+			excludeDir := gitDir
+			if common != "" {
+				gitDir = filepath.Join(gitDir, "worktrees", "linked")
+				if err := os.MkdirAll(gitDir, 0o755); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(filepath.Join(gitDir, "commondir"), []byte(common+"\n"), 0o644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if err := os.MkdirAll(filepath.Join(excludeDir, "info"), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(filepath.Join(excludeDir, "info", "exclude"), []byte("*.txt\n"), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			files := rulesWith(rule("Rule one", `["src/**"]`, `claims = [{ op = "contains", value = "package" }]`))
+			files["canon.toml"] = strings.Replace(files["canon.toml"], "uses = []", "uses = []\ngitignore = true", 1)
+			files["canon.toml"] = strings.Replace(files["canon.toml"], "ignore = []", `ignore = [".git"]`, 1)
+			files[".git"] = "gitdir: " + gitDir + "\n"
+			files["local.txt"] = "x"
+
+			code, out := project(t, files).run(t, "uncovered")
+
+			if code != 0 || !strings.HasPrefix(out, "README.md\n1 file no rule governs\n") {
+				t.Fatalf("exit %d, output %q, want local.txt ignored through the linked exclude", code, out)
+			}
+		})
+	}
 }
 
 func TestGitIgnoreReadsInfoExclude(t *testing.T) {
