@@ -55,6 +55,7 @@ Each migration ships with a rollback for operators.
 ```
 
 Run `canon check` and use the output to decide what to fix.
+Each problem is a line naming the rule's quoted title and what failed, with the rule's `why` indented below it, and the output ends with a `hint:` count and a `next:` step.
 Run `canon uncovered` to list the files no rule governs, each one to cover with a rule or delete.
 
 - **Exit 2:** Canon could not run.
