@@ -662,15 +662,19 @@ func TestRuleWhyOutput(t *testing.T) {
 	})
 }
 
-type failingWriter struct{}
+type failingWriter struct{ calls int }
 
-func (failingWriter) Write([]byte) (int, error) { return 0, errors.New("no space left on device") }
+func (w *failingWriter) Write([]byte) (int, error) {
+	w.calls++
+	return 0, errors.New("no space left on device")
+}
 
 func TestRunRefusesWhenItsOutputCannotBeWritten(t *testing.T) {
 	for _, args := range [][]string{{"help"}, {"check"}} {
 		at := project(t, rulesWith(rule("Rule one", `["src/**"]`, `claims = [{ op = "contains", value = "package" }]`)))
-		if code := Run(args, at.root, failingWriter{}); code != 2 {
-			t.Errorf("canon %s with a failing stdout exits %d, want 2", args[0], code)
+		out := &failingWriter{}
+		if code := Run(args, at.root, out); code != 2 || out.calls != 1 {
+			t.Errorf("canon %s with a failing stdout exits %d after %d writes, want 2 after one", args[0], code, out.calls)
 		}
 	}
 }
