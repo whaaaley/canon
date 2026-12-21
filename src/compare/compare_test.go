@@ -132,6 +132,19 @@ func TestRunReportsAllToolsAndLoad(t *testing.T) {
 			t.Errorf("chart lacks %s %s", want.name, want.version)
 		}
 	}
+	for _, name := range []string{"results-text.svg", "results-code.svg"} {
+		if err := os.Remove(name); err != nil {
+			t.Fatal(err)
+		}
+	}
+	os.Args = []string{"compare", "--draw"}
+	main()
+	if redrawn, err := os.ReadFile("results-text.svg"); err != nil || string(redrawn) != string(svg) {
+		t.Fatalf("--draw text chart differs: %v", err)
+	}
+	if redrawn, err := os.ReadFile("results-code.svg"); err != nil || string(redrawn) != string(code) {
+		t.Fatalf("--draw code chart differs: %v", err)
+	}
 }
 
 const configFiles = 4

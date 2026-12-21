@@ -1,15 +1,25 @@
 [files]
 [files.".github/workflows/check.yaml"]
 
-[[files.".github/workflows/check.yaml".14f8b52b73e1]]
-why = "canon is a Go module that runs on three platforms, so its CI sets up Go, runs its coverage, rules and chart checks, and tests on Linux, macOS and Windows."
+[[files.".github/workflows/check.yaml".5f3420ffc646]]
+why = "Each project's CI runs its own checks and builds; via, canon and treescan test on Linux, macOS and Windows in a job of their own."
 verdict = "project"
-behavior = "canon's CI runs Go's checks on three platforms"
+behavior = "which checks each project's CI runs"
 
-[[files.".github/workflows/check.yaml".67dd57de9c22]]
-why = "canon is a Go module that runs on three platforms, so its CI sets up Go, runs its coverage, rules and chart checks, and tests on Linux, macOS and Windows."
+[[files.".github/workflows/check.yaml".9839fb328237]]
+why = "Each project's CI runs its own checks and builds; via, canon and treescan test on Linux, macOS and Windows in a job of their own."
 verdict = "project"
-behavior = "canon's CI runs Go's checks on three platforms"
+behavior = "which checks each project's CI runs"
+
+[[files.".github/workflows/check.yaml".d1ebb51e8505]]
+why = "Each project's CI runs its own checks and builds; via, canon and treescan test on Linux, macOS and Windows in a job of their own."
+verdict = "project"
+behavior = "which checks each project's CI runs"
+
+[[files.".github/workflows/check.yaml".e351b9f06d6b]]
+why = "Each project's CI runs its own checks and builds; via, canon and treescan test on Linux, macOS and Windows in a job of their own."
+verdict = "project"
+behavior = "which checks each project's CI runs"
 [files.".github/workflows/release.yaml"]
 
 [[files.".github/workflows/release.yaml".be7cfe5b1c23]]
