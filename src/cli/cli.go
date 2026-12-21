@@ -232,9 +232,10 @@ func gitIgnoreOf(dir string, file rules.File) (*files.GitIgnore, error) {
 			return nil, err
 		}
 		if git == nil {
-			git = &files.GitIgnore{}
+			git = files.ParseGitIgnore(content)
+		} else {
+			git.Parse(content)
 		}
-		git.Parse(content)
 	}
 	return git, nil
 }
