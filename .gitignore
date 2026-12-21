@@ -3,3 +3,5 @@
 /.saga/
 /.proposals/
 /.prototypes/
+/go.work
+/go.work.sum

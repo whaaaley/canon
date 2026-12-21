@@ -16,6 +16,18 @@ behavior = "canon's CI runs Go's checks on three platforms"
 why = "Only canon ships a binary for each platform, and only saga a Linux archive; the others are installed with go install."
 verdict = "project"
 behavior = "canon's release carries no files"
+[files.".gitignore"]
+
+[[files.".gitignore".3d94446e6fc3]]
+why = "Each project ignores the shared local files plus the folders only it makes."
+verdict = "project"
+behavior = "which local files git leaves out, and which scripts the project runs"
+[files."scripts/bench-compare.sh"]
+
+[[files."scripts/bench-compare.sh".file]]
+why = "Each project keeps scripts only its own benchmarks, sources, hooks or issues need."
+verdict = "project"
+behavior = "which local files git leaves out, and which scripts the project runs"
 [files."scripts/check"]
 
 [[files."scripts/check".064a3eb0e318]]

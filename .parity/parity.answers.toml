@@ -21,12 +21,30 @@ behavior = "canon's CI runs Go's checks on three platforms"
 why = "Only canon ships a binary for each platform, and only saga a Linux archive; the others are installed with go install."
 verdict = "project"
 behavior = "canon's release carries no files"
+[files.".gitignore"]
+
+[[files.".gitignore".6ee0464282d6]]
+why = "Each project ignores the shared local files plus the folders only it makes."
+verdict = "project"
+behavior = "which local files git leaves out, and which scripts the project runs"
 [files.".hooks/post-commit"]
 
 [[files.".hooks/post-commit".file]]
 why = "parity's post-commit reruns its own check after each commit, which the user approved for parity alone."
 verdict = "project"
 behavior = "canon runs no post-commit hook"
+[files."scripts/bench"]
+
+[[files."scripts/bench".file]]
+why = "Each project keeps scripts only its own benchmarks, sources, hooks or issues need."
+verdict = "project"
+behavior = "which local files git leaves out, and which scripts the project runs"
+[files."scripts/bench-compare.sh"]
+
+[[files."scripts/bench-compare.sh".file]]
+why = "Each project keeps scripts only its own benchmarks, sources, hooks or issues need."
+verdict = "project"
+behavior = "which local files git leaves out, and which scripts the project runs"
 [files."scripts/check"]
 
 [[files."scripts/check".0a218ee42894]]
@@ -63,6 +81,18 @@ behavior = "scripts/check runs canon's own lint, test and rule checks"
 why = "Each project's checks differ by what it builds and tests; the github function is the same in every project."
 verdict = "project"
 behavior = "scripts/check runs canon's own lint, test and rule checks"
+[files."scripts/hooks/post-commit"]
+
+[[files."scripts/hooks/post-commit".file]]
+why = "Each project keeps scripts only its own benchmarks, sources, hooks or issues need."
+verdict = "project"
+behavior = "which local files git leaves out, and which scripts the project runs"
+[files."scripts/issues"]
+
+[[files."scripts/issues".file]]
+why = "Each project keeps scripts only its own benchmarks, sources, hooks or issues need."
+verdict = "project"
+behavior = "which local files git leaves out, and which scripts the project runs"
 [files."scripts/loc.sh"]
 
 [[files."scripts/loc.sh".8c8b30289554]]
