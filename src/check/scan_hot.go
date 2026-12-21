@@ -18,10 +18,8 @@ type Reader interface {
 const filesPerWorker = 512
 
 type scan struct {
-	order     []string
-	readers   map[string][]*text.Claim
+	*reads
 	syncReads map[string][]syncRead
-	first     []int
 	holds     []bool
 	broken    []bool
 }
@@ -39,16 +37,17 @@ type codeScratch struct {
 	found    []bool
 }
 
-func (s scanner) Do(i int) error {
-	p := s.order[i]
+func (s scanner) Do(at int) error {
+	p := s.files[at]
 	content, err := s.reader.Read(p)
 	if err != nil {
 		return err
 	}
-	holds := s.holds[s.first[i]:]
+	span := s.first[at : at+2]
+	claims, holds := s.claims[span[0]:span[1]], s.holds[span[0]:span[1]]
 	c := s.code
 	c.wanted, c.patterns = c.wanted[:0], c.patterns[:0]
-	for j, claim := range s.readers[p] {
+	for j, claim := range claims {
 		if claim.Tree() {
 			holds[j] = false
 			if claim.Wants(content) {
@@ -59,7 +58,7 @@ func (s scanner) Do(i int) error {
 		holds[j] = claim.HoldsBytes(content)
 	}
 	if len(c.patterns) > 0 {
-		s.broken[i] = !c.find(content)
+		s.broken[at] = !c.find(content)
 		for k, j := range c.wanted {
 			holds[j] = c.found[k]
 		}

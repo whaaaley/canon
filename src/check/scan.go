@@ -2,6 +2,7 @@ package check
 
 import (
 	"runtime"
+	"slices"
 	"sync"
 
 	"github.com/whaaaley/canon/lib/pool"
@@ -35,38 +36,91 @@ func restoreProcs() {
 	}
 }
 
-func scanFiles(order []string, readers map[string][]*text.Claim, syncReads map[string][]syncRead, open func() (Reader, error), held map[result]bool, failures map[string]error, unparsed map[string]string) error {
-	s := &scan{order: order, readers: readers, syncReads: syncReads, first: make([]int, len(order)+1), broken: make([]bool, len(order))}
-	for i, p := range order {
-		s.first[i+1] = s.first[i] + len(readers[p])
+type reads struct {
+	files  []string
+	counts []int32
+	first  []int32
+	claims []*text.Claim
+	order  []int
+}
+
+func planReads(compiled [][]*text.Claim, governed [][]string, files []string) *reads {
+	r := &reads{files: files, counts: make([]int32, len(files)), first: make([]int32, len(files)+1)}
+	r.each(compiled, governed, func(at int, _ *text.Claim) { r.counts[at]++ })
+	read := 0
+	for at, n := range r.counts {
+		r.first[at+1] = r.first[at] + n
+		read += int(min(n, 1))
 	}
-	s.holds = make([]bool, s.first[len(order)])
-	index := make([]int, len(order))
-	for i := range index {
-		index[i] = i
+	r.order = make([]int, 0, read)
+	for at, n := range r.counts {
+		if n > 0 {
+			r.order = append(r.order, at)
+		}
 	}
+	r.claims = make([]*text.Claim, r.first[len(files)])
+	next := slices.Clone(r.first)
+	r.each(compiled, governed, func(at int, claim *text.Claim) {
+		r.claims[next[at]] = claim
+		next[at]++
+	})
+	return r
+}
+
+func (r *reads) each(compiled [][]*text.Claim, governed [][]string, do func(int, *text.Claim)) {
+	for i, claims := range compiled {
+		if len(claims) == 0 {
+			continue
+		}
+		at := 0
+		for _, p := range governed[i] {
+			for r.files[at] != p {
+				at++
+			}
+			for _, claim := range claims {
+				if claim.Accepts(p) {
+					do(at, claim)
+				}
+			}
+		}
+	}
+}
+
+func (r *reads) schedule(p string) {
+	at, _ := slices.BinarySearch(r.files, p)
+	if r.counts[at] != 0 {
+		return
+	}
+	r.counts[at] = -1
+	r.order = append(r.order, at)
+}
+
+func scanFiles(reads *reads, syncReads map[string][]syncRead, open func() (Reader, error), held map[result]bool, failures map[string]error, unparsed map[string]string) error {
+	order := reads.order
+	s := &scan{reads: reads, syncReads: syncReads, holds: make([]bool, len(reads.claims)), broken: make([]bool, len(reads.files))}
 	if len(order) > filesPerWorker {
 		raiseProcs()
 		defer restoreProcs()
 	}
 	errs := make([]error, len(order))
-	err := pool.Map(index, errs, pool.Size(len(order), filesPerWorker), func() (scanner, error) {
+	err := pool.Map(order, errs, pool.Size(len(order), filesPerWorker), func() (scanner, error) {
 		reader, err := open()
 		return scanner{s, reader, &codeScratch{parsers: map[string]*code.Parser{}}}, err
 	})
 	if err != nil {
 		return err
 	}
-	for i, p := range order {
+	for i, at := range order {
+		p := s.files[at]
 		if errs[i] != nil {
 			failures[p] = errs[i]
 			continue
 		}
-		for j, claim := range readers[p] {
-			if s.broken[i] && claim.Tree() {
+		for j, claim := range s.claims[s.first[at]:s.first[at+1]] {
+			if s.broken[at] && claim.Tree() {
 				unparsed[p] = claim.Code().Language()
 			}
-			if s.holds[s.first[i]+j] {
+			if s.holds[int(s.first[at])+j] {
 				held[result{claim, p}] = true
 			}
 		}

@@ -24,7 +24,11 @@ func Run(file rules.File, paths []string, open func() (Reader, error)) ([]string
 
 	for i, r := range file.Rules {
 		name := r.Name
-		entries := tree.entries(r.Kind)
+		entries, governable := tree.entries(r.Kind), tree.fileAll
+		if r.Kind == path.KindDir {
+			governable = tree.dirAll
+		}
+		next := 0
 		positive, negative, _ := path.Split(r.Paths)
 		exemptStale := r.Forbidden || len(r.Absent) > 0
 		var hit []bool
@@ -34,6 +38,10 @@ func Run(file rules.File, paths []string, open func() (Reader, error)) ([]string
 			unhit = len(positive)
 		}
 		for _, p := range entries {
+			governs := next < len(governable) && governable[next] == p
+			if governs {
+				next++
+			}
 			var captures map[string]string
 			matched := false
 			for j, tmpl := range positive {
@@ -63,8 +71,8 @@ func Run(file rules.File, paths []string, open func() (Reader, error)) ([]string
 			}
 			pathProblems = append(pathProblems, checkTargets(name, p, captures, r.Exists, true, tree)...)
 			pathProblems = append(pathProblems, checkTargets(name, p, captures, r.Absent, false, tree)...)
-			if r.Kind == path.KindDir || tree.files[p] {
-				governed[i] = append(governed[i], p)
+			if governs {
+				governed[i] = extend(governed[i], governable[:next])
 			}
 		}
 		if !exemptStale {
@@ -124,7 +132,7 @@ func Run(file rules.File, paths []string, open func() (Reader, error)) ([]string
 	problems = append(problems, conflicts...)
 	problems = append(problems, engine.TreeValueClashes(engineRules, file.Keys, tree.all)...)
 	problems = append(problems, pathProblems...)
-	found, err := fileProblems(file.Rules, compiled, governedText, tree.files, open)
+	found, err := fileProblems(file.Rules, compiled, governedText, tree.fileAll, open)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -132,7 +140,6 @@ func Run(file rules.File, paths []string, open func() (Reader, error)) ([]string
 }
 
 type fileTree struct {
-	files   map[string]bool
 	dirs    map[string]bool
 	all     []string
 	fileAll []string
@@ -140,22 +147,32 @@ type fileTree struct {
 }
 
 func buildTree(paths []string) fileTree {
-	t := fileTree{
-		files: map[string]bool{},
-		dirs:  map[string]bool{},
-	}
-	for _, p := range paths {
-		t.files[p] = true
+	t := fileTree{dirs: map[string]bool{}, fileAll: paths}
+	slices.Sort(t.fileAll)
+	t.fileAll = slices.Compact(t.fileAll)
+	for _, p := range t.fileAll {
 		for d := gopath.Dir(p); d != "." && d != "/"; d = gopath.Dir(d) {
 			t.dirs[d] = true
 		}
 	}
-	t.fileAll = slices.Sorted(maps.Keys(t.files))
 	t.dirAll = slices.Sorted(maps.Keys(t.dirs))
 	t.all = slices.Concat(t.fileAll, t.dirAll)
 	slices.Sort(t.all)
 	t.all = slices.Compact(t.all)
 	return t
+}
+
+func (t fileTree) hasFile(p string) bool {
+	_, found := slices.BinarySearch(t.fileAll, p)
+	return found
+}
+
+func extend(run, entries []string) []string {
+	start := len(entries) - 1 - len(run)
+	if len(run) == 0 || start >= 0 && &run[0] == &entries[start] {
+		return entries[start:len(entries):len(entries)]
+	}
+	return append(run, entries[len(entries)-1])
 }
 
 func checkTargets(name, p string, captures map[string]string, targets []string, wantExists bool, tree fileTree) []string {
@@ -190,7 +207,7 @@ func (t fileTree) entries(kind path.Kind) []string {
 }
 
 func (t fileTree) exists(p string) bool {
-	return t.files[p] || t.dirs[p]
+	return t.dirs[p] || t.hasFile(p)
 }
 
 func (t fileTree) targetsMatch(targets []string, captures map[string]string, wantExists bool) bool {
@@ -207,58 +224,13 @@ func (t fileTree) gatePasses(r rules.Rule, captures map[string]string) bool {
 	return t.targetsMatch(r.If, captures, true) && t.targetsMatch(r.Unless, captures, false)
 }
 
-func fileProblems(active []rules.Rule, compiled [][]*text.Claim, governed [][]string, files map[string]bool, open func() (Reader, error)) ([]string, error) {
-	size := 0
-	for i := range active {
-		if len(compiled[i]) > 0 {
-			size = max(size, len(governed[i]))
-		}
-	}
-	order := make([]string, 0, size)
-	counts := make(map[string]int, size)
-	pairs := 0
-	for i := range active {
-		if len(compiled[i]) == 0 {
-			continue
-		}
-		for _, p := range governed[i] {
-			for _, claim := range compiled[i] {
-				if claim.Accepts(p) {
-					if counts[p] == 0 {
-						order = append(order, p)
-					}
-					counts[p]++
-					pairs++
-				}
-			}
-		}
-	}
-	shared := make([]*text.Claim, pairs)
-	readers := make(map[string][]*text.Claim, len(order))
-	offset := 0
-	for _, p := range order {
-		readers[p] = shared[offset : offset : offset+counts[p]]
-		offset += counts[p]
-	}
-	for i := range active {
-		for _, claim := range compiled[i] {
-			for _, p := range governed[i] {
-				if claim.Accepts(p) {
-					readers[p] = append(readers[p], claim)
-				}
-			}
-		}
-	}
-	comparisons, syncReads := planSync(active, governed, files, func(p string) {
-		if _, known := readers[p]; !known {
-			order = append(order, p)
-			readers[p] = nil
-		}
-	})
+func fileProblems(active []rules.Rule, compiled [][]*text.Claim, governed [][]string, files []string, open func() (Reader, error)) ([]string, error) {
+	reads := planReads(compiled, governed, files)
+	comparisons, syncReads := planSync(active, governed, files, reads.schedule)
 	held := map[result]bool{}
 	failures := map[string]error{}
 	unparsed := map[string]string{}
-	if err := scanFiles(order, readers, syncReads, open, held, failures, unparsed); err != nil {
+	if err := scanFiles(reads, syncReads, open, held, failures, unparsed); err != nil {
 		return nil, err
 	}
 

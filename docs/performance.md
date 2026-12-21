@@ -42,6 +42,13 @@ Clash detection compares only rule pairs that could clash, and settles most of t
 Canon keeps the last folder it opened, so files in one folder open it once.
 It reads each governed file into one reused buffer, tests it against every claim, and then reads the next file over it.
 
+## The file list kept once
+
+Canon lists the tree with paths relative to its root, so no path carries the root's own text.
+The files each rule governs are a slice of that one sorted list for as long as they stand next to each other in it, and are copied only once a gap appears.
+What each file is tested against is kept in arrays indexed by the file's place in the list, not in maps keyed by path.
+Each language's table of what a syntax node can hold is built into the binary, so a check that uses no code pattern spends no heap on it.
+
 ## At most one allocation per clean file
 
 The loop over governed files lives in `_hot.go` files, chosen from a profile of `BenchmarkCheck/Wide`.

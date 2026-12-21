@@ -3,6 +3,7 @@ package check
 import (
 	"fmt"
 	"runtime"
+	"slices"
 	"sync"
 	"testing"
 
@@ -15,9 +16,9 @@ func TestOverlappingScansRestoreGOMAXPROCS(t *testing.T) {
 	}
 	previous := runtime.GOMAXPROCS(1)
 	defer runtime.GOMAXPROCS(previous)
-	order := make([]string, filesPerWorker+1)
+	order, files := make([]int, filesPerWorker+1), make([]string, filesPerWorker+1)
 	for i := range order {
-		order[i] = fmt.Sprintf("f%d", i)
+		order[i], files[i] = i, fmt.Sprintf("f%d", i)
 	}
 	empty := ReadFunc(func(string) ([]byte, error) { return nil, nil })
 	scan := func(opened, release chan struct{}) chan struct{} {
@@ -32,7 +33,7 @@ func TestOverlappingScansRestoreGOMAXPROCS(t *testing.T) {
 		done := make(chan struct{})
 		go func() {
 			defer close(done)
-			scanFiles(order, map[string][]*text.Claim{}, nil, open, map[result]bool{}, map[string]error{}, map[string]string{})
+			scanFiles(&reads{files: files, order: order, first: make([]int32, len(files)+1)}, nil, open, map[result]bool{}, map[string]error{}, map[string]string{})
 		}()
 		return done
 	}
@@ -48,5 +49,39 @@ func TestOverlappingScansRestoreGOMAXPROCS(t *testing.T) {
 	<-secondDone
 	if got := runtime.GOMAXPROCS(0); got != 1 {
 		t.Fatalf("GOMAXPROCS = %d after both scans, want 1", got)
+	}
+}
+
+func TestExtendSharesTheListUntilAGap(t *testing.T) {
+	files := []string{"a", "b", "c", "d", "e"}
+	var run []string
+	for _, end := range []int{2, 3, 5} {
+		run = extend(run, files[:end])
+		if shared := &run[0] == &files[1]; shared != (end < 5) {
+			t.Errorf("after %s the run shares the list: %v", files[end-1], shared)
+		}
+	}
+	if want := []string{"b", "c", "e"}; !slices.Equal(run, want) {
+		t.Errorf("governed %v, want %v", run, want)
+	}
+	if want := []string{"a", "b", "c", "d", "e"}; !slices.Equal(files, want) {
+		t.Errorf("the list became %v", files)
+	}
+}
+
+func TestPlanReadsKeepsEachFilesClaimsInRuleOrder(t *testing.T) {
+	one, two := &text.Claim{Value: "one"}, &text.Claim{Value: "two"}
+	files := []string{"a", "b", "c", "d"}
+	r := planReads([][]*text.Claim{{one}, nil, {two}}, [][]string{{"a", "c"}, {"b"}, {"c"}}, files)
+	r.schedule("d")
+	r.schedule("d")
+	r.schedule("a")
+	if want := []int{0, 2, 3}; !slices.Equal(r.order, want) {
+		t.Errorf("reads %v, want %v", r.order, want)
+	}
+	for at, want := range [][]*text.Claim{{one}, nil, {one, two}, nil} {
+		if got := r.claims[r.first[at]:r.first[at+1]]; !slices.Equal(got, want) {
+			t.Errorf("%s has %d claims, want %d", files[at], len(got), len(want))
+		}
 	}
 }

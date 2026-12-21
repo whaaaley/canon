@@ -34,7 +34,7 @@ type syncRead struct {
 	result  *syncResult
 }
 
-func planSync(active []rules.Rule, governed [][]string, files map[string]bool, schedule func(string)) ([]*syncComparison, map[string][]syncRead) {
+func planSync(active []rules.Rule, governed [][]string, files []string, schedule func(string)) ([]*syncComparison, map[string][]syncRead) {
 	var comparisons []*syncComparison
 	var reads map[string][]syncRead
 	add := func(p string, input syncRead) {
@@ -46,7 +46,8 @@ func planSync(active []rules.Rule, governed [][]string, files map[string]bool, s
 			continue
 		}
 		for _, sync := range rule.Sync {
-			comparison := &syncComparison{name: rule.Name, source: sync.Path, relation: sync.Relation, available: files[sync.Path]}
+			_, available := slices.BinarySearch(files, sync.Path)
+			comparison := &syncComparison{name: rule.Name, source: sync.Path, relation: sync.Relation, available: available}
 			comparisons = append(comparisons, comparison)
 			if !comparison.available {
 				continue

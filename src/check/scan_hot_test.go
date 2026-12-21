@@ -19,18 +19,12 @@ func cleanScanner(tb testing.TB) (scanner, *scan, []string) {
 		claims = append(claims, claim)
 	}
 	var order []string
-	readers := map[string][]*text.Claim{}
 	for i := range 100 {
-		p := fmt.Sprintf("src/f%d.go", i)
-		order = append(order, p)
-		readers[p] = claims
+		order = append(order, fmt.Sprintf("src/f%02d.go", i))
 	}
 	content := []byte("package f\n\nfunc F() int {\n\treturn 1\n}\n")
-	s := &scan{order: order, readers: readers, first: make([]int, len(order)+1)}
-	for i, p := range order {
-		s.first[i+1] = s.first[i] + len(readers[p])
-	}
-	s.holds = make([]bool, s.first[len(order)])
+	r := planReads([][]*text.Claim{claims}, [][]string{order}, order)
+	s := &scan{reads: r, holds: make([]bool, len(r.claims))}
 	w := scanner{s, ReadFunc(func(string) ([]byte, error) { return content, nil }), &codeScratch{parsers: map[string]*code.Parser{}}}
 	return w, s, order
 }

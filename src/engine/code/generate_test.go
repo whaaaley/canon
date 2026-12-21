@@ -150,9 +150,9 @@ func reachTable(m *model) string {
 			}
 			bits[w] = fmt.Sprintf("0x%x", word)
 		}
-		fmt.Fprintf(&b, "\t\t{%q, %v, %v, []uint64{%s}},\n", kd.sym.name, kd.sym.named, kd.leaf, strings.Join(bits, ", "))
+		fmt.Fprintf(&b, "\t{%q, %v, %v, []uint64{%s}},\n", kd.sym.name, kd.sym.named, kd.leaf, strings.Join(bits, ", "))
 	}
-	b.WriteString("\t}")
+	b.WriteString("}")
 	return b.String()
 }
 
@@ -187,10 +187,12 @@ import upstream %q
 
 const %sData = %q
 
+var %sReach = %s
+
 func init() {
-	All[%q] = Grammar{upstream.%s, %sData, %s}
+	All[%q] = Grammar{upstream.%s, %sData, %sReach}
 }
-`, u.importPath(), u.name, string(data), u.name, u.call(), u.name, reachTable(buildModel(string(data))))
+`, u.importPath(), u.name, string(data), u.name, reachTable(buildModel(string(data))), u.name, u.call(), u.name, u.name)
 }
 
 func TestGeneratedLanguagesMatchTheirGrammars(t *testing.T) {
