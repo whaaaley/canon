@@ -229,6 +229,16 @@ func TestLoad(t *testing.T) {
 		{"reports each on a forbidding claim", header + "[[rule]]\ntitle = \"t\"\npaths = [\"a\"]\nwhy = \"reason\"\nclaims = [{ op = \"not contains\", value = \"x\", each = true }]\n", []string{"\"t\": claim 1 each applies only to contains and matches, since not contains already holds in every governed file", "\"t\": states no check"}},
 		{"reports each that is not true or false", header + "[[rule]]\ntitle = \"t\"\npaths = [\"a\"]\nwhy = \"reason\"\nclaims = [{ op = \"contains\", value = \"x\", each = \"yes\" }]\n", []string{"\"t\": claim 1 each must be true or false", "\"t\": states no check"}},
 		{"reports a claim with a field besides op, value and each", header + "[[rule]]\ntitle = \"t\"\npaths = [\"a\"]\nwhy = \"reason\"\nclaims = [{ op = \"contains\", value = \"x\", every = true }]\n", []string{"\"t\": claim 1 needs op and value or pattern, and takes only each besides", "\"t\": states no check"}},
+		{"reports a rule that is not an array of tables", "version = 4\nignore = []\nuses = []\nrule = \"x\"\n[keys]\n", []string{"rule must be an array of [[rule]] tables"}},
+		{"reports keys that are not a table", "version = 4\nignore = []\nuses = []\nkeys = 1\n" + rule, []string{"top-level keys must be a [keys] table"}},
+		{"reports a key that is not a table", "version = 4\nignore = []\nuses = []\n[keys]\n\"k\" = 1\n" + rule, []string{"keys k: must be a table of scope and values"}},
+		{"reports a key with an unknown field", "version = 4\nignore = []\nuses = []\n[keys]\n\"k\" = { scope = \"file\", other = 1 }\n" + rule, []string{"keys k: unknown field other"}},
+		{"reports a key with an empty values list", "version = 4\nignore = []\nuses = []\n[keys]\n\"k\" = { scope = \"file\", values = [] }\n" + rule, []string{"keys k: values must be a non-empty list"}},
+		{"reports a list where one value belongs", header + "[[rule]]\ntitle = \"t\"\npaths = [\"a\"]\nwhy = \"reason\"\nrules = [{ key = \"test.coverage\", op = \"=\", value = [1] }]\n", []string{"\"t\": rule 1 op = needs text, a number or a bool", "\"t\": states no check"}},
+		{"reports one value where a list belongs", header + "[[rule]]\ntitle = \"t\"\npaths = [\"a\"]\nwhy = \"reason\"\nrules = [{ key = \"test.coverage\", op = \"in\", value = 1 }]\n", []string{"\"t\": rule 1 op in needs a non-empty list of one type", "\"t\": states no check"}},
+		{"reports an infinite number in a list", header + "[[rule]]\ntitle = \"t\"\npaths = [\"a\"]\nwhy = \"reason\"\nrules = [{ key = \"test.coverage\", op = \"in\", value = [1.0, inf] }]\n", []string{"\"t\": rule 1 value must be finite", "\"t\": states no check"}},
+		{"reports a malformed capture in a target", header + "[[rule]]\ntitle = \"t\"\npaths = [\"src/{name}.ts\"]\nwhy = \"reason\"\nexists = [\"src/${nope.test.ts\"]\n", []string{"\"t\": src/${nope.test.ts: malformed capture reference"}},
+		{"accepts rules written as an inline array of tables", "version = 4\nignore = []\nuses = []\nrule = [{ title = \"t\", paths = [\"a\"], why = \"reason\", claims = [{ op = \"contains\", value = \"x\" }] }]\n[keys]\n", nil},
 		{"reports a claim whose value is not text", header + "[[rule]]\ntitle = \"t\"\npaths = [\"a\"]\nwhy = \"reason\"\nclaims = [{ op = \"contains\", value = 1 }]\n", []string{"\"t\": claim 1 value must be text", "\"t\": states no check"}},
 	}
 	for _, c := range schema {

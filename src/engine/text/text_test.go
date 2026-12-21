@@ -256,3 +256,71 @@ func TestSearchChargesTransitionsThatLeadNowhere(t *testing.T) {
 		t.Fatalf("search = found %v, complete %v, want stopped at the work limit", found, complete)
 	}
 }
+
+func TestCoexist(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		aOp     Op
+		a       string
+		bOp     Op
+		b       string
+		verdict Verdict
+	}{
+		{"two texts always fit in one file", "contains", "foo", "contains", "bar", Escapes},
+		{"a text start and a text end fit on two lines", "matches", `\Aa`, "matches", `b\z`, Escapes},
+		{"two whole-text patterns cannot both hold", "matches", `\Aa\z`, "matches", `\Ab\z`, Clashes},
+		{"a search finds one text both hold", "matches", `\Aab`, "matches", `\Aa.*c`, Escapes},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			if got := Coexist(compiled(t, tc.aOp, tc.a), compiled(t, tc.bOp, tc.b)); got != tc.verdict {
+				t.Fatalf("Coexist = %v, want %v", got, tc.verdict)
+			}
+		})
+	}
+}
+
+func TestSubsetWitnessOfAPatternThatMatchesNothing(t *testing.T) {
+	if verdict, witness := SubsetWitness(`a\Ab`, "x"); verdict != Escapes || witness != "" {
+		t.Fatalf("SubsetWitness = %v, %q, want Escapes and no witness", verdict, witness)
+	}
+}
+
+func tree(t *testing.T, op Op, language, source string) *Claim {
+	t.Helper()
+	c, err := CompileTree(op, language, source)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return c
+}
+
+func TestCodePatternsAcrossLanguages(t *testing.T) {
+	goPanic, pyPrint := tree(t, "matches", "go", "panic($$$A)"), tree(t, "not matches", "python", "print($$$A)")
+
+	if verdict, _ := Clash(goPanic, pyPrint); verdict != Escapes {
+		t.Fatalf("Clash across languages = %v, want Escapes", verdict)
+	}
+	if verdict := Coexist(goPanic, tree(t, "matches", "python", "print($$$A)")); verdict != Escapes {
+		t.Fatalf("Coexist across languages = %v, want Escapes", verdict)
+	}
+	if verdict := Coexist(goPanic, tree(t, "matches", "go", "log.Fatal($$$A)")); verdict != Escapes {
+		t.Fatalf("Coexist of two Go calls = %v, want Escapes", verdict)
+	}
+}
+
+func TestReasonNamesTheRepeatedPattern(t *testing.T) {
+	repeated, plain := tree(t, "matches", "go", "$A == $A"), tree(t, "matches", "go", "panic($$$X)")
+
+	if got := Reason(repeated, plain); !strings.HasPrefix(got, repeated.ShownValue()+" ") {
+		t.Fatalf("Reason = %q, want it to open with %s", got, repeated.ShownValue())
+	}
+}
+
+func TestShownValueQuotesAPatternTextWithAQuote(t *testing.T) {
+	c := compiled(t, "matches", "it's")
+	c.Pattern = "apostrophe"
+
+	if got := c.ShownValue(); got != `apostrophe ("it's")` {
+		t.Fatalf("ShownValue = %q", got)
+	}
+}

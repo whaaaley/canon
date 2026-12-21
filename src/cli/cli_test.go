@@ -818,3 +818,11 @@ func TestGitIgnoreReadsInfoExclude(t *testing.T) {
 		t.Fatalf("output %q, want .gitignore and keep.txt only", out)
 	}
 }
+
+func TestUncoveredRefusesRulesWithSchemaProblems(t *testing.T) {
+	files := rulesWith(rule("Rule one", `["src/**"]`, `claims = [{ op = "has", value = "x" }]`))
+
+	code, out := project(t, files).run(t, "uncovered")
+
+	expect(t, code, out, 2, `canon: "Rule one": claim 1 op has is not a claim operator`, "uncovered needs a rules file with no schema problems")
+}
