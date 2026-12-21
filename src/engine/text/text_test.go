@@ -169,12 +169,14 @@ func TestClash(t *testing.T) {
 
 	t.Run("returns identical results across repeated Empty and Clash calls on one claim", func(t *testing.T) {
 		empty := compiled(t, "matches", "^a^")
-		if !empty.Empty() || !empty.Empty() {
+		first, second := empty.Empty(), empty.Empty()
+		if !first || !second {
 			t.Fatal("empty claim did not stay empty across repeated calls")
 		}
 
 		required := compiled(t, "matches", "zyx")
-		if required.Empty() || required.Empty() {
+		first, second = required.Empty(), required.Empty()
+		if first || second {
 			t.Fatal("non-empty claim reported empty")
 		}
 		forbClash := compiled(t, "not matches", "y")
@@ -203,7 +205,8 @@ func TestExactSubset(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !a.Subset(b) || !a.Subset(b) {
+	first, second := a.Subset(b), a.Subset(b)
+	if !first || !second {
 		t.Fatal("a.Subset(b) = false, want true")
 	}
 	if b.Subset(a) {

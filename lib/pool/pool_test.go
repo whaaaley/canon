@@ -89,8 +89,7 @@ type faulty struct{ at int }
 
 func (f faulty) Do(in int) int {
 	if in == f.at {
-		var m map[int]int
-		m[in] = in
+		panic(in)
 	}
 	return in
 }
