@@ -6,12 +6,16 @@ why = "saga is a Rust workspace and canon a Go module, so each sets up and check
 verdict = "project"
 behavior = "canon's CI runs Go's checks"
 
-[[files.".github/workflows/check.yaml".2809c3f30fb8]]
+[[files.".github/workflows/check.yaml".67dd57de9c22]]
 why = "canon is a Go module that runs on three platforms, so its CI sets up Go, runs its coverage, rules and chart checks, and tests on Linux, macOS and Windows."
 verdict = "project"
 behavior = "canon's CI runs Go's checks on three platforms"
 
-[[files.".github/workflows/check.yaml".67dd57de9c22]]
+[[files.".github/workflows/check.yaml".7979a7d2d59a]]
+why = "Every project checks each commit since its newest release with motto in CI, and saga has yet to add the step; saga's window libraries step is its own."
+verdict = "align"
+
+[[files.".github/workflows/check.yaml".98eed16d3c26]]
 why = "canon is a Go module that runs on three platforms, so its CI sets up Go, runs its coverage, rules and chart checks, and tests on Linux, macOS and Windows."
 verdict = "project"
 behavior = "canon's CI runs Go's checks on three platforms"
@@ -37,6 +41,10 @@ why = "canon ships a Go binary built on each platform by cgo; saga ships one Lin
 verdict = "project"
 behavior = "canon releases binaries for five platforms"
 
+[[files.".github/workflows/release.yaml".5d6318ccdc05]]
+why = "The releases run cadence v0.1.2, the newest release, and saga still pins v0.1.1."
+verdict = "align"
+
 [[files.".github/workflows/release.yaml".71fc2a0ae019]]
 why = "canon uploads one binary per platform, named by the matrix, where saga uploads its one archive."
 verdict = "project"
@@ -56,6 +64,11 @@ behavior = "canon releases binaries for five platforms"
 why = "canon uploads one binary per platform, named by the matrix, where saga uploads its one archive."
 verdict = "project"
 behavior = "canon's upload skips the binary its platform already has"
+[files.".hooks/commit-msg"]
+
+[[files.".hooks/commit-msg".f75d7c6c97e9]]
+why = "The hooks run motto v0.1.2, the newest release, and saga still pins v0.1.0."
+verdict = "align"
 [files."scripts/loc.sh"]
 
 [[files."scripts/loc.sh".93c905a9d3af]]
