@@ -285,3 +285,24 @@ func TestMatchAllocatesOnlyItsCaptures(t *testing.T) {
 		t.Fatalf("Match allocates %v times, want 4: the captures map and the regexp's submatches", n)
 	}
 }
+
+func TestRepeatedCaptureHoldsEveryConstraint(t *testing.T) {
+	for _, c := range []struct {
+		pattern, path string
+		want          bool
+	}{
+		{"{x:matches(^a$)}/{x:matches(^b$)}", "a/a", false},
+		{"{x:matches(^a$)}/{x:matches(^b$)}", "b/b", false},
+		{"{x:matches(^a)}/{x:matches(b$)}", "ab/ab", true},
+		{"{x:matches(^a)}/{x}", "ab/ab", true},
+		{"{x}/{x:matches(^a)}", "b/b", false},
+	} {
+		p, err := Parse(c.pattern)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, got := p.Match(c.path); got != c.want {
+			t.Errorf("%s on %s = %v, want %v", c.pattern, c.path, got, c.want)
+		}
+	}
+}
