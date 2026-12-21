@@ -8,6 +8,8 @@
 
 Canon is a rule checker for coding agents.
 Canon checks a project's rules against each other from the rules alone, and against the files.
+An agent that breaks a rule the project wrote down is told which rule and why, and two rules that cannot both hold are caught before any file is read.
+Install it with `go install github.com/whaaaley/canon@latest`; [Install](#install) lists what it needs.
 
 Rules live in one file, `canon.toml`, or split across a `.canon/` folder of `.toml` files.
 Each rule targets a set of paths (such as `src/**`) and states checks across three domains: Text, Value, and Path.
