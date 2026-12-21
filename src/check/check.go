@@ -222,11 +222,11 @@ func fileProblems(active []rules.Rule, compiled [][]*text.Claim, governed [][]st
 			continue
 		}
 		for _, p := range governed[i] {
-			if _, known := counts[p]; !known {
-				order = append(order, p)
-			}
 			for _, claim := range compiled[i] {
 				if claim.Accepts(p) {
+					if counts[p] == 0 {
+						order = append(order, p)
+					}
 					counts[p]++
 					pairs++
 				}

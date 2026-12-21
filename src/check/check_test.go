@@ -8,6 +8,7 @@ import (
 	"runtime"
 	"slices"
 	"strings"
+	"sync/atomic"
 	"testing"
 
 	"github.com/whaaaley/canon/src/engine/text"
@@ -840,5 +841,22 @@ func TestRunListsEachGovernedFileOnce(t *testing.T) {
 	bare, ruled := spent(rules.File{}), spent(rules.File{Rules: []rules.Rule{rule}})
 	if per := (ruled - min(ruled, bare)) / uint64(len(paths)); per > 300 {
 		t.Errorf("a rule governing %d files cost %d bytes a path, as if its paths were listed twice", len(paths), per)
+	}
+}
+
+func TestRunReadsAFileOnlyForTheClaimsThatAcceptIt(t *testing.T) {
+	code := rules.Rule{Name: "go code", Paths: []string{"a.txt"}, Claims: []rules.Claim{codeClaim("not matches", "panic-call", "panic($$$A)")}}
+	text := rules.Rule{Name: "text", Paths: []string{"a.txt"}, Claims: []rules.Claim{{Op: "not contains", Value: "x"}}}
+	var reads atomic.Int64
+	open := ReadFunc(func(string) ([]byte, error) { reads.Add(1); return []byte("x\n"), nil }).Open
+
+	problems, _, err := Run(rules.File{Rules: []rules.Rule{code, text}}, []string{"a.txt"}, open)
+	if want := []string{`text: not contains "x" is held by a.txt`}; err != nil || !slices.Equal(problems, want) || reads.Load() != 1 {
+		t.Fatalf("a file a code claim declines and a later rule governs gave %q, %v after %d reads, want %q after one", problems, err, reads.Load(), want)
+	}
+
+	reads.Store(0)
+	if problems, _, err := Run(rules.File{Rules: []rules.Rule{code}}, []string{"a.txt"}, open); err != nil || len(problems) > 0 || reads.Load() != 0 {
+		t.Fatalf("a file no claim accepts gave %q, %v after %d reads, want none", problems, err, reads.Load())
 	}
 }
