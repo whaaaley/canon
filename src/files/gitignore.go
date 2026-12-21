@@ -98,17 +98,8 @@ type GitIgnore struct {
 	rules []gitRule
 }
 
-func ParseGitIgnore(contents ...[]byte) *GitIgnore {
-	g := &GitIgnore{}
-	for raw := range func(yield func([]byte) bool) {
-		for _, content := range contents {
-			for line := range bytes.SplitSeq(bytes.TrimPrefix(content, []byte("\ufeff")), []byte("\n")) {
-				if !yield(line) {
-					return
-				}
-			}
-		}
-	} {
+func (g *GitIgnore) Parse(content []byte) *GitIgnore {
+	for raw := range bytes.SplitSeq(bytes.TrimPrefix(content, []byte("\ufeff")), []byte("\n")) {
 		line := string(bytes.TrimSuffix(bytes.TrimSuffix(raw, []byte("\r")), []byte("\r")))
 		line = trimTrailingSpaces(line)
 		if line == "" || strings.HasPrefix(line, "#") {

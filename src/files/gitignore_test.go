@@ -8,7 +8,7 @@ import (
 )
 
 func TestGitIgnore(t *testing.T) {
-	g := ParseGitIgnore([]byte("# comment\n\n*.log\n!keep.log\nbuild/\n/only-root.txt\ndocs/**/draft.md\n\\#hash\ntrail \n*.tm[!p]\n**/cache\nvendor/**\ncafé.txt\n"))
+	g := new(GitIgnore).Parse([]byte("# comment\n\n*.log\n!keep.log\nbuild/\n/only-root.txt\ndocs/**/draft.md\n\\#hash\ntrail \n*.tm[!p]\n**/cache\nvendor/**\ncafé.txt\n"))
 	cases := []struct {
 		path  string
 		isDir bool
@@ -50,7 +50,7 @@ func TestGitIgnore(t *testing.T) {
 
 func TestListSkipsGitIgnored(t *testing.T) {
 	root := testtree.With(t, map[string]string{"build/out.o": "x", "a.log": "x", "keep.log": "x", "src/a.go": "x", "build/keep.log": "x"})
-	got, err := List(root, nil, ParseGitIgnore([]byte("build/\n*.log\n!keep.log\n")))
+	got, err := List(root, nil, new(GitIgnore).Parse([]byte("build/\n*.log\n!keep.log\n")))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -104,24 +104,24 @@ func TestGitIgnoreBrackets(t *testing.T) {
 		{"[[:unknown:]]", "u", false},
 		{"[[[[[\\]", "[[[[[]", true},
 	} {
-		if got := ParseGitIgnore([]byte(c.pattern+"\n")).Ignored(c.path, false); got != c.want {
+		if got := new(GitIgnore).Parse([]byte(c.pattern+"\n")).Ignored(c.path, false); got != c.want {
 			t.Errorf("%q against %q = %v, want %v", c.pattern, c.path, got, c.want)
 		}
 	}
 }
 
 func TestGitIgnoreReadsPastALongLine(t *testing.T) {
-	g := ParseGitIgnore([]byte("# " + strings.Repeat("x", 70000) + "\nplain.txt\n"))
+	g := new(GitIgnore).Parse([]byte("# " + strings.Repeat("x", 70000) + "\nplain.txt\n"))
 	if !g.Ignored("plain.txt", false) {
 		t.Fatal("a rule after a 70000-byte line was dropped")
 	}
-	if !ParseGitIgnore([]byte("plain.txt\r\r\n")).Ignored("plain.txt", false) {
+	if !new(GitIgnore).Parse([]byte("plain.txt\r\r\n")).Ignored("plain.txt", false) {
 		t.Fatal("a line ending in two carriage returns lost its match")
 	}
 }
 
 func TestGitIgnoreDropsEachFileByteOrderMark(t *testing.T) {
-	g := ParseGitIgnore([]byte("\ufeffexcluded.txt\n"), []byte("\ufeffsecret.txt"))
+	g := new(GitIgnore).Parse([]byte("\ufeffexcluded.txt\n")).Parse([]byte("\ufeffsecret.txt"))
 	for _, p := range []string{"excluded.txt", "secret.txt"} {
 		if !g.Ignored(p, false) {
 			t.Errorf("%s is not ignored though its file's first rule, after a byte-order mark, names it", p)
