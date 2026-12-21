@@ -11,11 +11,6 @@ why = "saga is a Rust workspace and canon a Go module, so each sets up and check
 verdict = "project"
 behavior = "canon's CI runs Go's checks"
 
-[[files.".github/workflows/check.yaml".553da8a0020e]]
-why = "Every project checks pushed commit messages with motto and its own GitHub page in CI, and saga has yet to add both steps."
-verdict = "align"
-notes = "saga's window libraries step is its own."
-
 [[files.".github/workflows/check.yaml".67dd57de9c22]]
 why = "canon is a Go module that runs on three platforms, so its CI sets up Go, runs its coverage, rules and chart checks, and tests on Linux, macOS and Windows."
 verdict = "project"
@@ -25,6 +20,11 @@ behavior = "canon's CI runs Go's checks on three platforms"
 why = "canon is a Go module that runs on three platforms, so its CI sets up Go, runs its coverage, rules and chart checks, and tests on Linux, macOS and Windows."
 verdict = "project"
 behavior = "canon's CI runs Go's checks on three platforms"
+
+[[files.".github/workflows/check.yaml".ae3077a1fc0f]]
+why = "Every project checks pushed commit messages with motto and its own GitHub page in CI, and saga has yet to add both steps."
+verdict = "align"
+notes = "saga's window libraries step is its own."
 [files.".github/workflows/release.yaml"]
 
 [[files.".github/workflows/release.yaml".0a8f8618ac2f]]
@@ -36,6 +36,10 @@ behavior = "canon releases binaries for five platforms"
 why = "canon ships a binary for each platform, built by cgo on that platform; saga ships one Linux archive for saga update."
 verdict = "project"
 behavior = "canon releases binaries for five platforms"
+
+[[files.".github/workflows/release.yaml".12a54255ff91]]
+why = "Every project runs motto and cadence v0.1.3, and saga has yet to move its pins from v0.1.2."
+verdict = "align"
 
 [[files.".github/workflows/release.yaml".4ee3246e1c65]]
 why = "saga is written in Rust and has no go.mod, so it sets up the newest Go for cadence alone."
@@ -72,6 +76,11 @@ behavior = "canon's upload skips the binary its platform already has"
 why = "Each project ignores the shared local files plus the folders only it makes."
 verdict = "project"
 behavior = "which local files git leaves out, and which scripts the project runs"
+[files.".hooks/commit-msg"]
+
+[[files.".hooks/commit-msg".112254ee1877]]
+why = "Every project runs motto and cadence v0.1.3, and saga has yet to move its pins from v0.1.2."
+verdict = "align"
 [files.".parity/_shared.toml"]
 
 [[files.".parity/_shared.toml".0ef51946c27e]]
