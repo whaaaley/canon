@@ -203,6 +203,7 @@ func FuzzMatchesRegexp(f *testing.F) {
 		{"\\Afoo", "foo\nfoo"},
 		{"x\\s+y", "x\n y"},
 		{"lit", "a lit b"},
+		{"[ab][cd][ab][cd][ab]|xy", "acaca"},
 	} {
 		f.Add(seed[0], seed[1], 2)
 	}
