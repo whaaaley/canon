@@ -12,15 +12,15 @@ verdict = "project"
 behavior = "canon's CI checks its cgo build, coverage, rules and charts on three systems"
 [files.".github/workflows/release.yaml"]
 
+[[files.".github/workflows/release.yaml".75a369129c70]]
+why = "cadence releases itself from its own source, where the others run the release they pin."
+verdict = "project"
+behavior = "canon releases through the cadence release it pins"
+
 [[files.".github/workflows/release.yaml".be7cfe5b1c23]]
 why = "Only canon ships a binary for each platform; the others are installed with go install."
 verdict = "project"
 behavior = "canon's release carries a binary for each platform"
-
-[[files.".github/workflows/release.yaml".dc9aacfd2175]]
-why = "cadence releases itself from its own source, where the others run the release they pin."
-verdict = "project"
-behavior = "canon releases through the cadence release it pins"
 [files.".gitignore"]
 
 [[files.".gitignore".3d94446e6fc3]]
@@ -29,7 +29,7 @@ verdict = "project"
 behavior = "which local files git leaves out, and which scripts the project runs"
 [files.".hooks/commit-msg"]
 
-[[files.".hooks/commit-msg".525d665b3d13]]
+[[files.".hooks/commit-msg".090361165c56]]
 why = "cadence names the motto release its go.mod requires, since a bare path would need motto's dependencies in its go.sum."
 verdict = "project"
 behavior = "canon checks commits with the motto release it pins"
