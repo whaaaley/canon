@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"regexp"
 	"strings"
+	"unicode/utf8"
 )
 
 type gitRule struct {
@@ -139,12 +140,23 @@ func (g *GitIgnore) Parse(content []byte) *GitIgnore {
 }
 
 func (g *GitIgnore) Ignored(p string, isDir bool) bool {
-	ignored := false
+	ignored, bytewise := false, p
+	for i := range len(p) {
+		if p[i] >= utf8.RuneSelf {
+			var b strings.Builder
+			b.Grow(2 * len(p))
+			for j := range len(p) {
+				b.WriteRune(rune(p[j]))
+			}
+			bytewise = b.String()
+			break
+		}
+	}
 	for _, r := range g.rules {
 		if r.dirOnly && !isDir {
 			continue
 		}
-		if r.re.MatchString(p) {
+		if r.re.MatchString(bytewise) {
 			ignored = !r.negate
 		}
 	}
@@ -189,9 +201,13 @@ func globRegexp(glob string) string {
 			i += n - 1
 		case c == '\\':
 			i++
-			b.WriteString(regexp.QuoteMeta(glob[i : i+1]))
+			fallthrough
 		default:
-			b.WriteString(regexp.QuoteMeta(glob[i : i+1]))
+			if glob[i] < utf8.RuneSelf {
+				b.WriteString(regexp.QuoteMeta(glob[i : i+1]))
+			} else {
+				hexByte(&b, glob[i])
+			}
 		}
 	}
 	return b.String()
