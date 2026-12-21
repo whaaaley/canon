@@ -171,26 +171,31 @@ The charts time canon against alint and ast-grep at the versions they name.
 [docs/performance.md](docs/performance.md) explains each technique that keeps a check fast.
 [Compared with other tools](#compared-with-other-tools) sets out what each of the three tools checks beyond the nine shared checks.
 
-### Time
+### Text checks
 
-<img src="results-time.svg?v=d3fe99c" width="100%" alt="Time per check of canon, alint and ast-grep on each workload">
+<img src="results-text.svg?v=0000000" width="100%" alt="Time and peak memory of canon, alint and ast-grep running the nine shared text checks on each workload">
 
-On 10,000 generated Go files, canon runs the nine shared text checks in 128.2 ms, against alint's 139.8 ms and ast-grep's 384.3 ms.
+All three tools run the same nine text checks, such as forbidden and required text, on each workload.
+Time is the wall time of one whole run, from start to exit, and memory is that run's peak, each the median of the runs the chart names.
+On 10,000 generated Go files, canon takes 128.2 ms, against alint's 139.8 ms and ast-grep's 384.3 ms.
 On the small copy of this repository alint is quicker, at 7.7 ms against canon's 13.4 ms.
-On code patterns, canon skips files that lack a pattern's words in 118.8 ms, against ast-grep's 366.0 ms, and when every file must be parsed canon still leads, at 264.4 ms against 376.9 ms.
+canon peaks at 14.2 MiB on the generated files, against alint's 24.4 MiB and ast-grep's 12.2 MiB.
 
-### Memory
+### Code patterns
 
-<img src="results-memory.svg?v=d3fe99c" width="100%" alt="Peak memory per check of canon, alint and ast-grep on each workload">
+<img src="results-code.svg?v=0000000" width="100%" alt="Time and peak memory of canon and ast-grep matching code patterns on each workload">
 
-Each check's peak memory stays close to the Go runtime's own: canon peaks at 14.2 MiB on the generated files, against alint's 24.4 MiB and ast-grep's 12.2 MiB.
-When every file is parsed for code patterns, canon peaks at 14.3 MiB and ast-grep at 10.6 MiB, since each then holds a syntax tree for the file it reads.
+Only canon and ast-grep match patterns over syntax trees, so alint has no row here.
+Time and memory are measured as for the text checks, with three code patterns over 10,000 generated Go files.
+When the files lack a pattern's words, canon skips them without parsing, in 118.8 ms against ast-grep's 366.0 ms.
+When every file must be parsed, canon takes 264.4 ms against 376.9 ms, and peaks at 14.3 MiB against ast-grep's 10.6 MiB, since each then holds a syntax tree for the file it reads.
 
 ### Size
 
 <img src="results-size.svg?v=18b0f17" width="100%" alt="Lines of code of canon, alint and ast-grep">
 
 `scripts/loc.sh` counts each project's lines of code, tests included, without blanks, comments or generated code, at the versions the other charts time.
+canon covers most of what the other two check, and adds clash detection, as [Compared with other tools](#compared-with-other-tools) sets out, yet it is under a twentieth of alint's size and under a third of ast-grep's.
 canon stays small enough for one person to read through and review in full.
 
 ### Limits the code works around
@@ -207,20 +212,20 @@ Canon's code holds no comments but upstream URLs, so the Go facts that shape it 
 The chart's two other tools differ from canon in what they offer, as each tool's own documentation states.
 A dash means that tool's documentation does not mention the feature.
 
-| Feature | canon | [alint](https://github.com/asamarts/alint) | [ast-grep](https://ast-grep.github.io) |
+| <sub>Feature</sub> | <sub>canon</sub> | <sub>[alint](https://github.com/asamarts/alint)</sub> | <sub>[ast-grep](https://ast-grep.github.io)</sub> |
 | --- | --- | --- | --- |
-| Rules written in | TOML | YAML | YAML |
-| Forbidden text | yes | yes | yes |
-| Required text in every file | yes | yes | as a rule matching a file that lacks it |
-| File and folder presence | yes | yes | — |
-| Patterns over syntax trees | 11 languages | — | yes |
-| Clashes between rules found from the rules alone | yes | — | — |
-| Every claim's regular expression tested by its own samples | yes | — | optional, with `ast-grep test` |
-| Value constraints checked against each other | yes | — | — |
-| Structured config files (JSON, YAML, TOML) | — | yes | JSON and YAML |
-| Fixes files | — | yes | yes |
-| Bundled rulesets per language | — | yes | — |
-| Output formats | text | eight, including JSON and SARIF | text, JSON, GitHub and SARIF |
+| <sub>Rules written in</sub> | <sub>TOML</sub> | <sub>YAML</sub> | <sub>YAML</sub> |
+| <sub>Forbidden text</sub> | <sub>yes</sub> | <sub>yes</sub> | <sub>yes</sub> |
+| <sub>Required text in every file</sub> | <sub>yes</sub> | <sub>yes</sub> | <sub>as a rule matching a file that lacks it</sub> |
+| <sub>File and folder presence</sub> | <sub>yes</sub> | <sub>yes</sub> | <sub>—</sub> |
+| <sub>Patterns over syntax trees</sub> | <sub>11 languages</sub> | <sub>—</sub> | <sub>yes</sub> |
+| <sub>Clashes between rules found from the rules alone</sub> | <sub>yes</sub> | <sub>—</sub> | <sub>—</sub> |
+| <sub>Every claim's regular expression tested by its own samples</sub> | <sub>yes</sub> | <sub>—</sub> | <sub>optional, with `ast-grep test`</sub> |
+| <sub>Value constraints checked against each other</sub> | <sub>yes</sub> | <sub>—</sub> | <sub>—</sub> |
+| <sub>Structured config files (JSON, YAML, TOML)</sub> | <sub>—</sub> | <sub>yes</sub> | <sub>JSON and YAML</sub> |
+| <sub>Fixes files</sub> | <sub>—</sub> | <sub>yes</sub> | <sub>yes</sub> |
+| <sub>Bundled rulesets per language</sub> | <sub>—</sub> | <sub>yes</sub> | <sub>—</sub> |
+| <sub>Output formats</sub> | <sub>text</sub> | <sub>eight, including JSON and SARIF</sub> | <sub>text, JSON, GitHub and SARIF</sub> |
 
 ## Prior art
 
@@ -260,8 +265,8 @@ lib/                          parts that know nothing of canon, each tested on i
   glob/                       glob patterns with named captures, matched without regexp in common shapes
   prefilter/                  Go regexp run only where a text every match needs appears
 results.json                  benchmark measurements
-results-time.svg              the time chart drawn from results.json
-results-memory.svg            the memory chart drawn from results.json
+results-text.svg              the text checks' time and memory chart, drawn from results.json
+results-code.svg              the code patterns' time and memory chart, drawn from results.json
 results-size.svg              the lines-of-code chart, written by scripts/loc.sh
 assets/                       README header graphic
 scripts/                      check, bench-compare.sh and loc.sh

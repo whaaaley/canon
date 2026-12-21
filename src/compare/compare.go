@@ -91,6 +91,14 @@ type tool struct {
 }
 
 func main() {
+	if len(os.Args) == 2 && os.Args[1] == "--draw" {
+		text, err := os.ReadFile("results.json")
+		must(err)
+		var out results
+		must(json.Unmarshal(text, &out))
+		writeCharts(out)
+		return
+	}
 	if err := busy(readLoad(), os.Getenv("BENCH_ANY_LOAD") != ""); err != nil {
 		fail(err.Error())
 	}
@@ -156,8 +164,8 @@ func main() {
 		Workloads: []workload{
 			measure(project, dir, scratch, runs, tools, sharedChecks),
 			measure(fmt.Sprintf("%d generated files", files), wide, scratch, runs, tools, sharedChecks),
-			measure(fmt.Sprintf("Code patterns, %d generated files lacking their words", files), skipped, scratch, runs, codeTools, codeChecks),
-			measure(fmt.Sprintf("Code patterns, %d generated files parsed", files), parsed, scratch, runs, codeTools, codeChecks),
+			measure(fmt.Sprintf("%s%d generated files lacking their words", codeWorkload, files), skipped, scratch, runs, codeTools, codeChecks),
+			measure(fmt.Sprintf("%s%d generated files parsed", codeWorkload, files), parsed, scratch, runs, codeTools, codeChecks),
 		},
 	}
 	out.Load = load{before, readLoad()}
@@ -169,10 +177,14 @@ func main() {
 	text, err := json.MarshalIndent(out, "", "  ")
 	must(err)
 	must(os.WriteFile("results.json", append(text, '\n'), 0o644))
+	writeCharts(out)
+	fmt.Printf("wrote results.json and its two charts for %s and %s\n", out.Workloads[0].Name, out.Workloads[1].Name)
+}
+
+func writeCharts(out results) {
 	for _, part := range chartParts {
 		must(os.WriteFile(part.file, []byte(draw(out, part)), 0o644))
 	}
-	fmt.Printf("wrote results.json and its two charts for %s and %s\n", out.Workloads[0].Name, out.Workloads[1].Name)
 }
 
 func writeWide(dir string) {
@@ -431,9 +443,15 @@ func draw(out results, part chartPart) string {
 		fmt.Sprintf(`<text x="0" y="16" class="title">%s</text>`, title),
 		fmt.Sprintf(`<text x="%d" y="16" text-anchor="end" class="label">%s</text>`, width, subtitle),
 	}
+	var shown []workload
+	for _, w := range out.Workloads {
+		if strings.HasPrefix(w.Name, codeWorkload) == part.code {
+			shown = append(shown, w)
+		}
+	}
 	var ours string
 	var theirs []string
-	for _, r := range out.Workloads[0].Rows {
+	for _, r := range shown[0].Rows {
 		if r.Tool == "canon" {
 			ours = "canon " + r.Version
 		} else {
@@ -446,15 +464,11 @@ func draw(out results, part chartPart) string {
 		fmt.Sprintf(`<text x="18" y="40" class="label">%s</text>`, ours),
 		fmt.Sprintf(`<rect x="%d" y="29" width="12" height="12" rx="2" class="theirs"/>`, theirsX),
 		fmt.Sprintf(`<text x="%d" y="40" class="label">%s</text>`, theirsX+18, strings.Join(theirs, ", ")))
-	metrics := part.metrics
 	y := 52
-	for _, w := range out.Workloads {
-		if len(metrics) == 0 {
-			break
-		}
+	for _, w := range shown {
 		y += 26
-		lines = append(lines, fmt.Sprintf(`<text x="0" y="%d" class="section">%s, %d files</text>`, y, w.Name, w.Files))
-		for _, m := range metrics {
+		lines = append(lines, fmt.Sprintf(`<text x="0" y="%d" class="section">%s, %d files</text>`, y, strings.TrimPrefix(w.Name, codeWorkload), w.Files))
+		for _, m := range chartMetrics {
 			y += 24
 			lines = append(lines, fmt.Sprintf(`<text x="0" y="%d" class="heading">%s</text>`, y, m.heading))
 			y += 8
@@ -515,14 +529,21 @@ type metric struct {
 }
 
 type chartPart struct {
-	file    string
-	title   string
-	metrics []metric
+	file  string
+	title string
+	code  bool
 }
 
+const codeWorkload = "Code patterns, "
+
 var chartParts = []chartPart{
-	{"results-time.svg", "Time per check: canon, alint and ast-grep", []metric{{"Time per check, in ms (shorter is faster)", "ms", func(r row) float64 { return r.Time.Median }}}},
-	{"results-memory.svg", "Peak memory per check: canon, alint and ast-grep", []metric{{"Peak memory per check, in MiB (shorter is less)", "MiB", func(r row) float64 { return r.Memory.Median }}}},
+	{"results-text.svg", "Text checks: canon, alint and ast-grep", false},
+	{"results-code.svg", "Code patterns: canon and ast-grep", true},
+}
+
+var chartMetrics = []metric{
+	{"Time per check, in ms (shorter is faster)", "ms", func(r row) float64 { return r.Time.Median }},
+	{"Peak memory per check, in MiB (shorter is less)", "MiB", func(r row) float64 { return r.Memory.Median }},
 }
 
 func maxLoad(goos string, cpus int) float64 {

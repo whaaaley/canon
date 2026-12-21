@@ -78,7 +78,8 @@ To run it, install alint and ast-grep, then from this repository's root:
 scripts/bench-compare.sh "$(command -v alint)" "$(command -v ast-grep)"
 ```
 
-`scripts/bench-compare.sh` builds canon and `src/compare` from the working tree, then rewrites `results.json` and its two charts, `results-time.svg` and `results-memory.svg`.
+`scripts/bench-compare.sh` builds canon and `src/compare` from the working tree, then rewrites `results.json` and its two charts: `results-text.svg` for the nine text checks all three tools run, and `results-code.svg` for the code patterns only canon and ast-grep run, each showing time and peak memory.
+`go run ./src/compare --draw` draws both charts again from `results.json` without measuring.
 `scripts/loc.sh` rewrites `results-size.svg`, counting the lines of code of canon and of alint and ast-grep at the tags its settings line names; pass a folder to write the chart there instead.
 It needs `rsync` and GNU time: `/usr/bin/time` on Linux, or `gtime` from Homebrew's `gnu-time` on macOS.
 `src/compare` copies tracked files, generates the large tree, writes each tool's rules into the copy, warms the file cache with one untimed run, and times `BENCH_RUNS` runs (15 by default).
@@ -87,6 +88,6 @@ Memory is read through GNU time, because a process Linux forks inherits its pare
 On Linux, `src/compare` turns off transparent huge pages for the tools it runs, since whether a process is given one 2 MiB page more or less would otherwise move its peak memory by 2 MiB from run to run.
 
 When the charts change, commit `results.json` and the three `results-*.svg` files first.
-Then run `git log -1 --abbrev=7 --format=%h -- results-time.svg`, and likewise for the memory and size charts, put each hash it prints in the `v` parameter of that chart's URL in README.md's Performance section, so browsers fetch the new image, and commit that change separately.
+Then run `git log -1 --abbrev=7 --format=%h -- results-text.svg`, and likewise for the code and size charts, put each hash it prints in the `v` parameter of that chart's URL in README.md's Performance section, so browsers fetch the new image, and commit that change separately.
 Run `scripts/check chart` to verify the URL before pushing both commits.
 

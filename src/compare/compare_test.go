@@ -103,13 +103,13 @@ func TestRunReportsAllToolsAndLoad(t *testing.T) {
 	if result.Load.Before != 1.25 || result.Load.After != 3.5 {
 		t.Fatalf("load before %v and after %v, want 1.25 and 3.5", result.Load.Before, result.Load.After)
 	}
-	svg, err := os.ReadFile("results-time.svg")
-	if err != nil {
-		t.Fatal(err)
+	svg, err := os.ReadFile("results-text.svg")
+	if err != nil || !strings.Contains(string(svg), "MiB") || strings.Contains(string(svg), codeWorkload) {
+		t.Fatalf("text chart: %v", err)
 	}
-	memory, err := os.ReadFile("results-memory.svg")
-	if err != nil || !strings.Contains(string(memory), "MiB") {
-		t.Fatalf("memory chart: %v", err)
+	code, err := os.ReadFile("results-code.svg")
+	if err != nil || !strings.Contains(string(code), "lacking their words") || strings.Contains(string(code), "alint") {
+		t.Fatalf("code chart: %v", err)
 	}
 	for i, w := range result.Workloads {
 		want := len(tools)
