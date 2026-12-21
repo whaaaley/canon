@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"io"
@@ -231,7 +232,7 @@ func gitIgnoreOf(dir string, file rules.File) (*files.GitIgnore, error) {
 		if err != nil {
 			return nil, err
 		}
-		all = append(append(all, content...), '\n')
+		all = append(append(all, bytes.TrimPrefix(content, []byte("\ufeff"))...), '\n')
 	}
 	if all == nil {
 		return nil, nil
