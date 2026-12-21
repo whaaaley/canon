@@ -94,3 +94,31 @@ func TestRefusesWhatItCannotReadUnix(t *testing.T) {
 		}
 	}
 }
+
+func TestRefusesALinkedExcludeItCannotReadUnix(t *testing.T) {
+	t.Run("unreadable commondir", func(t *testing.T) {
+		at, gitDir, _ := linkedCheckout(t, false)
+		if err := os.Chmod(filepath.Join(gitDir, "commondir"), 0); err != nil {
+			t.Fatal(err)
+		}
+
+		code, out := at.run(t, "uncovered")
+
+		expect(t, code, out, 2, "canon could not read .gitignore", "permission denied")
+	})
+
+	t.Run("symlinked exclude", func(t *testing.T) {
+		at, _, common := linkedCheckout(t, false)
+		exclude := filepath.Join(common, "info", "exclude")
+		if err := os.Rename(exclude, exclude+".real"); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Symlink(exclude+".real", exclude); err != nil {
+			t.Fatal(err)
+		}
+
+		code, out := at.run(t, "uncovered")
+
+		expect(t, code, out, 2, "canon could not read .gitignore")
+	})
+}

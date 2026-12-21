@@ -6,7 +6,6 @@ import (
 	"io"
 	"os"
 	"path/filepath"
-	"strconv"
 	"strings"
 	"testing"
 
@@ -724,33 +723,41 @@ func TestGitIgnoreSetting(t *testing.T) {
 	})
 }
 
-func TestGitIgnoreReadsLinkedExclude(t *testing.T) {
-	for _, common := range []string{"", "../.."} {
-		t.Run("commondir "+strconv.Quote(common), func(t *testing.T) {
-			gitDir := t.TempDir()
-			excludeDir := gitDir
-			if common != "" {
-				gitDir = filepath.Join(gitDir, "worktrees", "linked")
-				if err := os.MkdirAll(gitDir, 0o755); err != nil {
-					t.Fatal(err)
-				}
-				if err := os.WriteFile(filepath.Join(gitDir, "commondir"), []byte(common+"\n"), 0o644); err != nil {
-					t.Fatal(err)
-				}
-			}
-			if err := os.MkdirAll(filepath.Join(excludeDir, "info"), 0o755); err != nil {
-				t.Fatal(err)
-			}
-			if err := os.WriteFile(filepath.Join(excludeDir, "info", "exclude"), []byte("*.txt\n"), 0o644); err != nil {
-				t.Fatal(err)
-			}
-			files := rulesWith(rule("Rule one", `["src/**"]`, `claims = [{ op = "contains", value = "package" }]`))
-			files["canon.toml"] = strings.Replace(files["canon.toml"], "uses = []", "uses = []\ngitignore = true", 1)
-			files["canon.toml"] = strings.Replace(files["canon.toml"], "ignore = []", `ignore = [".git"]`, 1)
-			files[".git"] = "gitdir: " + gitDir + "\n"
-			files["local.txt"] = "x"
+func linkedCheckout(t *testing.T, submodule bool) (at place, gitDir, common string) {
+	files := rulesWith(rule("Rule one", `["src/**"]`, `claims = [{ op = "contains", value = "package" }]`))
+	files["canon.toml"] = strings.Replace(files["canon.toml"], "uses = []", "uses = []\ngitignore = true", 1)
+	files["canon.toml"] = strings.Replace(files["canon.toml"], "ignore = []", `ignore = [".git"]`, 1)
+	files["local.txt"] = "x"
+	at = project(t, files)
+	common = t.TempDir()
+	gitDir = filepath.Join(common, "worktrees", "linked")
+	pointer := gitDir
+	if submodule {
+		common = gitDir
+		pointer, _ = filepath.Rel(at.root, gitDir)
+	}
+	write := func(path, content string) {
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write(filepath.Join(common, "info", "exclude"), "*.txt\n")
+	if !submodule {
+		write(filepath.Join(gitDir, "commondir"), "../..\n")
+	}
+	write(filepath.Join(at.root, ".git"), "gitdir: "+pointer+"\n")
+	return at, gitDir, common
+}
 
-			code, out := project(t, files).run(t, "uncovered")
+func TestGitIgnoreReadsLinkedExclude(t *testing.T) {
+	for name, submodule := range map[string]bool{"worktree with an absolute gitdir and commondir": false, "submodule with a relative gitdir": true} {
+		t.Run(name, func(t *testing.T) {
+			at, _, _ := linkedCheckout(t, submodule)
+
+			code, out := at.run(t, "uncovered")
 
 			if code != 0 || !strings.HasPrefix(out, "README.md\n1 file no rule governs\n") {
 				t.Fatalf("exit %d, output %q, want local.txt ignored through the linked exclude", code, out)

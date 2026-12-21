@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
-	"os"
 	gopath "path"
 	"path/filepath"
 	"slices"
@@ -254,10 +253,22 @@ func linkedExclude(dir string, reader *governedReader, failed error) ([]byte, er
 		return nil, failed
 	}
 	gitDir = beside(dir, gitDir)
-	if common, err := os.ReadFile(filepath.Join(gitDir, "commondir")); err == nil {
+	common, err := readIn(gitDir, "commondir")
+	if err == nil {
 		gitDir = beside(gitDir, strings.TrimSpace(string(common)))
+	} else if !errors.Is(err, fs.ErrNotExist) {
+		return nil, err
 	}
-	return os.ReadFile(filepath.Join(gitDir, "info", "exclude"))
+	return readIn(gitDir, "info/exclude")
+}
+
+func readIn(root, name string) ([]byte, error) {
+	reader, err := newGovernedReader(root)
+	if err != nil {
+		return nil, err
+	}
+	defer reader.Close()
+	return reader.Read(name)
 }
 
 func beside(dir, path string) string {
