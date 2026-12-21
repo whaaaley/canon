@@ -56,12 +56,6 @@ behavior = "canon releases binaries for five platforms"
 why = "canon uploads one binary per platform, named by the matrix, where saga uploads its one archive."
 verdict = "project"
 behavior = "canon's upload skips the binary its platform already has"
-[files.".hooks/commit-msg"]
-
-[[files.".hooks/commit-msg".297145b0ac0f]]
-why = "saga runs validate-commit until Dustin approves motto there, and then takes this hook."
-verdict = "project"
-behavior = "canon checks commits with motto"
 [files."scripts/loc.sh"]
 
 [[files."scripts/loc.sh".93c905a9d3af]]

@@ -17,7 +17,7 @@ const nothing = `[^\x00-\x{10FFFF}]`
 
 var named = map[string]string{
 	"alnum": "[:alnum:]", "alpha": "[:alpha:]", "blank": "[:blank:]", "cntrl": "[:cntrl:]", "digit": "[:digit:]", "lower": "[:lower:]",
-	"space": "[:space:]", "upper": "[:upper:]", "xdigit": "[:xdigit:]", "punct": "!-.:-@\\[-`{-~", "graph": "!-.0-~", "print": " -.0-~",
+	"space": `\t\n\r `, "upper": "[:upper:]", "xdigit": "[:xdigit:]", "punct": "!-.:-@\\[-`{-~", "graph": "!-.0-~", "print": " -.0-~",
 }
 
 func hexByte(b *strings.Builder, c byte) {
@@ -51,17 +51,11 @@ func bracket(glob string) (string, int) {
 			}
 			return "[" + b.String() + "]", i + 1
 		}
-		if strings.HasPrefix(glob[i:], "[:") {
-			end := strings.Index(glob[i+2:], ":]")
-			if end < 0 {
-				return "", 0
-			}
+		if end := strings.Index(glob[i:min(i+10, len(glob))], ":]"); end > 1 && strings.HasPrefix(glob[i:], "[:") {
+			end -= 2
 			set, ok := named[glob[i+2:i+2+end]]
 			if !ok {
 				return nothing, len(glob)
-			}
-			if negate && set[0] != '[' {
-				set = "[:" + glob[i+2:i+2+end] + ":]"
 			}
 			b.WriteString(set)
 			i += end + 4
@@ -72,6 +66,9 @@ func bracket(glob string) (string, int) {
 		if i+1 < len(glob) && glob[i] == '-' && glob[i+1] != ']' {
 			i++
 			hi = member()
+		}
+		if lo > hi {
+			hi = lo
 		}
 		if !negate && lo <= '/' && '/' <= hi {
 			if lo <= '.' {
@@ -167,11 +164,11 @@ func globRegexp(glob string) string {
 			b.WriteString("[^/]*")
 		case c == '?':
 			b.WriteString("[^/]")
-		case c == '[' && strings.IndexByte(glob[i+1:], ']') >= 0:
+		case c == '[':
 			class, n := bracket(glob[i:])
 			if n == 0 {
-				b.WriteString(`\[`)
-				continue
+				b.WriteString(nothing)
+				return b.String()
 			}
 			b.WriteString(class)
 			i += n - 1
