@@ -222,36 +222,41 @@ A dash means that tool's documentation does not mention the feature.
 
 ## Project structure
 
-```text
-canon/
-  main.go                       entry point, passes arguments to cli.Run
-  .canon/                       canon's own rules, split by topic, its folder layout included
-  docs/
-    reference.md                full rule syntax, semantics, and diagnostics
-    benchmarks.md               running the benchmarks and the tool comparison
-    performance.md              what keeps a check fast
-  SKILL.md                      agent skill for writing rules and running canon check
-  AGENTS.md, CLAUDE.md          symlinks to README.md
-  src/
-    engine/                     rule comparison across code/, text/, value/, and path/ (imports nothing outside itself and lib/)
-    rules/                      reads canon.toml or .canon/ and checks its schema
-    files/                      lists non-ignored files in the tree
-    check/                      evaluates rules against the tree
-    cli/                        check, show, uncovered and help commands
-    testtree/                   temporary-folder helpers for tests
-    compare/                    benchmark comparing canon against alint and ast-grep
-  fixtures/
-    path/                       passing and breaking trees for Path checks
-  lib/                          parts that know nothing of canon, each tested on its own, with its scope in .canon/structure.toml
-    pool/                       worker pool: each worker owns its state, results keep input order
-    safe/                       Do: a panic comes back as an error
-    guide/                      hint, skill and next lines for agents, and exit codes 0, 1 and 2
-    glob/                       glob patterns with named captures, matched without regexp in common shapes
-    prefilter/                  Go regexp run only where a text every match needs appears
-  results.json, results-*.svg  benchmark measurements and their three charts, the size chart written by scripts/loc.sh
-  assets/                       README header graphic
-  scripts/                      check, bench-compare.sh and loc.sh
-  .github/workflows/            check.yaml and release.yaml
+```
+main.go                       entry point, passes arguments to cli.Run
+.canon/                       canon's own rules, split by topic, its folder layout included
+.hooks/                       the maintainer's Git hooks
+.parity/                      which files canon keeps in step with its sibling projects
+docs/
+  reference.md                full rule syntax, semantics, and diagnostics
+  benchmarks.md               running the benchmarks and the tool comparison
+  performance.md              what keeps a check fast
+SKILL.md                      agent skill for writing rules and running canon check
+AGENTS.md, CLAUDE.md          symlinks to README.md
+src/
+  engine/                     rule comparison across code/, text/, value/, and path/ (imports nothing outside itself and lib/)
+  rules/                      reads canon.toml or .canon/ and checks its schema
+  files/                      lists non-ignored files in the tree
+  check/                      evaluates rules against the tree
+  cli/                        check, show, uncovered and help commands
+  testtree/                   temporary-folder helpers for tests
+  compare/                    benchmark comparing canon against alint and ast-grep
+fixtures/
+  path/                       passing and breaking trees for Path checks
+lib/                          parts that know nothing of canon, each tested on its own, with its scope in .canon/structure.toml
+  pool/                       worker pool: each worker owns its state, results keep input order
+  safe/                       Do: a panic comes back as an error
+  guide/                      hint, skill and next lines for agents, and exit codes 0, 1 and 2
+  glob/                       glob patterns with named captures, matched without regexp in common shapes
+  prefilter/                  Go regexp run only where a text every match needs appears
+results.json                  benchmark measurements
+results-time.svg              the time chart drawn from results.json
+results-memory.svg            the memory chart drawn from results.json
+results-size.svg              the lines-of-code chart, written by scripts/loc.sh
+assets/                       README header graphic
+scripts/                      check, bench-compare.sh and loc.sh
+.github/
+  workflows/                  check.yaml and release.yaml
 ```
 
 ## Testing instructions
