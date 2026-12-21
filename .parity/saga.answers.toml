@@ -94,18 +94,6 @@ verdict = "project"
 behavior = "which local files git leaves out, and which scripts the project runs"
 [files."scripts/check"]
 
-[[files."scripts/check".13a0fffcdc82]]
-why = "saga builds Rust and canon builds Go, so their checks differ."
-verdict = "project"
-behavior = "scripts/check runs canon's own lint, test and rule checks"
-notes = "saga has yet to add the github function the six Go projects share."
-
-[[files."scripts/check".335aaf597983]]
-why = "saga builds Rust and canon builds Go, so their checks differ."
-verdict = "project"
-behavior = "scripts/check runs canon's own lint, test and rule checks"
-notes = "saga has yet to add the github function the six Go projects share."
-
 [[files."scripts/check".3cd2017ef9b8]]
 why = "saga builds Rust and canon builds Go, so their checks differ."
 verdict = "project"
@@ -123,6 +111,16 @@ why = "saga builds Rust and canon builds Go, so their checks differ."
 verdict = "project"
 behavior = "scripts/check runs canon's own lint, test and rule checks"
 notes = "saga has yet to add the github function the six Go projects share."
+
+[[files."scripts/check".a9d2e6a57cc3]]
+why = "saga builds Rust and canon builds Go, so their checks differ."
+verdict = "project"
+behavior = "scripts/check runs canon's own lint, test and rule checks"
+
+[[files."scripts/check".bb6c28ff5ba8]]
+why = "saga builds Rust and canon builds Go, so their checks differ."
+verdict = "project"
+behavior = "scripts/check runs canon's own lint, test and rule checks"
 
 [[files."scripts/check".f238acf0aadb]]
 why = "saga builds Rust and canon builds Go, so their checks differ."
