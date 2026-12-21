@@ -81,6 +81,9 @@ func TestExpand(t *testing.T) {
 		{"transforms ${name:pascal} from snake_case", "src/nav/${name:pascal}Nav.tsx", map[string]string{"name": "open_ai"}, "src/nav/OpenAiNav.tsx", false},
 		{"transforms ${name:pascal} from single word", "src/nav/${name:pascal}Nav.tsx", map[string]string{"name": "openai"}, "src/nav/OpenaiNav.tsx", false},
 		{"errors on unbound capture", "src/${missing}.ts", map[string]string{"name": "card"}, "", true},
+		{"errors on an unknown modifier", "src/${name:camel}.ts", map[string]string{"name": "card"}, "", true},
+		{"errors on a ${ left open", "src/${name}/${", map[string]string{"name": "card"}, "", true},
+		{"errors on a malformed reference before a good one", "src/${bad!}/${name}", map[string]string{"name": "card"}, "", true},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
