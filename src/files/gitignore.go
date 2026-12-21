@@ -117,7 +117,7 @@ func (g *GitIgnore) Parse(content []byte) *GitIgnore {
 			r.negate, line = true, line[1:]
 		}
 		if strings.HasSuffix(line, "/") {
-			r.dirOnly, line = true, strings.TrimRight(line, "/")
+			r.dirOnly, line = true, line[:len(line)-1]
 		}
 		if line == "" || endsEscaping(line) {
 			continue
@@ -178,7 +178,6 @@ func endsEscaping(line string) bool {
 
 func globRegexp(glob string, anchored bool) string {
 	var b strings.Builder
-	unclosed := false
 	literal := -1
 	if anchored {
 		literal = strings.IndexAny(glob, `*?[\`)
@@ -202,12 +201,10 @@ func globRegexp(glob string, anchored bool) string {
 			i += run - 1
 		case c == '?':
 			b.WriteString("[^/]")
-		case c == '[' && !unclosed:
+		case c == '[':
 			class, n := bracket(glob[i:])
 			if n == 0 {
-				unclosed = true
-				b.WriteString(`\[`)
-				continue
+				return nothing
 			}
 			b.WriteString(class)
 			i += n - 1
