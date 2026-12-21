@@ -162,7 +162,7 @@ It checks the tree under the folder containing `canon.toml` or `.canon/`, skips 
 - [Path matching](docs/reference.md#which-paths-a-pattern-matches) covers globs, exclusions, and stale rules.
 - [Clashes](docs/reference.md#clashes) explains when Canon can prove that rules conflict and when it warns instead.
 - Each part under `lib/` has a rule in `.canon/structure.toml` stating its goal and, as rejected options, what it leaves out on purpose; `canon show lib/<part>/<part>.go` prints it.
-- [Exit behavior](docs/reference.md#refusals), [example output](docs/reference.md#guidance-for-agents), and the [validation checklist](docs/reference.md#what-it-checks) explain how to read a check result.
+- [Exit behavior](docs/reference.md#exit-codes-and-refusals), [example output](docs/reference.md#guidance-for-agents), and the [validation checklist](docs/reference.md#what-it-checks) explain how to read a check result.
 
 ## Performance
 

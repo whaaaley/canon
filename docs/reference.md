@@ -4,7 +4,7 @@
 
 ## What it does
 
-### Refusals
+### Exit codes and refusals
 
 Each refusal prints a message and exits 2:
 
