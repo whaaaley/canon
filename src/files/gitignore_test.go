@@ -8,7 +8,7 @@ import (
 )
 
 func TestGitIgnore(t *testing.T) {
-	g := ParseGitIgnore([]byte("# comment\n\n*.log\n!keep.log\nbuild/\n/only-root.txt\ndocs/**/draft.md\n\\#hash\ntrail \n*.tm[!p]\n**/cache\nvendor/**\ncafé.txt\n*/\x2f\n"))
+	g := ParseGitIgnore([]byte("# comment\n\n*.log\n!keep.log\nbuild/\n/only-root.txt\ndocs/**/draft.md\n\\#hash\ntrail \n*.tm[!p]\n**/cache\nvendor/**\ncafé.txt\n*/\x2f\n?/\x2f\n"))
 	cases := []struct {
 		path  string
 		isDir bool
@@ -36,6 +36,7 @@ func TestGitIgnore(t *testing.T) {
 		{"src/a.go", false, false},
 		{"src", true, false},
 		{"src/lib", true, false},
+		{"c", true, false},
 	}
 	for _, c := range cases {
 		if got := g.Ignored(c.path, c.isDir); got != c.want {
@@ -105,7 +106,8 @@ func TestGitIgnorePatterns(t *testing.T) {
 		{"x[!z-a]", "xa", true},
 		{"x[", "x[", false},
 		{"[?", "[a", false},
-		{"*[", "b[", false},
+		{"**[", "b[", false},
+		{"[", "[", false},
 		{"[[:unknown:]]", "u]", false},
 		{"[[:unknown:]]", "u", false},
 		{"[[[[[\\]", "[[[[[]", false},
