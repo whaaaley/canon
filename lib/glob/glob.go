@@ -22,7 +22,7 @@ type Pattern struct {
 	suffix      string
 	segments    []part
 	groups      []string
-	constraints []*regexp.Regexp
+	constraints map[int]*regexp.Regexp
 	language    string
 	exact       bool
 }
@@ -130,15 +130,17 @@ func Parse(source string) (*Pattern, error) {
 				i++
 				continue
 			}
-			var re *regexp.Regexp
 			if constraint != "" {
-				re, err = regexp.Compile(constraint)
+				re, err := regexp.Compile(constraint)
 				if err != nil {
 					return nil, fmt.Errorf("%s: constraint on %s does not compile: %v", source, name, err)
 				}
+				if t.constraints == nil {
+					t.constraints = map[int]*regexp.Regexp{}
+				}
+				t.constraints[len(t.groups)] = re
 				t.exact = false
 			}
-			t.constraints = append(t.constraints, re)
 			if seen[name] {
 				t.exact = false
 			}
@@ -209,7 +211,7 @@ func (t *Pattern) Match(p string) (map[string]string, bool) {
 		if prior, ok := captures[name]; ok && prior != v {
 			return nil, false
 		}
-		if re := t.constraints[i]; re != nil && !re.MatchString(v) {
+		if re, ok := t.constraints[i]; ok && !re.MatchString(v) {
 			return nil, false
 		}
 		captures[name] = v
