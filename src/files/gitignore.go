@@ -30,6 +30,7 @@ func hexByte(b *strings.Builder, c byte) {
 func bracket(glob string) (string, int) {
 	var b strings.Builder
 	i := 1
+	closing := -1
 	negate := i < len(glob) && (glob[i] == '!' || glob[i] == '^')
 	if negate {
 		i++
@@ -52,13 +53,19 @@ func bracket(glob string) (string, int) {
 			return "[" + b.String() + "]", i + 1
 		}
 		if strings.HasPrefix(glob[i:], "[:") {
-			if end := strings.IndexByte(glob[i+2:], ']'); end > 0 && glob[i+1+end] == ':' {
-				set, ok := named[glob[i+2:i+1+end]]
+			if closing < i+2 {
+				closing = len(glob)
+				if end := strings.IndexByte(glob[i+2:], ']'); end >= 0 {
+					closing = i + 2 + end
+				}
+			}
+			if closing < len(glob) && closing > i+2 && glob[closing-1] == ':' {
+				set, ok := named[glob[i+2:closing-1]]
 				if !ok {
 					return nothing, len(glob)
 				}
 				b.WriteString(set)
-				i += end + 3
+				i = closing + 1
 				continue
 			}
 		}
