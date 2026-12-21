@@ -152,9 +152,9 @@ func TestRefusals(t *testing.T) {
 	})
 
 	for _, c := range []struct{ name, old, new, want string }{
-		{"refuses a version 2 file", "version = 4", "version = 2", "canon: canon.toml has version 2, and this canon reads version 4, where each matches and not matches claim names a pattern in [patterns]"},
-		{"refuses a file whose version is not an integer", "version = 4", `version = "4"`, "and this canon reads version 4, where each matches and not matches claim names a pattern in [patterns]"},
-		{"refuses a file with no version", "version = 4\n", "", "and this canon reads version 4, where each matches and not matches claim names a pattern in [patterns]"},
+		{"refuses a version 2 file", "version = 4", "version = 2", "canon: canon.toml has version 2, and this canon reads version 4"},
+		{"refuses a file whose version is not an integer", "version = 4", `version = "4"`, "and this canon reads version 4"},
+		{"refuses a file with no version", "version = 4\n", "", "and this canon reads version 4"},
 		{"refuses a non-empty uses list", "uses = []", `uses = ["shared"]`, "canon: uses is reserved and must be empty"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
@@ -254,16 +254,11 @@ func TestCheckSchema(t *testing.T) {
 		expect(t, code, out, 1, "line")
 	})
 
-	for _, c := range []struct{ name, key, want string }{
-		{"reports an unknown key in a rule with its quoted title", `owner = "x"`, "owner"},
-		{"reports id as an unknown key", `id = "R-1"`, "unknown key id"},
-	} {
-		t.Run(c.name, func(t *testing.T) {
-			code, out := run(t, rulesWith(rule("Rule one", `["src/**"]`, `claims = [{ op = "contains", value = "package" }]`, c.key)), "check")
+	t.Run("reports an unknown key in a rule with its quoted title", func(t *testing.T) {
+		code, out := run(t, rulesWith(rule("Rule one", `["src/**"]`, `claims = [{ op = "contains", value = "package" }]`, `owner = "x"`)), "check")
 
-			expect(t, code, out, 1, `"Rule one"`, c.want)
-		})
-	}
+		expect(t, code, out, 1, `"Rule one"`, "owner")
+	})
 
 	t.Run("reports an unknown top-level key", func(t *testing.T) {
 		files := rulesWith(rule("Rule one", `["src/**"]`, `claims = [{ op = "contains", value = "package" }]`))

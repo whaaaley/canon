@@ -10,7 +10,7 @@ Each refusal prints a message and exits 2:
 
 - an unknown command or extra argument: `usage: canon check | canon show <path>... | canon uncovered | canon help`;
 - `canon.toml` is missing: `canon: canon.toml not found`;
-- `version` is not 4 in any rules file: `canon: <file> has version <v>, and this canon reads version 4, where each matches and not matches claim names a pattern in [patterns]`;
+- `version` is not 4 in any rules file: `canon: <file> has version <v>, and this canon reads version 4`;
 - `uses` is not empty: `canon: uses is reserved and must be empty`;
 - both `canon.toml` and `.canon/` exist: `canon: canon.toml and .canon/ both exist; keep one`;
 - `.canon/` lacks its root file: `canon: .canon/ has no canon.toml`;

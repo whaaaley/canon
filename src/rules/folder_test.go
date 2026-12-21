@@ -88,7 +88,7 @@ func TestFolder(t *testing.T) {
 
 	t.Run("refuses a version that differs in any file", func(t *testing.T) {
 		_, _, err := folder(t, map[string]string{"canon.toml": header + rule, "a.toml": "version = 3\n" + rule})
-		if got := refusal(t, err); got != "canon: .canon/a.toml has version 3, and this canon reads version 4, where each matches and not matches claim names a pattern in [patterns]" {
+		if got := refusal(t, err); got != "canon: .canon/a.toml has version 3, and this canon reads version 4" {
 			t.Fatal(got)
 		}
 	})

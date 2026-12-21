@@ -120,7 +120,7 @@ func Load(dir string) (File, []string, error) {
 	for _, src := range sources {
 		version, isInt := src.raw["version"].(int64)
 		if !isInt || version != Version {
-			return File{}, nil, Refusal{Message: fmt.Sprintf("canon: %s has version %s, and this canon reads version %d, where each matches and not matches claim names a pattern in [patterns]", src.name, shownVersion(src.raw), Version)}
+			return File{}, nil, Refusal{Message: fmt.Sprintf("canon: %s has version %s, and this canon reads version %d", src.name, shownVersion(src.raw), Version)}
 		}
 	}
 	root := sources[0].raw

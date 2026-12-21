@@ -31,13 +31,6 @@ func TestLoadReadsNamedPatterns(t *testing.T) {
 	}
 }
 
-func TestLoadReadsVersion4Only(t *testing.T) {
-	_, err := load(t, strings.Replace(header4, "version = 4", "version = 3", 1)+rule)
-	if got := refusal(t, err); !strings.Contains(got, "this canon reads version 4") || !strings.Contains(got, "[patterns]") {
-		t.Fatalf("refusal %q, want one naming version 4 and [patterns]", got)
-	}
-}
-
 func TestLoadReportsNamedPatternProblems(t *testing.T) {
 	claimWith := func(entry string) string {
 		return "[[rule]]\ntitle = \"t\"\npaths = [\"a\"]\nwhy = \"reason\"\nclaims = [" + entry + "]\n"

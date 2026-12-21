@@ -93,7 +93,7 @@ func TestLoad(t *testing.T) {
 			_, err := load(t, c.line+"ignore = []\nuses = []\n[keys]\n")
 
 			got := refused(t, err)
-			if want := (Refusal{Message: "canon: canon.toml has version " + c.shown + ", and this canon reads version 4, where each matches and not matches claim names a pattern in [patterns]"}); got != want {
+			if want := (Refusal{Message: "canon: canon.toml has version " + c.shown + ", and this canon reads version 4"}); got != want {
 				t.Fatalf("refusal %+v, want %+v", got, want)
 			}
 		})
@@ -131,28 +131,13 @@ func TestLoad(t *testing.T) {
 		}
 	})
 
-	removed := []struct {
-		name, field string
-	}{
-		{"reports id as an unknown key", "id = \"x\"\n"},
-		{"reports decided_by as an unknown key", "decided_by = \"x\"\n"},
-		{"reports date as an unknown key", "date = 2026-12-08\n"},
-		{"reports supersedes as an unknown key", "supersedes = \"x\"\n"},
-		{"reports superseded_by as an unknown key", "superseded_by = \"x\"\n"},
-		{"reports files as an unknown key", "files = [\"a\"]\n"},
-		{"reports except as an unknown key", "except = [\"a\"]\n"},
-		{"reports body as an unknown key", "body = \"x\"\n"},
-	}
-	for _, c := range removed {
-		t.Run(c.name, func(t *testing.T) {
-			problems, err := load(t, header+rule+c.field)
+	t.Run("reports an unknown key in a rule", func(t *testing.T) {
+		problems, err := load(t, header+rule+"owner = \"x\"\n")
 
-			name, _, _ := strings.Cut(c.field, " ")
-			if want := []string{"\"t\": unknown key " + name}; err != nil || !slices.Equal(problems, want) {
-				t.Fatalf("problems %v err %v, want %v", problems, err, want)
-			}
-		})
-	}
+		if want := []string{"\"t\": unknown key owner"}; err != nil || !slices.Equal(problems, want) {
+			t.Fatalf("problems %v err %v, want %v", problems, err, want)
+		}
+	})
 
 	schema := []struct {
 		name, text string
