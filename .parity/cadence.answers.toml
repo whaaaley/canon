@@ -10,11 +10,6 @@ behavior = "canon's CI checks its cgo build, coverage, rules and charts on three
 why = "These jobs check canon alone: its cgo build, library coverage, rules, charts and tests on three systems."
 verdict = "project"
 behavior = "canon's CI checks its cgo build, coverage, rules and charts on three systems"
-
-[[files.".github/workflows/check.yaml".850c308d8c6f]]
-why = "motto and cadence keep each other's pins at v0.1.3, since moving a pin between them releases both again, while every other project runs the newest v0.1.4."
-verdict = "project"
-behavior = "canon runs the newest motto and cadence"
 [files.".github/workflows/release.yaml"]
 
 [[files.".github/workflows/release.yaml".1dde624ab096]]
@@ -67,12 +62,12 @@ why = "Each project's docs describe its own commands, formats and benchmarks und
 verdict = "project"
 behavior = "what each project's long-form docs say"
 
-[[files."docs/reference.md".5b2ef8913299]]
+[[files."docs/reference.md".300d6af312e0]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"
 
-[[files."docs/reference.md".77ff0b0b12c3]]
+[[files."docs/reference.md".5b2ef8913299]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"
