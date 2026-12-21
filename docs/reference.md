@@ -8,7 +8,7 @@
 
 Each refusal prints a message and exits 2:
 
-- an unknown command or extra argument: `usage: canon check | canon show <path>... | canon uncovered | canon help`;
+- an unknown command or extra argument: `usage: canon check | canon show <path>... | canon uncovered | canon --version | canon help`;
 - `canon.toml` is missing: `canon: canon.toml not found`;
 - `version` is not 4 in any rules file: `canon: <file> has version <v>, and this canon reads version 4`;
 - `uses` is not empty: `canon: uses is reserved and must be empty`;

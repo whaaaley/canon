@@ -148,12 +148,12 @@ It would make canon's results depend on one language's parser.
 # Commands and output
 
 [[rule]]
-title = "canon has four commands: check, show, uncovered and help"
+title = "canon has four commands and a version flag: check, show, uncovered, --version and help"
 paths = ["src/cli/cli.go", "docs/reference.md"]
-claims = [{ op = "contains", value = "usage: canon check | canon show <path>... | canon uncovered | canon help", each = true }]
+claims = [{ op = "contains", value = "usage: canon check | canon show <path>... | canon uncovered | canon --version | canon help", each = true }]
 why = """
-check reports problems, show names the rules governing given paths, uncovered lists the files no rule governs, and help prints the page.
-The usage line names exactly these four, in the code and in the reference.
+check reports problems, show names the rules governing given paths, uncovered lists the files no rule governs, --version prints the release canon was built at, and help prints the page.
+The usage line names exactly these, in the code and in the reference.
 """
 
 [[rule]]

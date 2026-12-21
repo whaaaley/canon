@@ -118,10 +118,20 @@ func TestHelp(t *testing.T) {
 
 			code, out := project(t, map[string]string{}).run(t, arg)
 
-			want := block + "hint: canon takes check, show with paths, uncovered, or help\nnext: run canon check\n"
+			want := block + "hint: canon takes check, show with paths, uncovered, --version, or help\nnext: run canon check\n"
 			if code != 0 || out != want {
 				t.Fatalf("exit %d, output differs from the README's Usage block with guidance:\n%s", code, out)
 			}
+		})
+	}
+}
+
+func TestVersion(t *testing.T) {
+	for _, arg := range []string{"--version", "-v"} {
+		t.Run("prints the build's version for "+arg, func(t *testing.T) {
+			code, out := project(t, map[string]string{}).run(t, arg)
+
+			expect(t, code, out, 0, "canon (devel)\nhint: go install github.com/whaaaley/canon@latest installs the newest release\nnext: run canon check\n")
 		})
 	}
 }

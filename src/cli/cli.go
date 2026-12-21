@@ -21,7 +21,7 @@ import (
 
 const fileLimit = 8 << 20
 
-const usage = "usage: canon check | canon show <path>... | canon uncovered | canon help"
+const usage = "usage: canon check | canon show <path>... | canon uncovered | canon --version | canon help"
 
 type recordingWriter struct {
 	w   io.Writer
@@ -49,7 +49,11 @@ func Run(args []string, dir string, stdout io.Writer) int {
 func runCommand(args []string, dir string, stdout io.Writer) int {
 	if len(args) == 1 && (args[0] == "help" || args[0] == "--help") {
 		fmt.Fprint(stdout, page)
-		return guide.Block{Hint: "canon takes check, show with paths, uncovered, or help", Next: "run canon check"}.Exit(stdout, guide.OK)
+		return guide.Block{Hint: "canon takes check, show with paths, uncovered, --version, or help", Next: "run canon check"}.Exit(stdout, guide.OK)
+	}
+	if len(args) == 1 && (args[0] == "--version" || args[0] == "-v") {
+		fmt.Fprintln(stdout, "canon", version())
+		return guide.Block{Hint: "go install github.com/whaaaley/canon@latest installs the newest release", Next: "run canon check"}.Exit(stdout, guide.OK)
 	}
 	if len(args) > 1 && args[0] == "show" {
 		return runShow(dir, args[1:], stdout)
@@ -58,7 +62,7 @@ func runCommand(args []string, dir string, stdout io.Writer) int {
 		return runUncovered(dir, stdout)
 	}
 	if len(args) != 1 || args[0] != "check" {
-		return refusal(stdout, usage, "canon takes check, show with paths, uncovered, or help", "run canon check")
+		return refusal(stdout, usage, "canon takes check, show with paths, uncovered, --version, or help", "run canon check")
 	}
 	file, problems, err := rules.Load(dir)
 	if code, refused := loadRefusal(stdout, err); refused {

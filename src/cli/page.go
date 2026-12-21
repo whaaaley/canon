@@ -7,6 +7,7 @@ SYNOPSIS
     canon check
     canon show <path>...
     canon uncovered
+    canon --version
     canon help
 
 DESCRIPTION
@@ -25,12 +26,17 @@ COMMANDS
         Print each file no rule's paths govern, ignored files and the
         rules themselves aside, then how many there are.
 
+    --version, -v
+        Print the version canon was built at, such as v0.7.24, or
+        (devel) for a build outside a release.
+
     help, --help
         Print this page.
 
 EXIT STATUS
     0   check: no problems; show and uncovered: the output was
-        printed; help: the page was printed.
+        printed; --version: the version was printed; help: the page
+        was printed.
     1   check: problems, each printed on its own line.
     2   canon refused to run, printing why.
 

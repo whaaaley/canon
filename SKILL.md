@@ -70,3 +70,6 @@ Run `canon uncovered` to list the files no rule governs, each one to cover with 
   Simplify regexes only if they still match the same texts.
 
 Avoid making a check pass by adding an ignore or loosening a rule unless that change reflects the intended requirement.
+
+Run `canon --version` to see which release is installed, and `go install github.com/whaaaley/canon@latest` when it is behind the newest tag
+A build outside a release prints `(devel)` or a pseudo-version, never a release tag
