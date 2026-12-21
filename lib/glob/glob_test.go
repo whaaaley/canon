@@ -40,6 +40,12 @@ func TestPatternMatchesFastPaths(t *testing.T) {
 		{"**/x.go", "ax.go", false},
 		{"a?.go", "ab.go", true},
 		{"a?.go", "a/.go", false},
+		{"a?.go", "abc.go", false},
+		{"**/x.go", "a/b/x.go", true},
+		{"a[b].go", "a[b].go", true},
+		{"a[b].go", "ab.go", false},
+		{"my tools/**", "my tools/a.txt", true},
+		{"src/**", "src/a\nb.go", true},
 	}
 	for _, tc := range cases {
 		t.Run(tc.pattern+" on "+tc.path, func(t *testing.T) {
@@ -52,36 +58,6 @@ func TestPatternMatchesFastPaths(t *testing.T) {
 			}
 			if _, got := tmpl.Match(tc.path); got != tc.want {
 				t.Fatalf("Match(%q) = %v, want %v", tc.path, got, tc.want)
-			}
-			if got := Compile(tc.pattern).MatchString(tc.path); got != tc.want {
-				t.Fatalf("Compile(%q).MatchString(%q) = %v, want %v", tc.pattern, tc.path, got, tc.want)
-			}
-		})
-	}
-}
-
-func TestCompile(t *testing.T) {
-	cases := []struct {
-		name, glob, path string
-		want             bool
-	}{
-		{"matches a folder itself with a trailing /**", "src/**", "src", true},
-		{"matches a file under a folder with a trailing /**", "src/**", "src/a/b.go", true},
-		{"matches one character with ?", "a?.go", "ab.go", true},
-		{"refuses a slash for ?", "a?.go", "a/.go", false},
-		{"refuses two characters for ?", "a?.go", "abc.go", false},
-		{"matches zero segments with a leading **/", "**/x.go", "x.go", true},
-		{"matches several segments with a leading **/", "**/x.go", "a/b/x.go", true},
-		{"refuses a slash for *", "src/*.go", "src/a/b.go", false},
-		{"matches literal brackets as themselves", "a[b].go", "a[b].go", true},
-		{"refuses brackets as a character class", "a[b].go", "ab.go", false},
-		{"keeps spaces in a path", "my tools/**", "my tools/a.txt", true},
-		{"matches a name holding a newline with **", "src/**", "src/a\nb.go", true},
-	}
-	for _, tc := range cases {
-		t.Run(tc.name, func(t *testing.T) {
-			if got := Compile(tc.glob).MatchString(tc.path); got != tc.want {
-				t.Fatalf("Compile(%q).MatchString(%q) = %v, want %v", tc.glob, tc.path, got, tc.want)
 			}
 		})
 	}
@@ -196,8 +172,8 @@ func TestMatchesSegments(t *testing.T) {
 		if p.kind != matchSegments {
 			t.Fatalf("%s: kind %d, want segments", tc.pattern, p.kind)
 		}
-		if got, re := p.Matches(tc.path), Compile(tc.pattern).MatchString(tc.path); got != tc.want || re != tc.want {
-			t.Fatalf("%s on %q: fast %v, regexp %v, want %v", tc.pattern, tc.path, got, re, tc.want)
+		if got := p.Matches(tc.path); got != tc.want {
+			t.Fatalf("%s on %q: %v, want %v", tc.pattern, tc.path, got, tc.want)
 		}
 		if sample, ok := p.Sample(); !ok || !p.Matches(sample) {
 			t.Fatalf("%s: sample %q does not match", tc.pattern, sample)

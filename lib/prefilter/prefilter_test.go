@@ -44,7 +44,7 @@ func TestFindMatchesRegexp(t *testing.T) {
 	}
 	for _, pattern := range patterns {
 		re := regexp.MustCompile("(?m)" + pattern)
-		finder := MustCompile("(?m)" + pattern)
+		finder := mustCompile("(?m)" + pattern)
 		for _, input := range inputs {
 			for _, n := range []int{-1, 1, 2, 1025} {
 				want := re.FindAllSubmatchIndex([]byte(input), n)
@@ -65,7 +65,7 @@ func TestFindSkipsAhead(t *testing.T) {
 		`\A(ab)`:                              "none",
 		`(?s)x(.*)y`:                          "none",
 	} {
-		f := MustCompile("(?m)" + pattern)
+		f := mustCompile("(?m)" + pattern)
 		got := "none"
 		if f.prefix != nil {
 			got = "prefix"
@@ -80,7 +80,7 @@ func TestFindSkipsAhead(t *testing.T) {
 
 func BenchmarkFindFailedRegion(b *testing.B) {
 	input := []byte(strings.Repeat("section: x\n", 20000))
-	f := MustCompile("(?ms)^section: (.*?)^END$")
+	f := mustCompile("(?ms)^section: (.*?)^END$")
 	for b.Loop() {
 		f.FindAllSubmatchIndex(input, -1)
 	}
@@ -211,7 +211,7 @@ func FuzzMatchesRegexp(f *testing.F) {
 		if err != nil {
 			return
 		}
-		r := MustCompile(pattern)
+		r := mustCompile(pattern)
 		if got, want := r.Match([]byte(input)), re.MatchString(input); got != want {
 			t.Fatalf("%q Match %q = %v, want %v", pattern, input, got, want)
 		}
@@ -239,7 +239,7 @@ func TestEdgesMatchRegexp(t *testing.T) {
 	}
 	for pattern, inputs := range cases {
 		re := regexp.MustCompile(pattern)
-		r := MustCompile(pattern)
+		r := mustCompile(pattern)
 		if r.NumSubexp() != re.NumSubexp() {
 			t.Fatalf("%q: NumSubexp %d, want %d", pattern, r.NumSubexp(), re.NumSubexp())
 		}
@@ -259,12 +259,6 @@ func TestCompileRefuses(t *testing.T) {
 	if _, err := Compile("(a"); err == nil {
 		t.Fatal("Compile accepted an unclosed group")
 	}
-	defer func() {
-		if recover() == nil {
-			t.Fatal("MustCompile did not panic on an unclosed group")
-		}
-	}()
-	MustCompile("(a")
 }
 
 func TestLiteralMatchesRegexp(t *testing.T) {
@@ -286,7 +280,7 @@ func TestLiteralMatchesRegexp(t *testing.T) {
 func TestFindAllKeepsAQuoteRunningToTheEnd(t *testing.T) {
 	for _, pattern := range []string{`(?m)^f\Q`, `(?m)^f\Q)`} {
 		re := regexp.MustCompile(pattern)
-		got := MustCompile(pattern).FindAllSubmatchIndex([]byte("f\nf)"), -1)
+		got := mustCompile(pattern).FindAllSubmatchIndex([]byte("f\nf)"), -1)
 		if want := re.FindAllSubmatchIndex([]byte("f\nf)"), -1); !slices.EqualFunc(got, want, slices.Equal[[]int]) {
 			t.Errorf("%q FindAll = %v, want %v", pattern, got, want)
 		}
@@ -297,8 +291,16 @@ func TestFoldedSearchOnRepetitiveText(t *testing.T) {
 	pattern := "(?i)" + strings.Repeat("a", 19) + "b"
 	re := regexp.MustCompile(pattern)
 	for _, input := range []string{strings.Repeat("a", 4096), strings.Repeat("A", 4096) + "b", strings.Repeat("a", 100) + "x" + strings.Repeat("a", 19) + "B"} {
-		if got, want := MustCompile(pattern).Match([]byte(input)), re.MatchString(input); got != want {
+		if got, want := mustCompile(pattern).Match([]byte(input)), re.MatchString(input); got != want {
 			t.Errorf("%q Match of %d bytes = %v, want %v", pattern, len(input), got, want)
 		}
 	}
+}
+
+func mustCompile(pattern string) *Regexp {
+	r, err := Compile(pattern)
+	if err != nil {
+		panic(err)
+	}
+	return r
 }

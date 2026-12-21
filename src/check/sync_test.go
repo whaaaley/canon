@@ -13,7 +13,7 @@ import (
 )
 
 func TestSyncReportsReadErrorsAndStalePatterns(t *testing.T) {
-	pattern := rules.SyncPattern{Item: prefilter.MustCompile("(?m)^(.+)$")}
+	pattern := rules.SyncPattern{Item: mustCompile("(?m)^(.+)$")}
 	rule := rules.Rule{
 		Name:  `"Docs agree"`,
 		Paths: []string{"docs.txt", "missing.txt"},
@@ -36,7 +36,7 @@ func TestSyncReportsReadErrorsAndStalePatterns(t *testing.T) {
 }
 
 func TestSyncReusesReadsAndPreservesCaptures(t *testing.T) {
-	pattern := rules.SyncPattern{Item: prefilter.MustCompile("(?m)^(.+)$")}
+	pattern := rules.SyncPattern{Item: mustCompile("(?m)^(.+)$")}
 	rule := rules.Rule{
 		Name:   `"Docs agree"`,
 		Paths:  []string{"docs/**"},
@@ -87,10 +87,10 @@ func TestSyncBoundsDiagnosticPreviews(t *testing.T) {
 }
 
 func TestExtractSyncReportsEachProblem(t *testing.T) {
-	item := prefilter.MustCompile(`(?m)^(\w+)$`)
-	optional := prefilter.MustCompile(`(?m)^(x)?\w+$`)
-	within := prefilter.MustCompile(`(?s)<(.*?)>`)
-	optionalWithin := prefilter.MustCompile(`(?s)<(x)?.*?>`)
+	item := mustCompile(`(?m)^(\w+)$`)
+	optional := mustCompile(`(?m)^(x)?\w+$`)
+	within := mustCompile(`(?s)<(.*?)>`)
+	optionalWithin := mustCompile(`(?s)<(x)?.*?>`)
 	many := strings.Repeat("a\n", syncMatchLimit+1)
 	manyRegions := strings.Repeat("<a>", syncMatchLimit+1)
 	cases := []struct {
@@ -127,7 +127,7 @@ func TestSyncDifferenceCutsLongValuesOnARuneBoundary(t *testing.T) {
 }
 
 func TestSyncReportsAnUnreadableTargetOnce(t *testing.T) {
-	pattern := rules.SyncPattern{Item: prefilter.MustCompile("(?m)^(.+)$")}
+	pattern := rules.SyncPattern{Item: mustCompile("(?m)^(.+)$")}
 	rule := rules.Rule{
 		Name:   `"Docs agree"`,
 		Paths:  []string{"docs.txt"},
@@ -153,8 +153,8 @@ func TestSyncComparesASourceThatIsAlsoATarget(t *testing.T) {
 		Paths: []string{"*.txt"},
 		Sync: []rules.Sync{{
 			Path:     "source.txt",
-			Source:   rules.SyncPattern{Item: prefilter.MustCompile("(?m)^s(.)$")},
-			Target:   rules.SyncPattern{Item: prefilter.MustCompile("(?m)^(.)$")},
+			Source:   rules.SyncPattern{Item: mustCompile("(?m)^s(.)$")},
+			Target:   rules.SyncPattern{Item: mustCompile("(?m)^(.)$")},
 			Relation: rules.RelationEqual,
 		}},
 	}
@@ -169,4 +169,12 @@ func TestSyncComparesASourceThatIsAlsoATarget(t *testing.T) {
 	if !slices.Equal(problems, want) || !slices.Equal(slices.Sorted(slices.Values(reads)), []string{"docs.txt", "source.txt"}) {
 		t.Fatalf("problems = %q, reads = %q, want %q and each file read once", problems, reads, want)
 	}
+}
+
+func mustCompile(pattern string) *prefilter.Regexp {
+	r, err := prefilter.Compile(pattern)
+	if err != nil {
+		panic(err)
+	}
+	return r
 }

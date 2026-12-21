@@ -87,14 +87,6 @@ func Literal(text string) *Regexp {
 	return &Regexp{source: text, literal: []byte(text), quoted: true}
 }
 
-func MustCompile(pattern string) *Regexp {
-	r, err := Compile(pattern)
-	if err != nil {
-		panic(err)
-	}
-	return r
-}
-
 func (r *Regexp) NumSubexp() int { return r.captures }
 
 func (r *Regexp) FindAllSubmatchIndex(b []byte, n int) [][]int {

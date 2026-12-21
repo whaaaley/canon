@@ -260,22 +260,6 @@ func (t *Pattern) Sample() (string, bool) {
 	return "", false
 }
 
-func Compile(glob string) *regexp.Regexp {
-	var out strings.Builder
-	out.WriteString("(?s)^")
-	for i := 0; i < len(glob); {
-		if re, n, ok := globOperator(glob[i:]); ok {
-			out.WriteString(re)
-			i += n
-			continue
-		}
-		out.WriteString(regexp.QuoteMeta(glob[i : i+1]))
-		i++
-	}
-	out.WriteString("$")
-	return regexp.MustCompile(out.String())
-}
-
 func splitStars(source string) []part {
 	if strings.Contains(source, "?") || strings.Contains(source, "**") {
 		return nil
