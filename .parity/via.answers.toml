@@ -16,6 +16,42 @@ behavior = "canon's CI runs Go's checks on three platforms"
 why = "Only canon ships a binary for each platform, and only saga a Linux archive; the others are installed with go install."
 verdict = "project"
 behavior = "canon's release carries no files"
+[files."scripts/check"]
+
+[[files."scripts/check".064a3eb0e318]]
+why = "Each project's checks differ by what it builds and tests; the github function is the same in every project."
+verdict = "project"
+behavior = "scripts/check runs canon's own lint, test and rule checks"
+
+[[files."scripts/check".0901d6200745]]
+why = "Each project's checks differ by what it builds and tests; the github function is the same in every project."
+verdict = "project"
+behavior = "scripts/check runs canon's own lint, test and rule checks"
+
+[[files."scripts/check".0a218ee42894]]
+why = "Each project's checks differ by what it builds and tests; the github function is the same in every project."
+verdict = "project"
+behavior = "scripts/check runs canon's own lint, test and rule checks"
+
+[[files."scripts/check".1c038be24101]]
+why = "Each project's checks differ by what it builds and tests; the github function is the same in every project."
+verdict = "project"
+behavior = "scripts/check runs canon's own lint, test and rule checks"
+
+[[files."scripts/check".2b7a526f6938]]
+why = "Each project's checks differ by what it builds and tests; the github function is the same in every project."
+verdict = "project"
+behavior = "scripts/check runs canon's own lint, test and rule checks"
+
+[[files."scripts/check".4c37176333f0]]
+why = "Each project's checks differ by what it builds and tests; the github function is the same in every project."
+verdict = "project"
+behavior = "scripts/check runs canon's own lint, test and rule checks"
+
+[[files."scripts/check".d50e27eb92d2]]
+why = "Each project's checks differ by what it builds and tests; the github function is the same in every project."
+verdict = "project"
+behavior = "scripts/check runs canon's own lint, test and rule checks"
 [files."scripts/loc.sh"]
 
 [[files."scripts/loc.sh".8c8b30289554]]

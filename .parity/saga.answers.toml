@@ -70,6 +70,48 @@ behavior = "canon's upload skips the binary its platform already has"
 [[files.".hooks/commit-msg".f75d7c6c97e9]]
 why = "The hooks run motto v0.1.2, the newest release, and saga still pins v0.1.0."
 verdict = "align"
+[files.".parity/_shared.toml"]
+
+[[files.".parity/_shared.toml".db352fb97249]]
+why = "The six Go projects compare scripts/check so their shared github function stays equal, and saga has yet to include it."
+verdict = "align"
+[files."scripts/check"]
+
+[[files."scripts/check".13a0fffcdc82]]
+why = "saga builds Rust and canon builds Go, so their checks differ."
+verdict = "project"
+behavior = "scripts/check runs canon's own lint, test and rule checks"
+notes = "saga has yet to add the github function the six Go projects share."
+
+[[files."scripts/check".335aaf597983]]
+why = "saga builds Rust and canon builds Go, so their checks differ."
+verdict = "project"
+behavior = "scripts/check runs canon's own lint, test and rule checks"
+notes = "saga has yet to add the github function the six Go projects share."
+
+[[files."scripts/check".3cd2017ef9b8]]
+why = "saga builds Rust and canon builds Go, so their checks differ."
+verdict = "project"
+behavior = "scripts/check runs canon's own lint, test and rule checks"
+notes = "saga has yet to add the github function the six Go projects share."
+
+[[files."scripts/check".520b2c2608b7]]
+why = "saga builds Rust and canon builds Go, so their checks differ."
+verdict = "project"
+behavior = "scripts/check runs canon's own lint, test and rule checks"
+notes = "saga has yet to add the github function the six Go projects share."
+
+[[files."scripts/check".6a486125a80a]]
+why = "saga builds Rust and canon builds Go, so their checks differ."
+verdict = "project"
+behavior = "scripts/check runs canon's own lint, test and rule checks"
+notes = "saga has yet to add the github function the six Go projects share."
+
+[[files."scripts/check".f238acf0aadb]]
+why = "saga builds Rust and canon builds Go, so their checks differ."
+verdict = "project"
+behavior = "scripts/check runs canon's own lint, test and rule checks"
+notes = "saga has yet to add the github function the six Go projects share."
 [files."scripts/loc.sh"]
 
 [[files."scripts/loc.sh".93c905a9d3af]]
