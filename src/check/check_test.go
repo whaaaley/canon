@@ -860,3 +860,19 @@ func TestRunReadsAFileOnlyForTheClaimsThatAcceptIt(t *testing.T) {
 		t.Fatalf("a file no claim accepts gave %q, %v after %d reads, want none", problems, err, reads.Load())
 	}
 }
+
+func TestRunReportsNothingForAGatedRuleGoverningNothing(t *testing.T) {
+	file := rules.File{Rules: []rules.Rule{{Name: "gated", Paths: []string{"src/{name}.ts"}, If: []string{"src/${name}.gate"}, Claims: []rules.Claim{{Op: "contains", Value: "x"}}}}}
+	if problems, _, err := Run(file, []string{"src/a.ts"}, holding(map[string]string{"src/a.ts": "y"})); err != nil || len(problems) > 0 {
+		t.Fatalf("a required claim on a rule its gate turns off for every file gave %q, %v", problems, err)
+	}
+}
+
+func TestRunJudgesACodeClaimOnlyOnItsLanguage(t *testing.T) {
+	each := codeClaim("matches", "panic-call", "panic($$$A)")
+	each.Each = true
+	file := rules.File{Rules: []rules.Rule{{Name: "each", Paths: []string{"*"}, Claims: []rules.Claim{each}}}}
+	if problems, _, err := Run(file, []string{"a.txt", "b.go"}, holding(map[string]string{"a.txt": "y", "b.go": "package b\nfunc f() { panic(1) }\n"})); err != nil || len(problems) > 0 {
+		t.Fatalf("an each Go claim over a Go file holding its match and a text file gave %q, %v", problems, err)
+	}
+}
