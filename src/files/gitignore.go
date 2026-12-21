@@ -131,7 +131,7 @@ func (g *GitIgnore) Parse(content []byte) *GitIgnore {
 		if anchored {
 			prefix = "^"
 		}
-		re, err := regexp.Compile(prefix + globRegexp(line) + "$")
+		re, err := regexp.Compile(prefix + globRegexp(line, anchored) + "$")
 		if err != nil {
 			continue
 		}
@@ -179,20 +179,30 @@ func endsEscaping(line string) bool {
 	return (len(line)-len(strings.TrimRight(line, `\`)))%2 == 1
 }
 
-func globRegexp(glob string) string {
+func globRegexp(glob string, anchored bool) string {
 	var b strings.Builder
 	unclosed := false
+	literal := -1
+	if anchored {
+		literal = strings.IndexAny(glob, `*?[\`)
+	}
 	for i := 0; i < len(glob); i++ {
 		c := glob[i]
 		switch {
-		case strings.HasPrefix(glob[i:], "**/"):
-			b.WriteString("(?:.*/)?")
-			i += 2
-		case strings.HasPrefix(glob[i:], "/**") && i+3 == len(glob):
-			b.WriteString("/.*")
-			i += 2
 		case c == '*':
-			b.WriteString("[^/]*")
+			run := len(glob[i:]) - len(strings.TrimLeft(glob[i:], "*"))
+			rest := glob[i+run:]
+			spans := run > 1 && (i == 0 || glob[i-1] == '/' || i == literal)
+			switch {
+			case spans && strings.HasPrefix(rest, "/"):
+				b.WriteString("(?:.*/)?")
+				run++
+			case spans && (rest == "" || strings.HasPrefix(rest, `\/`)):
+				b.WriteString(".*")
+			default:
+				b.WriteString("[^/]*")
+			}
+			i += run - 1
 		case c == '?':
 			b.WriteString("[^/]")
 		case c == '[' && !unclosed:
