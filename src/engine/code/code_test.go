@@ -23,6 +23,7 @@ func TestCompileRefuses(t *testing.T) {
 		{"go", "$$$A"},
 		{"go", "f(\"$"},
 		{"go", "f(/* $X"},
+		{"go", "/* x */"},
 		{"css", "._X { color: $X; }"},
 	} {
 		if _, err := Compile(tc.language, tc.code); err == nil {
