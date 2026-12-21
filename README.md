@@ -179,7 +179,7 @@ When every file is parsed for code patterns, canon peaks at 14.3 MiB and ast-gre
 
 ### Size
 
-<img src="results-size.svg?v=2f4d59a" width="100%" alt="Lines of code of canon, alint and ast-grep">
+<img src="results-size.svg?v=ff0d5e8" width="100%" alt="Lines of code of canon, alint and ast-grep">
 
 `scripts/loc.sh` counts each project's lines of code, tests included, without blanks, comments or generated code, at the versions the other charts time.
 canon stays small enough for one person to read through and review in full.
