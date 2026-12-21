@@ -113,11 +113,8 @@ func (g *GitIgnore) Parse(content []byte) *GitIgnore {
 			continue
 		}
 		var r gitRule
-		switch {
-		case strings.HasPrefix(line, "!"):
+		if strings.HasPrefix(line, "!") {
 			r.negate, line = true, line[1:]
-		case strings.HasPrefix(line, `\!`), strings.HasPrefix(line, `\#`):
-			line = line[1:]
 		}
 		if strings.HasSuffix(line, "/") {
 			r.dirOnly, line = true, strings.TrimRight(line, "/")
@@ -131,7 +128,7 @@ func (g *GitIgnore) Parse(content []byte) *GitIgnore {
 		if anchored {
 			prefix = "^"
 		}
-		re, err := regexp.Compile(prefix + globRegexp(line, anchored) + "$")
+		re, err := regexp.Compile("(?s)" + prefix + globRegexp(line, anchored) + "$")
 		if err != nil {
 			continue
 		}

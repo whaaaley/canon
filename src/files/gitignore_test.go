@@ -127,6 +127,11 @@ func TestGitIgnorePatterns(t *testing.T) {
 		{"a/***", "a/x/y", true},
 		{`**\/b`, "a/x/b", true},
 		{`**\/b`, "b", false},
+		{`\!**/b`, "!a/x/b", false},
+		{`\#**/b`, "#a/x/b", false},
+		{`\!**/b`, "!a/b", true},
+		{"**/b", "x\ny/b", true},
+		{"a/**", "a/x\ny", true},
 	} {
 		if got := ParseGitIgnore([]byte(c.pattern+"\n")).Ignored(c.path, false); got != c.want {
 			t.Errorf("%q against %q = %v, want %v", c.pattern, c.path, got, c.want)
