@@ -47,10 +47,6 @@ why = "canon ships a Go binary built on each platform by cgo; saga ships one Lin
 verdict = "project"
 behavior = "canon releases binaries for five platforms"
 
-[[files.".github/workflows/release.yaml".5d6318ccdc05]]
-why = "The releases run cadence v0.1.2, the newest release, and saga still pins v0.1.1."
-verdict = "align"
-
 [[files.".github/workflows/release.yaml".71fc2a0ae019]]
 why = "canon uploads one binary per platform, named by the matrix, where saga uploads its one archive."
 verdict = "project"
@@ -76,11 +72,6 @@ behavior = "canon's upload skips the binary its platform already has"
 why = "Each project ignores the shared local files plus the folders only it makes."
 verdict = "project"
 behavior = "which local files git leaves out, and which scripts the project runs"
-[files.".hooks/commit-msg"]
-
-[[files.".hooks/commit-msg".f75d7c6c97e9]]
-why = "The hooks run motto v0.1.2, the newest release, and saga still pins v0.1.0."
-verdict = "align"
 [files.".parity/_shared.toml"]
 
 [[files.".parity/_shared.toml".49afd687fb25]]
@@ -112,7 +103,7 @@ verdict = "project"
 behavior = "scripts/check runs canon's own lint, test and rule checks"
 notes = "saga has yet to add the github function the six Go projects share."
 
-[[files."scripts/check".a9d2e6a57cc3]]
+[[files."scripts/check".b1bedab99b8b]]
 why = "saga builds Rust and canon builds Go, so their checks differ."
 verdict = "project"
 behavior = "scripts/check runs canon's own lint, test and rule checks"
