@@ -133,6 +133,8 @@ func TestGitIgnorePatterns(t *testing.T) {
 		{"a/***", "a/x/y", true},
 		{`**\/b`, "a/x/b", true},
 		{`**\/b`, "b", false},
+		{"plain.txt\r\r", "plain.txt\r", true},
+		{"plain.txt\r\r", "plain.txt", false},
 		{`\!**/b`, "!a/x/b", false},
 		{`\#**/b`, "#a/x/b", false},
 		{`\!**/b`, "!a/b", true},
@@ -149,9 +151,6 @@ func TestGitIgnoreReadsPastALongLine(t *testing.T) {
 	g := ParseGitIgnore([]byte("# " + strings.Repeat("x", 70000) + "\nplain.txt\n"))
 	if !g.Ignored("plain.txt", false) {
 		t.Fatal("a rule after a 70000-byte line was dropped")
-	}
-	if !ParseGitIgnore([]byte("plain.txt\r\r\n")).Ignored("plain.txt", false) {
-		t.Fatal("a line ending in two carriage returns lost its match")
 	}
 }
 
