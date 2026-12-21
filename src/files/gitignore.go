@@ -107,7 +107,7 @@ func ParseGitIgnore(content []byte) *GitIgnore {
 
 func (g *GitIgnore) Parse(content []byte) *GitIgnore {
 	for raw := range bytes.SplitSeq(bytes.TrimPrefix(content, []byte("\ufeff")), []byte("\n")) {
-		line := string(bytes.TrimSuffix(raw, []byte("\r")))
+		line, _, _ := strings.Cut(string(bytes.TrimSuffix(raw, []byte("\r"))), "\x00")
 		line = trimTrailingSpaces(line)
 		if line == "" || strings.HasPrefix(line, "#") {
 			continue
