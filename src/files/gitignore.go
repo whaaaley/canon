@@ -3,6 +3,7 @@ package files
 import (
 	"bufio"
 	"bytes"
+	"fmt"
 	"regexp"
 	"strings"
 )
@@ -11,6 +12,61 @@ type gitRule struct {
 	re      *regexp.Regexp
 	negate  bool
 	dirOnly bool
+}
+
+var slashFree = map[string]string{"punct": `!-.:-@\[-` + "`" + `{-~`, "graph": `!-.0-~`, "print": ` -.0-~`}
+
+func bracket(glob string) (string, int) {
+	var b strings.Builder
+	i := 1
+	negate := i < len(glob) && (glob[i] == '!' || glob[i] == '^')
+	if negate {
+		i++
+	}
+	for first := true; i < len(glob); first = false {
+		c := glob[i]
+		switch {
+		case c == ']' && !first:
+			if negate {
+				return "[^/" + b.String() + "]", i + 1
+			}
+			return "[" + b.String() + "]", i + 1
+		case c == '[' && strings.HasPrefix(glob[i:], "[:"):
+			end := strings.Index(glob[i+2:], ":]")
+			if end < 0 {
+				return "", 0
+			}
+			name := glob[i+2 : i+2+end]
+			if set, ok := slashFree[name]; ok && !negate {
+				b.WriteString(set)
+			} else {
+				b.WriteString("[:" + name + ":]")
+			}
+			i += end + 4
+			continue
+		case c == '\\' && i+1 < len(glob):
+			i++
+			c = glob[i]
+		}
+		lo, hi := c, c
+		if i+2 < len(glob) && glob[i+1] == '-' && glob[i+2] != ']' {
+			hi = glob[i+2]
+			i += 2
+		}
+		for _, r := range [][2]byte{{lo, min(hi, '.')}, {max(lo, '0'), hi}} {
+			if negate {
+				r = [2]byte{lo, hi}
+			}
+			if r[0] <= r[1] {
+				b.WriteString(`\x` + fmt.Sprintf("%02x", r[0]) + `-\x` + fmt.Sprintf("%02x", r[1]))
+			}
+			if negate {
+				break
+			}
+		}
+		i++
+	}
+	return "", 0
 }
 
 type GitIgnore struct {
@@ -91,17 +147,13 @@ func globRegexp(glob string) string {
 		case c == '?':
 			b.WriteString("[^/]")
 		case c == '[':
-			end := strings.IndexByte(glob[i+1:], ']')
-			if end < 0 {
+			class, n := bracket(glob[i:])
+			if n == 0 {
 				b.WriteString(`\[`)
 				continue
 			}
-			class := glob[i+1 : i+1+end]
-			if strings.HasPrefix(class, "!") {
-				class = "^" + class[1:]
-			}
-			b.WriteString("[" + class + "]")
-			i += end + 1
+			b.WriteString(class)
+			i += n - 1
 		case c == '\\' && i+1 < len(glob):
 			i++
 			b.WriteString(regexp.QuoteMeta(glob[i : i+1]))
