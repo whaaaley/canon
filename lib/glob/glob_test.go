@@ -47,6 +47,9 @@ func TestPatternMatchesFastPaths(t *testing.T) {
 		{"my tools/**", "my tools/a.txt", true},
 		{"src/**", "src/a\nb.go", true},
 		{"src/*.go", "src/a/b.go", false},
+		{"ab**ba", "aba", false},
+		{"ab*ba", "aba", false},
+		{"*/ab*ba", "x/aba", false},
 	}
 	for _, tc := range cases {
 		t.Run(tc.pattern+" on "+tc.path, func(t *testing.T) {
