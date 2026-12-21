@@ -43,8 +43,10 @@ func TestGitIgnore(t *testing.T) {
 	if race {
 		return
 	}
-	if n := testing.AllocsPerRun(20, func() { g.Ignored("deep/b.log", false) }); n != 0 {
-		t.Fatalf("Ignored allocates %v times, want 0", n)
+	for _, p := range []string{"deep/b.log", "café.txt"} {
+		if n := testing.AllocsPerRun(20, func() { g.Ignored(p, false) }); n != 0 {
+			t.Fatalf("Ignored(%q) allocates %v times, want 0", p, n)
+		}
 	}
 }
 
@@ -114,6 +116,9 @@ func TestGitIgnorePatterns(t *testing.T) {
 		{"a[!b][!b]", "aé", true},
 		{"[é][é]", "é", true},
 		{"[é]", "é", false},
+		{"[é]?", "é", true},
+		{"???", "€", true},
+		{"?", "€", false},
 	} {
 		if got := ParseGitIgnore([]byte(c.pattern+"\n")).Ignored(c.path, false); got != c.want {
 			t.Errorf("%q against %q = %v, want %v", c.pattern, c.path, got, c.want)

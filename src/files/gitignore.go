@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"regexp"
 	"strings"
+	"sync"
 	"unicode/utf8"
 )
 
@@ -139,24 +140,24 @@ func (g *GitIgnore) Parse(content []byte) *GitIgnore {
 	return g
 }
 
+var bytewise = sync.Pool{New: func() any { return new([]byte) }}
+
 func (g *GitIgnore) Ignored(p string, isDir bool) bool {
-	ignored, bytewise := false, p
-	for i := range len(p) {
-		if p[i] >= utf8.RuneSelf {
-			var b strings.Builder
-			b.Grow(2 * len(p))
-			for j := range len(p) {
-				b.WriteRune(rune(p[j]))
-			}
-			bytewise = b.String()
-			break
+	var path *[]byte
+	if strings.ContainsFunc(p, func(r rune) bool { return r >= utf8.RuneSelf }) {
+		path = bytewise.Get().(*[]byte)
+		defer bytewise.Put(path)
+		*path = (*path)[:0]
+		for i := range len(p) {
+			*path = utf8.AppendRune(*path, rune(p[i]))
 		}
 	}
+	ignored := false
 	for _, r := range g.rules {
 		if r.dirOnly && !isDir {
 			continue
 		}
-		if r.re.MatchString(bytewise) {
+		if path == nil && r.re.MatchString(p) || path != nil && r.re.Match(*path) {
 			ignored = !r.negate
 		}
 	}
