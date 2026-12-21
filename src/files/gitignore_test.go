@@ -60,7 +60,7 @@ func TestListSkipsGitIgnored(t *testing.T) {
 	}
 }
 
-func TestGitIgnoreBrackets(t *testing.T) {
+func TestGitIgnorePatterns(t *testing.T) {
 	for _, c := range []struct {
 		pattern, path string
 		want          bool
@@ -103,6 +103,12 @@ func TestGitIgnoreBrackets(t *testing.T) {
 		{"[[:unknown:]]", "u]", false},
 		{"[[:unknown:]]", "u", false},
 		{"[[[[[\\]", "[[[[[]", true},
+		{`a\\ `, `a\`, true},
+		{`a\\ `, `a `, false},
+		{`a\\ b`, `a\ b`, true},
+		{`a\\ b`, `a b`, false},
+		{`a\ `, `a `, true},
+		{`a\`, `a\`, false},
 	} {
 		if got := ParseGitIgnore([]byte(c.pattern+"\n")).Ignored(c.path, false); got != c.want {
 			t.Errorf("%q against %q = %v, want %v", c.pattern, c.path, got, c.want)

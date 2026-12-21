@@ -119,7 +119,7 @@ func (g *GitIgnore) Parse(content []byte) *GitIgnore {
 		if strings.HasSuffix(line, "/") {
 			r.dirOnly, line = true, strings.TrimRight(line, "/")
 		}
-		if line == "" {
+		if line == "" || endsEscaping(line) {
 			continue
 		}
 		anchored := strings.Contains(line, "/")
@@ -152,10 +152,14 @@ func (g *GitIgnore) Ignored(p string, isDir bool) bool {
 }
 
 func trimTrailingSpaces(line string) string {
-	for strings.HasSuffix(line, " ") && !strings.HasSuffix(line, `\ `) {
+	for strings.HasSuffix(line, " ") && !endsEscaping(line[:len(line)-1]) {
 		line = line[:len(line)-1]
 	}
-	return strings.ReplaceAll(line, `\ `, " ")
+	return line
+}
+
+func endsEscaping(line string) bool {
+	return (len(line)-len(strings.TrimRight(line, `\`)))%2 == 1
 }
 
 func globRegexp(glob string) string {
@@ -183,7 +187,7 @@ func globRegexp(glob string) string {
 			}
 			b.WriteString(class)
 			i += n - 1
-		case c == '\\' && i+1 < len(glob):
+		case c == '\\':
 			i++
 			b.WriteString(regexp.QuoteMeta(glob[i : i+1]))
 		default:
