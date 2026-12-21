@@ -76,15 +76,17 @@ func TestR9SearchLimits(t *testing.T) {
 		value *int
 		to    int
 	}{{"workLimit", &workLimit, 10}, {"stateLimit", &stateLimit, 1}} {
-		saved := *limit.value
-		*limit.value = limit.to
-		if v, reason := Clash(mustCompile(t, "$$$A + 1"), mustCompile(t, "f($B)")); v != Undecided || reason != Limit {
-			t.Errorf("%s: Clash got %v %q", limit.name, v, reason)
-		}
-		if v, reason := Coexist(mustCompile(t, "$$$A + 1"), mustCompile(t, "panic($$$A)")); v != Undecided || reason != Limit {
-			t.Errorf("%s: Coexist got %v %q", limit.name, v, reason)
-		}
-		*limit.value = saved
+		t.Run(limit.name, func(t *testing.T) {
+			saved := *limit.value
+			t.Cleanup(func() { *limit.value = saved })
+			*limit.value = limit.to
+			if v, reason := Clash(mustCompile(t, "$$$A + 1"), mustCompile(t, "f($B)")); v != Undecided || reason != Limit {
+				t.Errorf("Clash got %v %q", v, reason)
+			}
+			if v, reason := Coexist(mustCompile(t, "$$$A + 1"), mustCompile(t, "panic($$$A)")); v != Undecided || reason != Limit {
+				t.Errorf("Coexist got %v %q", v, reason)
+			}
+		})
 	}
 }
 
