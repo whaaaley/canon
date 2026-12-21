@@ -826,3 +826,19 @@ func TestUncoveredRefusesRulesWithSchemaProblems(t *testing.T) {
 
 	expect(t, code, out, 2, `canon: "Rule one": claim 1 op has is not a claim operator`, "uncovered needs a rules file with no schema problems")
 }
+
+func TestCheckRefusesAFileOverTheLimit(t *testing.T) {
+	for size, want := range map[int]int{fileLimit: 0, fileLimit + 1: 1} {
+		files := rulesWith(rule("Rule one", `["src/**"]`, `claims = [{ op = "not contains", value = "panic(" }]`))
+		files["src/big.go"] = strings.Repeat("x", size)
+
+		code, out := project(t, files).run(t, "check")
+
+		if want == 0 {
+			expect(t, code, out, 0)
+			continue
+		}
+		expect(t, code, out, 1)
+		expectLine(t, out, "src/big.go: cannot read: larger than the file limit")
+	}
+}
