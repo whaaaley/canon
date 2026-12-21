@@ -99,6 +99,7 @@ func TestEveryLanguage(t *testing.T) {
 	for _, name := range slices.Sorted(maps.Keys(languages)) {
 		c := languageCases[name]
 		t.Run(name, func(t *testing.T) {
+			t.Parallel()
 			if languages[name].load == nil {
 				t.Skip("built without cgo")
 			}
