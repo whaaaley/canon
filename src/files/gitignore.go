@@ -51,15 +51,16 @@ func bracket(glob string) (string, int) {
 			}
 			return "[" + b.String() + "]", i + 1
 		}
-		if end := strings.Index(glob[i:min(i+10, len(glob))], ":]"); end > 1 && strings.HasPrefix(glob[i:], "[:") {
-			end -= 2
-			set, ok := named[glob[i+2:i+2+end]]
-			if !ok {
-				return nothing, len(glob)
+		if strings.HasPrefix(glob[i:], "[:") {
+			if end := strings.IndexByte(glob[i+2:], ']'); end > 0 && glob[i+1+end] == ':' {
+				set, ok := named[glob[i+2:i+1+end]]
+				if !ok {
+					return nothing, len(glob)
+				}
+				b.WriteString(set)
+				i += end + 3
+				continue
 			}
-			b.WriteString(set)
-			i += end + 4
-			continue
 		}
 		lo := member()
 		hi := lo
@@ -151,6 +152,7 @@ func trimTrailingSpaces(line string) string {
 
 func globRegexp(glob string) string {
 	var b strings.Builder
+	unclosed := false
 	for i := 0; i < len(glob); i++ {
 		c := glob[i]
 		switch {
@@ -164,11 +166,12 @@ func globRegexp(glob string) string {
 			b.WriteString("[^/]*")
 		case c == '?':
 			b.WriteString("[^/]")
-		case c == '[':
+		case c == '[' && !unclosed:
 			class, n := bracket(glob[i:])
 			if n == 0 {
-				b.WriteString(nothing)
-				return b.String()
+				unclosed = true
+				b.WriteString(`\[`)
+				continue
 			}
 			b.WriteString(class)
 			i += n - 1
