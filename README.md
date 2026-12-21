@@ -227,6 +227,7 @@ main.go                       entry point, passes arguments to cli.Run
 .canon/                       canon's own rules, split by topic, its folder layout included
 .hooks/                       the maintainer's Git hooks
 .parity/                      which files canon keeps in step with its sibling projects
+.gitattributes                checks every text file out with LF line endings, on every platform
 docs/
   reference.md                full rule syntax, semantics, and diagnostics
   benchmarks.md               running the benchmarks and the tool comparison
