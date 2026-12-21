@@ -1,6 +1,8 @@
 package rules
 
 import (
+	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -116,13 +118,19 @@ func TestFolder(t *testing.T) {
 		if runtime.GOOS == "windows" {
 			t.Skip("Windows ignores folder permission bits, so chmod cannot make .canon unreadable")
 		}
-		root := testtree.With(t, map[string]string{".canon/canon.toml": header})
-		if err := os.Chmod(filepath.Join(root, FolderName), 0o300); err != nil {
-			t.Fatal(err)
-		}
-		t.Cleanup(func() { os.Chmod(filepath.Join(root, FolderName), 0o755) })
-		if _, _, err := Load(root); err == nil {
-			t.Fatal("want an error")
+		for _, blocked := range []string{FolderName, FolderName + "/canon.toml", FolderName + "/docs.toml", FileName} {
+			tree := map[string]string{".canon/canon.toml": header, ".canon/docs.toml": header}
+			if blocked == FileName {
+				tree = map[string]string{FileName: header}
+			}
+			root := testtree.With(t, tree)
+			if err := os.Chmod(filepath.Join(root, blocked), 0o300); err != nil {
+				t.Fatal(err)
+			}
+			t.Cleanup(func() { os.Chmod(filepath.Join(root, blocked), 0o755) })
+			if _, _, err := Load(root); !errors.Is(err, fs.ErrPermission) {
+				t.Fatalf("an unreadable %s gave %v, want its read error", blocked, err)
+			}
 		}
 	})
 }
