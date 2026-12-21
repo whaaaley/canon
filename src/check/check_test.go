@@ -876,3 +876,11 @@ func TestRunJudgesACodeClaimOnlyOnItsLanguage(t *testing.T) {
 		t.Fatalf("an each Go claim over a Go file holding its match and a text file gave %q, %v", problems, err)
 	}
 }
+
+func TestRunStopsWithTheOpenersError(t *testing.T) {
+	refused := errors.New("refused")
+	file := rules.File{Rules: []rules.Rule{{Name: "r1", Paths: []string{"a.go"}, Claims: []rules.Claim{{Op: "contains", Value: "foo"}}}}}
+	if _, _, err := Run(file, []string{"a.go"}, func() (Reader, error) { return nil, refused }); !errors.Is(err, refused) {
+		t.Fatalf("got %v, want the opener's error", err)
+	}
+}
