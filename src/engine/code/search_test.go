@@ -30,12 +30,6 @@ func TestR9TooManyNodes(t *testing.T) {
 	}
 }
 
-func TestR5SearchFindsARequiredPair(t *testing.T) {
-	if v, _ := Coexist(mustCompile(t, "$$$A + 1"), mustCompile(t, "x")); v != Escapes {
-		t.Fatalf("got %v", v)
-	}
-}
-
 func TestR5R7NoClashHasAParsedExample(t *testing.T) {
 	p, f := mustCompile(t, "$$$A + 1"), mustCompile(t, "f($B)")
 	witness, result := decide([]*Pattern{p, f}, 2, 1)
@@ -59,30 +53,38 @@ func TestR6CoveringComesFirst(t *testing.T) {
 	}
 }
 
-func TestR4RequiredPairs(t *testing.T) {
-	if v, _ := Coexist(mustCompile(t, "log.Fatal($$$A)"), mustCompile(t, "panic($$$A)")); v != Escapes {
-		t.Fatalf("got %v", v)
-	}
-	if v, reason := Coexist(mustCompile(t, "$$$A + 1"), mustCompile(t, "panic($$$A)")); v != Undecided || reason != NoParse {
-		t.Fatalf("got %v %q", v, reason)
-	}
-}
-
-func TestR9SearchLimit(t *testing.T) {
-	saved := workLimit
-	workLimit = 10
-	defer func() { workLimit = saved }()
-	if v, reason := Clash(mustCompile(t, "$$$A + 1"), mustCompile(t, "f($B)")); v != Undecided || reason != Limit {
-		t.Fatalf("Clash got %v %q", v, reason)
-	}
-	if v, reason := Coexist(mustCompile(t, "$$$A + 1"), mustCompile(t, "panic($$$A)")); v != Undecided || reason != Limit {
-		t.Fatalf("Coexist got %v %q", v, reason)
+func TestR4R5RequiredPairs(t *testing.T) {
+	for _, c := range []struct {
+		a, b    string
+		verdict Verdict
+		reason  string
+	}{
+		{"$$$A + 1", "x", Escapes, ""},
+		{"$X", "$$$A + 1", Escapes, ""},
+		{"log.Fatal($$$A)", "panic($$$A)", Escapes, ""},
+		{"$$$A + 1", "panic($$$A)", Undecided, NoParse},
+	} {
+		if v, reason := Coexist(mustCompile(t, c.a), mustCompile(t, c.b)); v != c.verdict || reason != c.reason {
+			t.Errorf("%s and %s: got %v %q", c.a, c.b, v, reason)
+		}
 	}
 }
 
-func TestR5RootHole(t *testing.T) {
-	if v, _ := Coexist(mustCompile(t, "$X"), mustCompile(t, "$$$A + 1")); v != Escapes {
-		t.Fatalf("got %v", v)
+func TestR9SearchLimits(t *testing.T) {
+	for _, limit := range []struct {
+		name  string
+		value *int
+		to    int
+	}{{"workLimit", &workLimit, 10}, {"stateLimit", &stateLimit, 1}} {
+		saved := *limit.value
+		*limit.value = limit.to
+		if v, reason := Clash(mustCompile(t, "$$$A + 1"), mustCompile(t, "f($B)")); v != Undecided || reason != Limit {
+			t.Errorf("%s: Clash got %v %q", limit.name, v, reason)
+		}
+		if v, reason := Coexist(mustCompile(t, "$$$A + 1"), mustCompile(t, "panic($$$A)")); v != Undecided || reason != Limit {
+			t.Errorf("%s: Coexist got %v %q", limit.name, v, reason)
+		}
+		*limit.value = saved
 	}
 }
 
@@ -91,15 +93,6 @@ func TestR2StringPatternsStayReachable(t *testing.T) {
 		if v, d := Clash(mustCompile(t, required), mustCompile(t, "zzz")); v != Escapes {
 			t.Errorf("%s: got %v %q", required, v, d)
 		}
-	}
-}
-
-func TestR9StateLimit(t *testing.T) {
-	saved := stateLimit
-	stateLimit = 1
-	defer func() { stateLimit = saved }()
-	if v, reason := Clash(mustCompile(t, "$$$A + 1"), mustCompile(t, "f($B)")); v != Undecided || reason != Limit {
-		t.Fatalf("got %v %q", v, reason)
 	}
 }
 

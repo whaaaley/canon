@@ -184,45 +184,26 @@ func TestRun(t *testing.T) {
 		same(t, problems)
 	})
 
-	t.Run("quotes a path holding a newline so its problem stays on one line", func(t *testing.T) {
-		file := rules.File{Rules: []rules.Rule{{Name: "r1", Paths: []string{"*.go"}, Claims: []rules.Claim{{Op: "not contains", Value: "x"}}}}}
+	for _, c := range []struct {
+		name, paths, path string
+		files             map[string]string
+		want              string
+	}{
+		{"quotes a path holding a newline so its problem stays on one line", "*.go", "a\nb.go", map[string]string{"a\nb.go": "x"}, `r1: not contains "x" is held by "a\nb.go"`},
+		{"quotes a path holding a line separator so its problem stays on one line", "*.go", "a\u2028b.go", map[string]string{"a\u2028b.go": "x"}, `r1: not contains "x" is held by "a\u2028b.go"`},
+		{"quotes an unreadable path holding a newline so its problem stays on one line", "*.go", "a\nb.go", map[string]string{}, `"a\nb.go": cannot read: no such file`},
+		{"reports a governed file it cannot read", "a.go", "a.go", map[string]string{}, "a.go: cannot read: no such file"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			file := rules.File{Rules: []rules.Rule{{Name: "r1", Paths: []string{c.paths}, Claims: []rules.Claim{{Op: "not contains", Value: "x"}}}}}
 
-		problems, _, _ := Run(file, []string{"a\nb.go"}, holding(map[string]string{"a\nb.go": "x"}))
+			problems, _, _ := Run(file, []string{c.path}, holding(c.files))
 
-		if want := []string{`r1: not contains "x" is held by "a\nb.go"`}; !slices.Equal(problems, want) {
-			t.Fatalf("problems = %v, want %v", problems, want)
-		}
-	})
-
-	t.Run("quotes a path holding a line separator so its problem stays on one line", func(t *testing.T) {
-		file := rules.File{Rules: []rules.Rule{{Name: "r1", Paths: []string{"*.go"}, Claims: []rules.Claim{{Op: "not contains", Value: "x"}}}}}
-
-		problems, _, _ := Run(file, []string{"a\u2028b.go"}, holding(map[string]string{"a\u2028b.go": "x"}))
-
-		if want := []string{`r1: not contains "x" is held by "a\u2028b.go"`}; !slices.Equal(problems, want) {
-			t.Fatalf("problems = %v, want %v", problems, want)
-		}
-	})
-
-	t.Run("quotes an unreadable path holding a newline so its problem stays on one line", func(t *testing.T) {
-		file := rules.File{Rules: []rules.Rule{{Name: "r1", Paths: []string{"*.go"}, Claims: []rules.Claim{{Op: "not contains", Value: "x"}}}}}
-
-		problems, _, _ := Run(file, []string{"a\nb.go"}, holding(map[string]string{}))
-
-		if want := []string{`"a\nb.go": cannot read: no such file`}; !slices.Equal(problems, want) {
-			t.Fatalf("problems = %v, want %v", problems, want)
-		}
-	})
-
-	t.Run("reports a governed file it cannot read", func(t *testing.T) {
-		file := rules.File{Rules: []rules.Rule{{Name: "r1", Paths: []string{"a.go"}, Claims: []rules.Claim{{Op: "not contains", Value: "x"}}}}}
-
-		problems, _, _ := Run(file, []string{"a.go"}, holding(map[string]string{}))
-
-		if want := []string{"a.go: cannot read: no such file"}; !slices.Equal(problems, want) {
-			t.Fatalf("problems = %v, want %v", problems, want)
-		}
-	})
+			if want := []string{c.want}; !slices.Equal(problems, want) {
+				t.Fatalf("problems = %v, want %v", problems, want)
+			}
+		})
+	}
 }
 
 func TestRules(t *testing.T) {

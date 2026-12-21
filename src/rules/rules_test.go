@@ -131,14 +131,6 @@ func TestLoad(t *testing.T) {
 		}
 	})
 
-	t.Run("reports a missing uses list", func(t *testing.T) {
-		problems, err := load(t, "version = 4\nignore = []\n[keys]\n"+rule)
-
-		if want := []string{"missing top-level uses"}; err != nil || !slices.Equal(problems, want) {
-			t.Fatalf("problems %v err %v, want %v", problems, err, want)
-		}
-	})
-
 	removed := []struct {
 		name, field string
 	}{
@@ -162,50 +154,16 @@ func TestLoad(t *testing.T) {
 		})
 	}
 
-	t.Run("reports unclaimed as an unknown top-level key", func(t *testing.T) {
-		problems, err := load(t, "version = 4\nignore = []\nuses = []\nunclaimed = []\n[keys]\n"+rule)
-
-		if want := []string{"unknown top-level key unclaimed"}; err != nil || !slices.Equal(problems, want) {
-			t.Fatalf("problems %v err %v, want %v", problems, err, want)
-		}
-	})
-
-	t.Run("reports a rule missing its paths", func(t *testing.T) {
-		problems, err := load(t, header+"[[rule]]\ntitle = \"t\"\nwhy = \"reason\"\nclaims = [{ op = \"contains\", value = \"x\" }]\n")
-
-		if want := []string{"\"t\": missing paths"}; err != nil || !slices.Equal(problems, want) {
-			t.Fatalf("problems %v err %v, want %v", problems, err, want)
-		}
-	})
-
-	t.Run("reports a rule with no check", func(t *testing.T) {
-		problems, err := load(t, header+"[[rule]]\ntitle = \"t\"\npaths = [\"a\"]\nwhy = \"reason\"\n")
-
-		if want := []string{"\"t\": states no check"}; err != nil || !slices.Equal(problems, want) {
-			t.Fatalf("problems %v err %v, want %v", problems, err, want)
-		}
-	})
-
-	t.Run("reports duplicate rule titles", func(t *testing.T) {
-		problems, err := load(t, header+rule+rule)
-
-		if want := []string{"\"t\": used by 2 rules"}; err != nil || !slices.Equal(problems, want) {
-			t.Fatalf("problems %v err %v, want %v", problems, err, want)
-		}
-	})
-
-	t.Run("reports a kind that is not file or dir", func(t *testing.T) {
-		problems, err := load(t, header+rule+"kind = \"link\"\n")
-
-		if want := []string{"\"t\": kind must be file or dir"}; err != nil || !slices.Equal(problems, want) {
-			t.Fatalf("problems %v err %v, want %v", problems, err, want)
-		}
-	})
-
 	schema := []struct {
 		name, text string
 		want       []string
 	}{
+		{"reports a missing uses list", "version = 4\nignore = []\n[keys]\n" + rule, []string{"missing top-level uses"}},
+		{"reports unclaimed as an unknown top-level key", "version = 4\nignore = []\nuses = []\nunclaimed = []\n[keys]\n" + rule, []string{"unknown top-level key unclaimed"}},
+		{"reports a rule missing its paths", header + "[[rule]]\ntitle = \"t\"\nwhy = \"reason\"\nclaims = [{ op = \"contains\", value = \"x\" }]\n", []string{"\"t\": missing paths"}},
+		{"reports a rule with no check", header + "[[rule]]\ntitle = \"t\"\npaths = [\"a\"]\nwhy = \"reason\"\n", []string{"\"t\": states no check"}},
+		{"reports duplicate rule titles", header + rule + rule, []string{"\"t\": used by 2 rules"}},
+		{"reports a kind that is not file or dir", header + rule + "kind = \"link\"\n", []string{"\"t\": kind must be file or dir"}},
 		{"reports a missing ignore list", "version = 4\nuses = []\n[keys]\n" + rule, []string{"missing top-level ignore"}},
 		{"reports a missing keys table", "version = 4\nignore = []\nuses = []\n" + rule, []string{"missing top-level keys"}},
 		{"reports an ignore list that is not strings", "version = 4\nignore = [1]\nuses = []\n[keys]\n" + rule, []string{"top-level ignore must be an array of strings"}},

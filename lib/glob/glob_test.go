@@ -108,49 +108,26 @@ func TestPatternMatch(t *testing.T) {
 		}
 	})
 
-	t.Run("refuses a repeated capture bound to two segments", func(t *testing.T) {
-		tmpl, err := Parse("{a}/{a}.go")
-		if err != nil {
-			t.Fatal(err)
-		}
+	for _, c := range []struct {
+		name, pattern, path string
+		want                map[string]string
+	}{
+		{"refuses a repeated capture bound to two segments", "{a}/{a}.go", "x/y.go", nil},
+		{"matches a repeated capture bound to one segment", "{a}/{a}.go", "x/x.go", map[string]string{"a": "x"}},
+		{"binds a capture whose segment meets its limit", "src/providers/{p:matches(ai$)}", "src/providers/openai", map[string]string{"p": "openai"}},
+		{"refuses a segment outside its capture's limit", "src/providers/{p:matches(ai$)}", "src/providers/stripe", nil},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			tmpl, err := Parse(c.pattern)
+			if err != nil {
+				t.Fatal(err)
+			}
 
-		if _, ok := tmpl.Match("x/y.go"); ok {
-			t.Fatal("Match = true, want false")
-		}
-	})
-
-	t.Run("matches a repeated capture bound to one segment", func(t *testing.T) {
-		tmpl, err := Parse("{a}/{a}.go")
-		if err != nil {
-			t.Fatal(err)
-		}
-
-		if got, ok := tmpl.Match("x/x.go"); !ok || got["a"] != "x" {
-			t.Fatalf("Match = %v, %v, want a=x", got, ok)
-		}
-	})
-
-	t.Run("binds a capture whose segment meets its limit", func(t *testing.T) {
-		tmpl, err := Parse("src/providers/{p:matches(ai$)}")
-		if err != nil {
-			t.Fatal(err)
-		}
-
-		if got, ok := tmpl.Match("src/providers/openai"); !ok || got["p"] != "openai" {
-			t.Fatalf("Match = %v, %v, want p=openai", got, ok)
-		}
-	})
-
-	t.Run("refuses a segment outside its capture's limit", func(t *testing.T) {
-		tmpl, err := Parse("src/providers/{p:matches(ai$)}")
-		if err != nil {
-			t.Fatal(err)
-		}
-
-		if _, ok := tmpl.Match("src/providers/stripe"); ok {
-			t.Fatal("Match = true, want false")
-		}
-	})
+			if got, ok := tmpl.Match(c.path); ok != (c.want != nil) || ok && !maps.Equal(got, c.want) {
+				t.Fatalf("Match = %v, %v, want %v", got, ok, c.want)
+			}
+		})
+	}
 }
 
 func TestMatchesSegments(t *testing.T) {

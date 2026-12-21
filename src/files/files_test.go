@@ -10,18 +10,25 @@ import (
 )
 
 func TestList(t *testing.T) {
-	t.Run("lists every file at any depth as a path relative to the root", func(t *testing.T) {
-		root := testtree.With(t, map[string]string{"a.txt": "", "src/cli/cli.go": ""})
+	for _, c := range []struct {
+		name  string
+		files map[string]string
+		want  []string
+	}{
+		{"lists every file at any depth as a path relative to the root", map[string]string{"a.txt": "", "src/cli/cli.go": ""}, []string{"a.txt", "src/cli/cli.go"}},
+		{"treats a .git folder like any other folder", map[string]string{"a.txt": "", ".git/HEAD": ""}, []string{".git/HEAD", "a.txt"}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			got, err := List(testtree.With(t, c.files), nil, nil)
 
-		got, err := List(root, nil, nil)
-
-		if err != nil {
-			t.Fatal(err)
-		}
-		if want := []string{"a.txt", "src/cli/cli.go"}; !slices.Equal(got, want) {
-			t.Fatalf("List = %v, want %v", got, want)
-		}
-	})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if !slices.Equal(got, c.want) {
+				t.Fatalf("List = %v, want %v", got, c.want)
+			}
+		})
+	}
 
 	t.Run("refuses an ignore pattern it cannot read", func(t *testing.T) {
 		root := testtree.With(t, map[string]string{"a.txt": ""})
@@ -71,19 +78,6 @@ func TestList(t *testing.T) {
 			t.Fatal(err)
 		}
 		if want := []string{"a.txt"}; !slices.Equal(got, want) {
-			t.Fatalf("List = %v, want %v", got, want)
-		}
-	})
-
-	t.Run("treats a .git folder like any other folder", func(t *testing.T) {
-		root := testtree.With(t, map[string]string{"a.txt": "", ".git/HEAD": ""})
-
-		got, err := List(root, nil, nil)
-
-		if err != nil {
-			t.Fatal(err)
-		}
-		if want := []string{".git/HEAD", "a.txt"}; !slices.Equal(got, want) {
 			t.Fatalf("List = %v, want %v", got, want)
 		}
 	})

@@ -219,39 +219,28 @@ func TestCheckReads(t *testing.T) {
 		}
 	})
 
-	t.Run("refuses a governed path whose folder is a symlink", func(t *testing.T) {
-		root := testtree.With(t, map[string]string{"real/a.txt": "x"})
-		testtree.Symlink(t, filepath.Join(root, "real"), filepath.Join(root, "src"))
+	for _, c := range []struct {
+		name, file, target, link, read string
+	}{
+		{"refuses a governed path whose folder is a symlink", "real/a.txt", "real", "src", "src/a.txt"},
+		{"refuses a nested symlinked subfolder", "real/c.txt", "real", "a/sub", "a/sub/c.txt"},
+		{"refuses a governed file replaced by a symlink", "secret.txt", "secret.txt", "a.txt", "a.txt"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			root := testtree.With(t, map[string]string{c.file: "x", "a/ok.txt": "ok"})
+			testtree.Symlink(t, filepath.Join(root, c.target), filepath.Join(root, c.link))
 
-		_, err := readFrom(t, root, "src/a.txt")
+			if _, err := readFrom(t, root, c.read); err == nil {
+				t.Fatalf("read %s through a symlink", c.read)
+			}
+		})
+	}
 
-		if err == nil {
-			t.Fatal("read through a symlinked folder")
-		}
-	})
-
-	t.Run("refuses a nested symlinked subfolder and reads multiple nested files under one check", func(t *testing.T) {
-		root := testtree.With(t, map[string]string{"real/c.txt": "x", "a/ok.txt": "ok"})
-		testtree.Symlink(t, filepath.Join(root, "real"), filepath.Join(root, "a/sub"))
-		if _, err := readFrom(t, root, "a/sub/c.txt"); err == nil {
-			t.Fatal("read through a nested symlinked folder")
-		}
-
+	t.Run("reads multiple nested files under one check", func(t *testing.T) {
 		files := rulesWith(rule("Rule one", `["src/**"]`, `claims = [{ op = "contains", value = "deep" }, { op = "not contains", value = "bad" }]`))
 		files["src/nested/deep/file.go"] = "package deep\n"
 		code, out := run(t, files, "check")
 		expect(t, code, out, 0)
-	})
-
-	t.Run("refuses a governed file replaced by a symlink", func(t *testing.T) {
-		root := testtree.With(t, map[string]string{"secret.txt": "x"})
-		testtree.Symlink(t, filepath.Join(root, "secret.txt"), filepath.Join(root, "a.txt"))
-
-		_, err := readFrom(t, root, "a.txt")
-
-		if err == nil {
-			t.Fatal("read through a symlink")
-		}
 	})
 }
 
@@ -265,11 +254,16 @@ func TestCheckSchema(t *testing.T) {
 		expect(t, code, out, 1, "line")
 	})
 
-	t.Run("reports an unknown key in a rule with its quoted title", func(t *testing.T) {
-		code, out := run(t, rulesWith(rule("Rule one", `["src/**"]`, `claims = [{ op = "contains", value = "package" }]`, `owner = "x"`)), "check")
+	for _, c := range []struct{ name, key, want string }{
+		{"reports an unknown key in a rule with its quoted title", `owner = "x"`, "owner"},
+		{"reports id as an unknown key", `id = "R-1"`, "unknown key id"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			code, out := run(t, rulesWith(rule("Rule one", `["src/**"]`, `claims = [{ op = "contains", value = "package" }]`, c.key)), "check")
 
-		expect(t, code, out, 1, `"Rule one"`, "owner")
-	})
+			expect(t, code, out, 1, `"Rule one"`, c.want)
+		})
+	}
 
 	t.Run("reports an unknown top-level key", func(t *testing.T) {
 		files := rulesWith(rule("Rule one", `["src/**"]`, `claims = [{ op = "contains", value = "package" }]`))
@@ -294,29 +288,19 @@ func TestCheckSchema(t *testing.T) {
 		expect(t, code, out, 1, "rule 1", "title")
 	})
 
-	t.Run("reports a missing top-level list", func(t *testing.T) {
-		files := rulesWith(rule("Rule one", `["src/**"]`, `claims = [{ op = "contains", value = "package" }]`))
-		files["canon.toml"] = strings.Replace(files["canon.toml"], "[keys]\n\"code.layout\" = { scope = \"file\" }\n\"code.lines\" = { scope = \"file\" }\n", "", 1)
+	for _, c := range []struct{ name, old, new, want string }{
+		{"reports a missing top-level list", "[keys]\n\"code.layout\" = { scope = \"file\" }\n\"code.lines\" = { scope = \"file\" }\n", "", "keys"},
+		{"reports a top-level list that is not an array of strings", "ignore = []", "ignore = [1]", "ignore"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			files := rulesWith(rule("Rule one", `["src/**"]`, `claims = [{ op = "contains", value = "package" }]`))
+			files["canon.toml"] = strings.Replace(files["canon.toml"], c.old, c.new, 1)
 
-		code, out := run(t, files, "check")
+			code, out := run(t, files, "check")
 
-		expect(t, code, out, 1, "keys")
-	})
-
-	t.Run("reports a top-level list that is not an array of strings", func(t *testing.T) {
-		files := rulesWith(rule("Rule one", `["src/**"]`, `claims = [{ op = "contains", value = "package" }]`))
-		files["canon.toml"] = strings.Replace(files["canon.toml"], "ignore = []", "ignore = [1]", 1)
-
-		code, out := run(t, files, "check")
-
-		expect(t, code, out, 1, "ignore")
-	})
-
-	t.Run("reports id as an unknown key", func(t *testing.T) {
-		code, out := run(t, rulesWith(rule("Rule one", `["src/**"]`, `id = "R-1"`, `claims = [{ op = "contains", value = "package" }]`)), "check")
-
-		expect(t, code, out, 1, `"Rule one"`, "unknown key id")
-	})
+			expect(t, code, out, 1, c.want)
+		})
+	}
 
 	t.Run("reports an empty title", func(t *testing.T) {
 		code, out := run(t, rulesWith(rule("", `["src/**"]`, `claims = [{ op = "contains", value = "package" }]`)), "check")
@@ -425,17 +409,16 @@ func TestCheckConflicts(t *testing.T) {
 		expect(t, code, out, 1, "code.layout: rules mix text and number values")
 	})
 
-	t.Run("passes clashing value rules on rules sharing no file", func(t *testing.T) {
-		code, out := run(t, rulesWith(rule("Rule one", `["src/**"]`, `rules = [{ key = "code.layout", op = "=", value = "one" }]`), rule("Rule two", `["README.md"]`, `rules = [{ key = "code.layout", op = "=", value = "split" }]`)), "check")
+	for _, c := range []struct{ name, one, two string }{
+		{"passes clashing value rules on rules sharing no file", `rules = [{ key = "code.layout", op = "=", value = "one" }]`, `rules = [{ key = "code.layout", op = "=", value = "split" }]`},
+		{"passes opposing text claims on rules sharing no file", `claims = [{ op = "contains", value = "package" }]`, `claims = [{ op = "not contains", value = "package" }]`},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			code, out := run(t, rulesWith(rule("Rule one", `["src/**"]`, c.one), rule("Rule two", `["README.md"]`, c.two)), "check")
 
-		expect(t, code, out, 0)
-	})
-
-	t.Run("passes opposing text claims on rules sharing no file", func(t *testing.T) {
-		code, out := run(t, rulesWith(rule("Rule one", `["src/**"]`, `claims = [{ op = "contains", value = "package" }]`), rule("Rule two", `["README.md"]`, `claims = [{ op = "not contains", value = "package" }]`)), "check")
-
-		expect(t, code, out, 0)
-	})
+			expect(t, code, out, 0)
+		})
+	}
 
 	t.Run("passes opposing pattern claims on rules sharing no file", func(t *testing.T) {
 		code, out := run(t, rulesWith(rule("Rule one", `["src/**"]`, `claims = [{ op = "matches", pattern = "package" }]`), rule("Rule two", `["README.md"]`, `claims = [{ op = "not matches", pattern = "package" }]`), packagePattern), "check")
@@ -485,16 +468,20 @@ func TestShow(t *testing.T) {
 		}
 	})
 
-	t.Run("matches a path written with a leading ./", func(t *testing.T) {
-		files := rulesWith(rule("Rule one", `["src/**"]`, `claims = [{ op = "contains", value = "package" }]`))
+	for _, c := range []struct{ name, paths, path, want string }{
+		{"matches a path written with a leading ./", `["src/**"]`, "./src/a.go", "\"Rule one\"\n  why: reason\nhint: 1 matching rule\nnext: follow the rule printed above, then run canon check\n"},
+		{"leaves out a rule whose ! pattern removes the path", `["src/**", "!src/a.go"]`, "src/a.go", "hint: no matching rules\nnext: run canon check after editing\n"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			files := rulesWith(rule("Rule one", c.paths, `claims = [{ op = "contains", value = "package" }]`))
 
-		code, out := project(t, files).run(t, "show", "./src/a.go")
+			code, out := project(t, files).run(t, "show", c.path)
 
-		want := "\"Rule one\"\n  why: reason\nhint: 1 matching rule\nnext: follow the rule printed above, then run canon check\n"
-		if code != 0 || out != want {
-			t.Fatalf("exit %d, output %q, want %q", code, out, want)
-		}
-	})
+			if code != 0 || out != c.want {
+				t.Fatalf("exit %d, output %q, want %q", code, out, c.want)
+			}
+		})
+	}
 
 	t.Run("leaves the caller's arguments as given", func(t *testing.T) {
 		at := project(t, rulesWith(rule("Rule one", `["src/**"]`, `claims = [{ op = "contains", value = "package" }]`)))
@@ -504,17 +491,6 @@ func TestShow(t *testing.T) {
 
 		if args[1] != "./src/a.go" {
 			t.Fatalf("args[1] = %q, want ./src/a.go", args[1])
-		}
-	})
-
-	t.Run("leaves out a rule whose ! pattern removes the path", func(t *testing.T) {
-		files := rulesWith(rule("Rule one", `["src/**", "!src/a.go"]`, `claims = [{ op = "contains", value = "package" }]`))
-
-		code, out := project(t, files).run(t, "show", "src/a.go")
-
-		want := "hint: no matching rules\nnext: run canon check after editing\n"
-		if code != 0 || out != want {
-			t.Fatalf("exit %d, output %q, want %q", code, out, want)
 		}
 	})
 
@@ -602,27 +578,18 @@ func TestCheckForbiddenAndIf(t *testing.T) {
 }
 
 func TestRuleWhyOutput(t *testing.T) {
-	t.Run("prints single-line why beneath a violated rule", func(t *testing.T) {
-		files := rulesWith(rule("No panic", `["src/**"]`, `claims = [{ op = "not contains", value = "package" }]`, `why = "Return errors instead of panicking."`))
+	for _, c := range []struct{ name, title, why, want string }{
+		{"prints single-line why beneath a violated rule", "No panic", `why = "Return errors instead of panicking."`, "\n  why: Return errors instead of panicking.\n"},
+		{"prints multi-line why beneath a violated rule whose title contains a colon", "Errors: no panic", "why = \"\"\"\nFirst line.\n\nSecond line.\n\"\"\"", "\n  why: First line.\n\n  Second line.\n"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			files := rulesWith(rule(c.title, `["src/**"]`, `claims = [{ op = "not contains", value = "package" }]`, c.why))
 
-		code, out := run(t, files, "check")
+			code, out := run(t, files, "check")
 
-		expect(t, code, out, 1,
-			`"No panic": not contains "package" is held by src/a.go, src/b.go`,
-			"\n  why: Return errors instead of panicking.\n",
-		)
-	})
-
-	t.Run("prints multi-line why beneath a violated rule whose title contains a colon", func(t *testing.T) {
-		files := rulesWith(rule("Errors: no panic", `["src/**"]`, `claims = [{ op = "not contains", value = "package" }]`, "why = \"\"\"\nFirst line.\n\nSecond line.\n\"\"\""))
-
-		code, out := run(t, files, "check")
-
-		expect(t, code, out, 1,
-			`"Errors: no panic": not contains "package" is held by src/a.go, src/b.go`,
-			"\n  why: First line.\n\n  Second line.\n",
-		)
-	})
+			expect(t, code, out, 1, `"`+c.title+`": not contains "package" is held by src/a.go, src/b.go`, c.want)
+		})
+	}
 
 	t.Run("reports missing why as a schema problem", func(t *testing.T) {
 		table := strings.Replace(rule("No why", `["src/**"]`, `claims = [{ op = "contains", value = "package" }]`), "why = \"reason\"\n", "", 1)
