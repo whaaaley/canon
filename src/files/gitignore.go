@@ -1,6 +1,7 @@
 package files
 
 import (
+	"bytes"
 	"regexp"
 	"strings"
 )
@@ -99,8 +100,8 @@ type GitIgnore struct {
 
 func ParseGitIgnore(content []byte) *GitIgnore {
 	g := &GitIgnore{}
-	for line := range strings.SplitSeq(string(content), "\n") {
-		line = strings.TrimSuffix(line, "\r")
+	for raw := range bytes.SplitSeq(content, []byte("\n")) {
+		line := string(bytes.TrimSuffix(bytes.TrimSuffix(raw, []byte("\r")), []byte("\r")))
 		line = trimTrailingSpaces(line)
 		if line == "" || strings.HasPrefix(line, "#") {
 			continue

@@ -115,4 +115,7 @@ func TestGitIgnoreReadsPastALongLine(t *testing.T) {
 	if !g.Ignored("plain.txt", false) {
 		t.Fatal("a rule after a 70000-byte line was dropped")
 	}
+	if !ParseGitIgnore([]byte("plain.txt\r\r\n")).Ignored("plain.txt", false) {
+		t.Fatal("a line ending in two carriage returns lost its match")
+	}
 }
