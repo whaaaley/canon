@@ -77,21 +77,17 @@ func TestCheckReadsUnix(t *testing.T) {
 }
 
 func TestRefusesWhatItCannotReadUnix(t *testing.T) {
-	for _, command := range []string{"check", "uncovered"} {
-		for blocked, says := range map[string]string{".gitignore": "canon could not read .gitignore", "src": "canon could not list the project's files", ".": "canon could not read .gitignore"} {
-			files := rulesWith(rule("Rule one", `["src/**"]`, `claims = [{ op = "not contains", value = "panic(" }]`))
-			files["canon.toml"] = strings.Replace(files["canon.toml"], "uses = []", "uses = []\ngitignore = true", 1)
-			files[".gitignore"] = "*.md\n"
-			at := project(t, files)
-			mode := os.FileMode(0)
-			if blocked == "." {
-				mode = 0o100
-			}
-			if err := os.Chmod(filepath.Join(at.root, blocked), mode); err != nil {
-				t.Fatal(err)
-			}
-			t.Cleanup(func() { os.Chmod(filepath.Join(at.root, blocked), 0o755) })
+	for blocked, says := range map[string]string{".gitignore": "canon could not read .gitignore", "src": "canon could not list the project's files", ".": "canon could not read .gitignore"} {
+		files := rulesWith(rule("Rule one", `["src/**"]`, `claims = [{ op = "not contains", value = "panic(" }]`))
+		files["canon.toml"] = strings.Replace(files["canon.toml"], "uses = []", "uses = []\ngitignore = true", 1)
+		files[".gitignore"] = "*.md\n"
+		at := project(t, files)
+		if err := os.Chmod(filepath.Join(at.root, blocked), 0o100); err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { os.Chmod(filepath.Join(at.root, blocked), 0o755) })
 
+		for _, command := range []string{"check", "uncovered"} {
 			code, out := at.run(t, command)
 
 			expect(t, code, out, 2, says)
