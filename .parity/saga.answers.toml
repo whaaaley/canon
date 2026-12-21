@@ -6,6 +6,11 @@ why = "saga is a Rust workspace and canon a Go module, so each sets up and check
 verdict = "project"
 behavior = "canon's CI runs Go's checks"
 
+[[files.".github/workflows/check.yaml".553da8a0020e]]
+why = "Every project checks pushed commit messages with motto and its own GitHub page in CI, and saga has yet to add both steps."
+verdict = "align"
+notes = "saga's window libraries step is its own."
+
 [[files.".github/workflows/check.yaml".67dd57de9c22]]
 why = "canon is a Go module that runs on three platforms, so its CI sets up Go, runs its coverage, rules and chart checks, and tests on Linux, macOS and Windows."
 verdict = "project"
@@ -15,10 +20,6 @@ behavior = "canon's CI runs Go's checks on three platforms"
 why = "canon is a Go module that runs on three platforms, so its CI sets up Go, runs its coverage, rules and chart checks, and tests on Linux, macOS and Windows."
 verdict = "project"
 behavior = "canon's CI runs Go's checks on three platforms"
-
-[[files.".github/workflows/check.yaml".ad1531b964af]]
-why = "Every project checks each commit a push or pull request brings with motto in CI, and saga has yet to add the step; saga's window libraries step is its own."
-verdict = "align"
 [files.".github/workflows/release.yaml"]
 
 [[files.".github/workflows/release.yaml".0a8f8618ac2f]]
