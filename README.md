@@ -277,6 +277,7 @@ Run each check from the repository's root:
   Tests that need files build them in their own temporary folders, and the Path checks also run every case in `fixtures/path`, and `lib/glob` runs every vector in `lib/glob/testdata`.
 - `scripts/check coverage` runs the `lib/` tests with coverage and fails when any part is under 100% of statements.
 - `scripts/check decisions` runs `canon check` on canon's own rules.
+- `scripts/check github` checks the GitHub page with `gh`: a description of 115 to 140 characters, a website, at least five topics including `go`, and the README's badge block.
 - `scripts/check bce` builds with the bounds-check report and fails when any hot file has more bounds checks than the count it pins.
 - `scripts/check chart` fails unless `results.json` measures the newest release tag at the commit it points at, and each README chart URL names the latest commit that changed its SVG. It needs full Git history.
 
