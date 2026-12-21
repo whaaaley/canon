@@ -3,7 +3,6 @@ package files
 import (
 	"bufio"
 	"bytes"
-	"fmt"
 	"regexp"
 	"strings"
 )
@@ -14,7 +13,19 @@ type gitRule struct {
 	dirOnly bool
 }
 
-var slashFree = map[string]string{"punct": `!-.:-@\[-` + "`" + `{-~`, "graph": `!-.0-~`, "print": ` -.0-~`}
+const nothing = `[^\x00-\x{10FFFF}]`
+
+var named = map[string]string{
+	"alnum": "[:alnum:]", "alpha": "[:alpha:]", "blank": "[:blank:]", "cntrl": "[:cntrl:]", "digit": "[:digit:]", "lower": "[:lower:]",
+	"space": "[:space:]", "upper": "[:upper:]", "xdigit": "[:xdigit:]", "punct": "!-.:-@\\[-`{-~", "graph": "!-.0-~", "print": " -.0-~",
+}
+
+func hexByte(b *strings.Builder, c byte) {
+	const digits = "0123456789abcdef"
+	b.WriteString(`\x`)
+	b.WriteByte(digits[c>>4])
+	b.WriteByte(digits[c&15])
+}
 
 func bracket(glob string) (string, int) {
 	var b strings.Builder
@@ -23,48 +34,58 @@ func bracket(glob string) (string, int) {
 	if negate {
 		i++
 	}
+	member := func() byte {
+		if glob[i] == '\\' && i+1 < len(glob) {
+			i++
+		}
+		i++
+		return glob[i-1]
+	}
 	for first := true; i < len(glob); first = false {
-		c := glob[i]
-		switch {
-		case c == ']' && !first:
-			if negate {
+		if glob[i] == ']' && !first {
+			switch {
+			case negate:
 				return "[^/" + b.String() + "]", i + 1
+			case b.Len() == 0:
+				return nothing, i + 1
 			}
 			return "[" + b.String() + "]", i + 1
-		case c == '[' && strings.HasPrefix(glob[i:], "[:"):
+		}
+		if strings.HasPrefix(glob[i:], "[:") {
 			end := strings.Index(glob[i+2:], ":]")
 			if end < 0 {
 				return "", 0
 			}
-			name := glob[i+2 : i+2+end]
-			if set, ok := slashFree[name]; ok && !negate {
-				b.WriteString(set)
-			} else {
-				b.WriteString("[:" + name + ":]")
+			set, ok := named[glob[i+2:i+2+end]]
+			if !ok {
+				return nothing, len(glob)
 			}
+			if negate && set[0] != '[' {
+				set = "[:" + glob[i+2:i+2+end] + ":]"
+			}
+			b.WriteString(set)
 			i += end + 4
 			continue
-		case c == '\\' && i+1 < len(glob):
+		}
+		lo := member()
+		hi := lo
+		if i+1 < len(glob) && glob[i] == '-' && glob[i+1] != ']' {
 			i++
-			c = glob[i]
+			hi = member()
 		}
-		lo, hi := c, c
-		if i+2 < len(glob) && glob[i+1] == '-' && glob[i+2] != ']' {
-			hi = glob[i+2]
-			i += 2
+		if !negate && lo <= '/' && '/' <= hi {
+			if lo <= '.' {
+				hexByte(&b, lo)
+				b.WriteByte('-')
+				hexByte(&b, '.')
+			}
+			lo = '0'
 		}
-		for _, r := range [][2]byte{{lo, min(hi, '.')}, {max(lo, '0'), hi}} {
-			if negate {
-				r = [2]byte{lo, hi}
-			}
-			if r[0] <= r[1] {
-				b.WriteString(`\x` + fmt.Sprintf("%02x", r[0]) + `-\x` + fmt.Sprintf("%02x", r[1]))
-			}
-			if negate {
-				break
-			}
+		if lo <= hi {
+			hexByte(&b, lo)
+			b.WriteByte('-')
+			hexByte(&b, hi)
 		}
-		i++
 	}
 	return "", 0
 }
@@ -146,7 +167,7 @@ func globRegexp(glob string) string {
 			b.WriteString("[^/]*")
 		case c == '?':
 			b.WriteString("[^/]")
-		case c == '[':
+		case c == '[' && strings.IndexByte(glob[i+1:], ']') >= 0:
 			class, n := bracket(glob[i:])
 			if n == 0 {
 				b.WriteString(`\[`)

@@ -78,6 +78,14 @@ func TestGitIgnoreBrackets(t *testing.T) {
 		{"a[[:punct:]]b", "a-b", true},
 		{"[a-c].txt", "b.txt", true},
 		{"[a-c].txt", "d.txt", false},
+		{"a[/]x[bc]", "ax", false},
+		{"a[/]x[bc]", "ab", false},
+		{"[[:ascii:]]q", "aq", false},
+		{"[[:word:]]q", "aq", false},
+		{"[A-\\]]q", "Aq", true},
+		{"[A-\\]]q", "Zq", true},
+		{"[A-\\]]q", "]q", true},
+		{"[A-\\]]q", "aq", false},
 	} {
 		if got := ParseGitIgnore([]byte(c.pattern+"\n")).Ignored(c.path, false); got != c.want {
 			t.Errorf("%q against %q = %v, want %v", c.pattern, c.path, got, c.want)
