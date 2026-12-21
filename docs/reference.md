@@ -203,7 +203,8 @@ canon reads only the current format.
 - `hits` and `misses` each list at least one text.
   `canon check` reports a hit the regex does not match and a miss it does match, so a wrong regex fails before any file is read.
   Each sample is tested as if it were a whole file's contents.
-- `matches` and `not matches` take `pattern` and never `value`. `contains` and `not contains` take `value` and never `pattern`.
+- `matches` and `not matches` take `pattern` and never `value`.
+  `contains` and `not contains` take `value` and never `pattern`.
 - A pattern no claim names is reported as `patterns.<name>: no claim uses it`.
 - A problem names the pattern and shows its regex: `"No legacy handling": not matches legacy ('(?i)legacy') is held by src/a.go`.
 
@@ -262,7 +263,9 @@ misses = ["func f() { recover() }"]
 
 #### Cross-file Text
 
-A `sync` entry compares captures from one source file with captures from each regular file governed by the rule. Use `relation = "subset"` to require every source value in each target. Use `relation = "equal"` to also reject extra target values.
+A `sync` entry compares captures from one source file with captures from each regular file governed by the rule.
+Use `relation = "subset"` to require every source value in each target.
+Use `relation = "equal"` to also reject extra target values.
 
 ```toml
 [[rule]]
@@ -274,12 +277,25 @@ The example uses the format version Canon accepts.
 """
 ```
 
-- `path` names a literal regular file under the project root. `path`, `source`, `target` and `relation` are required. The source must be visible after applying ignore patterns and skipping symlinks.
-- `source` and `target` are regexes with exactly one capture group. Optional `source_within` and `target_within` regexes also take one capture group. Each captured region is a separate input to the item pattern, with its own start and end anchors.
-- Captures compare byte for byte. An empty capture is a value, the empty text. Duplicate values count once. A source with no items or a supplied region pattern with no matches fails. A target with no items is an empty set. An unmatched capture fails. Each side allows up to 1,024 regions and 1,024 item matches per file before deduplication.
-- A rule with `sync` needs a regular-file match for each positive path pattern after exclusions. Gates can skip the comparison for a matched file. A rule with `sync` cannot use `kind = "dir"` or `forbidden = true`.
+- `path` names a literal regular file under the project root.
+  `path`, `source`, `target` and `relation` are required.
+  The source must be visible after applying ignore patterns and skipping symlinks.
+- `source` and `target` are regexes with exactly one capture group.
+  Optional `source_within` and `target_within` regexes also take one capture group.
+  Each captured region is a separate input to the item pattern, with its own start and end anchors.
+- Captures compare byte for byte.
+  An empty capture is a value, the empty text.
+  Duplicate values count once.
+  A source with no items or a supplied region pattern with no matches fails.
+  A target with no items is an empty set.
+  An unmatched capture fails.
+  Each side allows up to 1,024 regions and 1,024 item matches per file before deduplication.
+- A rule with `sync` needs a regular-file match for each positive path pattern after exclusions.
+  Gates can skip the comparison for a matched file.
+  A rule with `sync` cannot use `kind = "dir"` or `forbidden = true`.
 
-Canon compares the captured contents during `check`. The `sync` check does not take part in rule clash analysis.
+Canon compares the captured contents during `check`.
+The `sync` check does not take part in rule clash analysis.
 
 ### Value
 
@@ -422,7 +438,8 @@ A gate that is off on the tree makes every rule under it pass, so gated rules ar
 - **Path against Path.** An `exists` target clashes with a `forbidden` rule, with an `absent` list of the same rule, or with an `absent` list of another rule whose `paths` begin with the requiring rule's patterns in the same order, so every file binds its captures through the same pattern in both, when every path the target can name is one the other bans, and the banning rule has no `kind`.
   An `exists` target can be met by a file or by a folder holding one, so a ban limited to one kind is not compared.
 
-For regex-based Text and Path comparisons, Canon searches two state machines together for a string the first accepts and the second rejects. This searches the intersection of the first pattern and the complement of the second.
+For regex-based Text and Path comparisons, Canon searches two state machines together for a string the first accepts and the second rejects.
+This searches the intersection of the first pattern and the complement of the second.
 
 A clash line reads:
 

@@ -89,7 +89,8 @@ It opens each governed file relative to its folder with symlinks refused: throug
 ## A first run
 
 1. Write `canon.toml` with `version = 4`, the `ignore` and `uses` lists, a `[keys]` table and your first rules, as [The rules file](docs/reference.md#the-rules-file) shows.
-2. Run `canon check`. It prints each problem on its own line.
+2. Run `canon check`.
+   It prints each problem on its own line.
 3. Fix each problem by changing the governed files or the rules, and run `canon check` again until it exits 0.
 
 ## Usage
@@ -145,10 +146,15 @@ FILES
 
 ## What it does
 
-Canon needs no version control. It checks the tree under the folder containing `canon.toml` or `.canon/`, skips ignored paths and symlinks, and reports invalid rules, conflicts, stale patterns, and file violations.
+Canon needs no version control.
+It checks the tree under the folder containing `canon.toml` or `.canon/`, skips ignored paths and symlinks, and reports invalid rules, conflicts, stale patterns, and file violations.
 
 - [Rules file](docs/reference.md#the-rules-file) covers required fields, project keys, and rejected alternatives.
-- [Text](docs/reference.md#text) checks file contents. Required claims need a match in at least one governed file. A `matches` or `not matches` claim names a [pattern](docs/reference.md#named-patterns) defined once with texts it must and must not match, and `canon check` tests those samples. Add `each = true` to a `contains` or `matches` claim to require it in every governed file. [Cross-file checks](docs/reference.md#cross-file-text) compare captured values.
+- [Text](docs/reference.md#text) checks file contents.
+  Required claims need a match in at least one governed file.
+  A `matches` or `not matches` claim names a [pattern](docs/reference.md#named-patterns) defined once with texts it must and must not match, and `canon check` tests those samples.
+  Add `each = true` to a `contains` or `matches` claim to require it in every governed file.
+  [Cross-file checks](docs/reference.md#cross-file-text) compare captured values.
 - [Value](docs/reference.md#value) checks whether declared constraints agree at project or file scope.
 - [Path](docs/reference.md#path) checks file and folder presence, gates, and targets derived from captures.
 - [Path matching](docs/reference.md#which-paths-a-pattern-matches) covers globs, exclusions, and stale rules.
@@ -167,7 +173,8 @@ The charts time canon against alint and ast-grep at the versions they name.
 
 <img src="results-time.svg?v=d3fe99c" width="100%" alt="Time per check of canon, alint and ast-grep on each workload">
 
-On 10,000 generated Go files, canon runs the nine shared text checks in 128.2 ms, against alint's 139.8 ms and ast-grep's 384.3 ms; on the small copy of this repository alint is quicker, at 7.7 ms against canon's 13.4 ms.
+On 10,000 generated Go files, canon runs the nine shared text checks in 128.2 ms, against alint's 139.8 ms and ast-grep's 384.3 ms.
+On the small copy of this repository alint is quicker, at 7.7 ms against canon's 13.4 ms.
 On code patterns, canon skips files that lack a pattern's words in 118.8 ms, against ast-grep's 366.0 ms, and when every file must be parsed canon still leads, at 264.4 ms against 376.9 ms.
 
 ### Memory
