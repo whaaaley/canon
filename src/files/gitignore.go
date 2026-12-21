@@ -97,7 +97,8 @@ func bracket(glob string) (string, int) {
 }
 
 type GitIgnore struct {
-	rules []gitRule
+	rules    []gitRule
+	bytewise bool
 }
 
 func ParseGitIgnore(content []byte) *GitIgnore {
@@ -136,15 +137,18 @@ func (g *GitIgnore) Parse(content []byte) *GitIgnore {
 		}
 		r.re = re
 		g.rules = append(g.rules, r)
+		g.bytewise = g.bytewise || strings.ContainsAny(line, "?[") || strings.ContainsFunc(line, nonASCII)
 	}
 	return g
 }
 
 var bytewise = sync.Pool{New: func() any { return new([]byte) }}
 
+func nonASCII(r rune) bool { return r >= utf8.RuneSelf }
+
 func (g *GitIgnore) Ignored(p string, isDir bool) bool {
 	var path *[]byte
-	if strings.ContainsFunc(p, func(r rune) bool { return r >= utf8.RuneSelf }) {
+	if g.bytewise && strings.ContainsFunc(p, nonASCII) {
 		path = bytewise.Get().(*[]byte)
 		defer bytewise.Put(path)
 		*path = (*path)[:0]
