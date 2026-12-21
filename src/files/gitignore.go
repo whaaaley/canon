@@ -1,8 +1,6 @@
 package files
 
 import (
-	"bufio"
-	"bytes"
 	"regexp"
 	"strings"
 )
@@ -101,9 +99,8 @@ type GitIgnore struct {
 
 func ParseGitIgnore(content []byte) *GitIgnore {
 	g := &GitIgnore{}
-	scanner := bufio.NewScanner(bytes.NewReader(content))
-	for scanner.Scan() {
-		line := strings.TrimSuffix(scanner.Text(), "\r")
+	for line := range strings.SplitSeq(string(content), "\n") {
+		line = strings.TrimSuffix(line, "\r")
 		line = trimTrailingSpaces(line)
 		if line == "" || strings.HasPrefix(line, "#") {
 			continue

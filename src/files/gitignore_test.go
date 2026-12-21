@@ -1,6 +1,7 @@
 package files
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/whaaaley/canon/src/testtree"
@@ -106,5 +107,12 @@ func TestGitIgnoreBrackets(t *testing.T) {
 		if got := ParseGitIgnore([]byte(c.pattern+"\n")).Ignored(c.path, false); got != c.want {
 			t.Errorf("%q against %q = %v, want %v", c.pattern, c.path, got, c.want)
 		}
+	}
+}
+
+func TestGitIgnoreReadsPastALongLine(t *testing.T) {
+	g := ParseGitIgnore([]byte("# " + strings.Repeat("x", 70000) + "\nplain.txt\n"))
+	if !g.Ignored("plain.txt", false) {
+		t.Fatal("a rule after a 70000-byte line was dropped")
 	}
 }
