@@ -11,6 +11,10 @@ why = "canon is a Go module that runs on three platforms, so its CI sets up Go, 
 verdict = "project"
 behavior = "canon's CI runs Go's checks on three platforms"
 
+[[files.".github/workflows/check.yaml".5d7a5aaefe3a]]
+why = "Every project runs motto and cadence v0.1.4, and saga has yet to move its pins."
+verdict = "align"
+
 [[files.".github/workflows/check.yaml".67dd57de9c22]]
 why = "canon is a Go module that runs on three platforms, so its CI sets up Go, runs its coverage, rules and chart checks, and tests on Linux, macOS and Windows."
 verdict = "project"
@@ -31,6 +35,10 @@ behavior = "canon releases binaries for five platforms"
 why = "canon ships a binary for each platform, built by cgo on that platform; saga ships one Linux archive for saga update."
 verdict = "project"
 behavior = "canon releases binaries for five platforms"
+
+[[files.".github/workflows/release.yaml".105ce78852e6]]
+why = "Every project runs motto and cadence v0.1.4, and saga has yet to move its pins."
+verdict = "align"
 
 [[files.".github/workflows/release.yaml".4ee3246e1c65]]
 why = "saga is written in Rust and has no go.mod, so it sets up the newest Go for cadence alone."
@@ -67,6 +75,11 @@ behavior = "canon's upload skips the binary its platform already has"
 why = "Each project ignores the shared local files plus the folders only it makes."
 verdict = "project"
 behavior = "which local files git leaves out, and which scripts the project runs"
+[files.".hooks/commit-msg"]
+
+[[files.".hooks/commit-msg".d98773901305]]
+why = "Every project runs motto and cadence v0.1.4, and saga has yet to move its pins."
+verdict = "align"
 [files."docs/agent-interface.md"]
 
 [[files."docs/agent-interface.md".file]]
