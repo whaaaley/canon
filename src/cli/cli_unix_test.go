@@ -90,7 +90,7 @@ func TestRefusesWhatItCannotReadUnix(t *testing.T) {
 		for _, command := range []string{"check", "uncovered"} {
 			code, out := at.run(t, command)
 
-			expect(t, code, out, 2, says)
+			expect(t, code, out, 2, says, "permission denied")
 		}
 	}
 }
