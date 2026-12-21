@@ -719,29 +719,12 @@ func TestGitIgnoreSetting(t *testing.T) {
 	})
 }
 
-func TestGitIgnoreDropsEachFileByteOrderMark(t *testing.T) {
-	files := rulesWith(rule("Rule one", `["src/**"]`, `claims = [{ op = "contains", value = "package" }]`))
-	files["canon.toml"] = strings.Replace(files["canon.toml"], "uses = []", "uses = []\ngitignore = true", 1)
-	files["canon.toml"] = strings.Replace(files["canon.toml"], "ignore = []", `ignore = [".git/**"]`, 1)
-	files[".git/info/exclude"] = "\ufeffexcluded.txt\nREADME.md\n"
-	files[".gitignore"] = "\ufeffsecret.txt\n"
-	files["excluded.txt"] = "x"
-	files["secret.txt"] = "x"
-	files["kept.txt"] = "x"
-
-	_, out := project(t, files).run(t, "uncovered")
-
-	if !strings.HasPrefix(out, ".gitignore\nkept.txt\n2 files no rule governs\n") {
-		t.Fatalf("output %q, want .gitignore and kept.txt only", out)
-	}
-}
-
 func TestGitIgnoreReadsInfoExclude(t *testing.T) {
 	files := rulesWith(rule("Rule one", `["src/**"]`, `claims = [{ op = "contains", value = "package" }]`))
 	files["canon.toml"] = strings.Replace(files["canon.toml"], "uses = []", "uses = []\ngitignore = true", 1)
 	files["canon.toml"] = strings.Replace(files["canon.toml"], "ignore = []", `ignore = [".git/**"]`, 1)
-	files[".git/info/exclude"] = "*.txt\nREADME.md\n"
-	files[".gitignore"] = "!keep.txt\n"
+	files[".git/info/exclude"] = "\ufeff*.txt\nREADME.md\n"
+	files[".gitignore"] = "\ufeff!keep.txt\n"
 	files["local.txt"] = "x"
 	files["keep.txt"] = "x"
 

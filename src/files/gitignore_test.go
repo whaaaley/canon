@@ -119,3 +119,12 @@ func TestGitIgnoreReadsPastALongLine(t *testing.T) {
 		t.Fatal("a line ending in two carriage returns lost its match")
 	}
 }
+
+func TestGitIgnoreDropsEachFileByteOrderMark(t *testing.T) {
+	g := ParseGitIgnore([]byte("\ufeffexcluded.txt\n"), []byte("\ufeffsecret.txt"))
+	for _, p := range []string{"excluded.txt", "secret.txt"} {
+		if !g.Ignored(p, false) {
+			t.Errorf("%s is not ignored though its file's first rule, after a byte-order mark, names it", p)
+		}
+	}
+}

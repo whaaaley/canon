@@ -1,7 +1,6 @@
 package cli
 
 import (
-	"bytes"
 	"errors"
 	"fmt"
 	"io"
@@ -223,7 +222,7 @@ func gitIgnoreOf(dir string, file rules.File) (*files.GitIgnore, error) {
 		return nil, err
 	}
 	defer reader.Close()
-	var all []byte
+	var all [][]byte
 	for _, name := range []string{".git/info/exclude", ".gitignore"} {
 		content, err := reader.Read(name)
 		if errors.Is(err, fs.ErrNotExist) {
@@ -232,12 +231,12 @@ func gitIgnoreOf(dir string, file rules.File) (*files.GitIgnore, error) {
 		if err != nil {
 			return nil, err
 		}
-		all = append(append(all, bytes.TrimPrefix(content, []byte("\ufeff"))...), '\n')
+		all = append(all, slices.Clone(content))
 	}
 	if all == nil {
 		return nil, nil
 	}
-	return files.ParseGitIgnore(all), nil
+	return files.ParseGitIgnore(all...), nil
 }
 
 func runUncovered(dir string, stdout io.Writer) int {
