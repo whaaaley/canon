@@ -8,6 +8,7 @@ import (
 	"io"
 	"maps"
 	"math"
+	"math/big"
 	"slices"
 	"strconv"
 	"strings"
@@ -113,11 +114,23 @@ func numberOf(text string) any {
 	if whole, err := strconv.ParseInt(text, 10, 64); err == nil {
 		return whole
 	}
-	if !strings.ContainsAny(text, ".eE") {
-		return nil
-	}
 	float, err := strconv.ParseFloat(text, 64)
 	if err != nil {
+		return nil
+	}
+	mantissa, _, _ := strings.Cut(strings.ToLower(text), "e")
+	if float == 0 {
+		if strings.ContainsAny(mantissa, "123456789") {
+			return nil
+		}
+		return int64(0)
+	}
+	exact, _ := new(big.Rat).SetString(text)
+	if exact.IsInt() && exact.Num().IsInt64() {
+		return exact.Num().Int64()
+	}
+	shortest, _ := new(big.Rat).SetString(strconv.FormatFloat(float, 'g', -1, 64))
+	if exact.Cmp(shortest) != 0 {
 		return nil
 	}
 	return float

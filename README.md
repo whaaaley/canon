@@ -168,7 +168,7 @@ It checks the tree under the folder containing `canon.toml` or `.canon/`, skips 
   A `matches` or `not matches` claim names a [pattern](docs/reference.md#named-patterns) defined once with texts it must and must not match, and `canon check` tests those samples.
   Add `each = true` to a `contains` or `matches` claim to require it in every governed file.
   [Cross-file checks](docs/reference.md#cross-file-text) compare captured values.
-- [Value](docs/reference.md#value) checks whether declared constraints agree at project or file scope, and whether a tool's config file meets them.
+- [Value](docs/reference.md#value) checks whether declared constraints agree at project or file scope, and whether a tool's JSON or TOML config meets them too.
 - [Path](docs/reference.md#path) checks file and folder presence, gates, and targets derived from captures.
 - [Path matching](docs/reference.md#which-paths-a-pattern-matches) covers globs, exclusions, and stale rules.
 - [Clashes](docs/reference.md#clashes) explains when Canon can prove that rules conflict and when it warns instead.

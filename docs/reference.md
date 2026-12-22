@@ -401,7 +401,8 @@ Core packages hold business logic that regressions hit hardest.
 ```
 
 `path` is a `.json` or `.toml` file inside the project, written with `/`, and `at` lists the table keys leading to the value, outermost first.
-canon parses the file and compares the value with each rule on the key, a number with a number however each is written:
+canon parses the file and compares the value with each rule on the key, so `80` and `80.0` are one number.
+A JSON number a 64-bit float would round is a problem rather than a near match, and a TOML decimal is a 64-bit float by TOML's own definition:
 
 ```
 "High coverage": test.coverage is 70 in package.json, and the rule allows >= 80
