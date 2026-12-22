@@ -86,6 +86,12 @@ behavior = "what each project's long-form docs say"
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"
+[files."scripts/bench"]
+
+[[files."scripts/bench".file]]
+why = "Each project keeps scripts only its own benchmarks, sources, hooks or issues need."
+verdict = "project"
+behavior = "which local files git leaves out, and which scripts the project runs"
 [files."scripts/bench-compare.sh"]
 
 [[files."scripts/bench-compare.sh".file]]
@@ -128,9 +134,15 @@ behavior = "scripts/check runs canon's own lint, test and rule checks"
 why = "Each project's checks differ by what it builds and tests; the github function is the same in every project."
 verdict = "project"
 behavior = "scripts/check runs canon's own lint, test and rule checks"
+[files."scripts/compared"]
+
+[[files."scripts/compared".file]]
+why = "Each project keeps scripts only its own benchmarks, sources, hooks or issues need."
+verdict = "project"
+behavior = "which local files git leaves out, and which scripts the project runs"
 [files."scripts/loc.sh"]
 
-[[files."scripts/loc.sh".8c8b30289554]]
+[[files."scripts/loc.sh".4d80a2f7518d]]
 why = "Line 3 names each repo's own code and the tools it is compared with."
 verdict = "project"
 behavior = "canon's chart compares canon with alint and ast-grep"

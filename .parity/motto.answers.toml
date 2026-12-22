@@ -109,9 +109,15 @@ behavior = "scripts/check runs canon's own lint, test and rule checks"
 why = "Each project's checks differ by what it builds and tests; the github function is the same in every project."
 verdict = "project"
 behavior = "scripts/check runs canon's own lint, test and rule checks"
+[files."scripts/compared"]
+
+[[files."scripts/compared".file]]
+why = "Each project keeps scripts only its own benchmarks, sources, hooks or issues need."
+verdict = "project"
+behavior = "which local files git leaves out, and which scripts the project runs"
 [files."scripts/loc.sh"]
 
-[[files."scripts/loc.sh".ddb98046cd02]]
+[[files."scripts/loc.sh".2a13e65d6833]]
 why = "Line 3 names each repo's own code and the tools it is compared with."
 verdict = "project"
 behavior = "canon's chart compares canon with alint and ast-grep"
