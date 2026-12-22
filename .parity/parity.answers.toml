@@ -1,37 +1,27 @@
 [files]
 [files.".github/workflows/check.yaml"]
 
-[[files.".github/workflows/check.yaml".0bf030f2e23b]]
-why = "Each project's CI runs its own checks, and only parity needs Node, to check its layout with konsistent; both test on three systems."
-verdict = "project"
-behavior = "canon's CI runs canon's own checks"
-
-[[files.".github/workflows/check.yaml".264e6ff0bd1a]]
-why = "Each project's CI runs its own checks, and only parity needs Node, to check its layout with konsistent; both test on three systems."
-verdict = "project"
-behavior = "canon's CI runs canon's own checks"
-
-[[files.".github/workflows/check.yaml".42f43391c1d1]]
-why = "Each project's CI runs its own checks, and only parity needs Node, to check its layout with konsistent; both test on three systems."
-verdict = "project"
-behavior = "canon's CI runs canon's own checks"
-
 [[files.".github/workflows/check.yaml".5ee18547040e]]
 why = "Each project's CI runs its own checks, and only parity needs Node, to check its layout with konsistent; both test on three systems."
 verdict = "project"
 behavior = "canon's CI runs canon's own checks"
 
+[[files.".github/workflows/check.yaml".67573c129537]]
+why = "Each project's CI runs its own checks, and only parity needs Node, to check its layout with konsistent; both test on three systems."
+verdict = "project"
+behavior = "canon's CI runs canon's own checks"
+
+[[files.".github/workflows/check.yaml".8f0daa58ca96]]
+why = "Each project's CI runs its own checks, and only parity needs Node, to check its layout with konsistent; both test on three systems."
+verdict = "project"
+behavior = "canon's CI runs canon's own checks"
+
+[[files.".github/workflows/check.yaml".963e85fb68b9]]
+why = "Each project's CI runs its own checks, and only parity needs Node, to check its layout with konsistent; both test on three systems."
+verdict = "project"
+behavior = "canon's CI runs canon's own checks"
+
 [[files.".github/workflows/check.yaml".9839fb328237]]
-why = "Each project's CI runs its own checks, and only parity needs Node, to check its layout with konsistent; both test on three systems."
-verdict = "project"
-behavior = "canon's CI runs canon's own checks"
-
-[[files.".github/workflows/check.yaml".d1ebb51e8505]]
-why = "Each project's CI runs its own checks, and only parity needs Node, to check its layout with konsistent; both test on three systems."
-verdict = "project"
-behavior = "canon's CI runs canon's own checks"
-
-[[files.".github/workflows/check.yaml".e351b9f06d6b]]
 why = "Each project's CI runs its own checks, and only parity needs Node, to check its layout with konsistent; both test on three systems."
 verdict = "project"
 behavior = "canon's CI runs canon's own checks"
