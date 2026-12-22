@@ -72,6 +72,17 @@ canon_rules "$(canon_rule R '*.go' 'exists = ["a.md"]')"
 try 1 a.md "$canon" check
 alint_rules 'id: r, kind: file_exists, paths: "a.md"'
 try 1 a.md "$alint" check
+canon_rules "$(canon_rule R '*.go' 'exists = ["docs"]')"
+try 1 'a.go needs docs' "$canon" check
+alint_rules 'id: r, kind: dir_exists, paths: docs'
+try 1 docs "$alint" check
+mkdir docs && touch docs/x
+try 0 '' "$canon" check
+try 0 '' "$alint" check
+canon_rules "$(canon_rule R docs $'kind = "dir"\nforbidden = true')"
+try 1 'docs is forbidden' "$canon" check
+alint_rules 'id: r, kind: dir_absent, paths: docs'
+try 1 docs "$alint" check
 astgrep_rule go $'files: [b.go]\nrule: {kind: source_file}'
 try 0 '!b.go' "$astgrep" scan
 
@@ -99,7 +110,9 @@ try 1 '!conflict' "$astgrep" scan
 
 row "Rules tested by samples"
 canon_rules $'[patterns.p]\nregex = "old"\nhits = ["new"]\nmisses = ["other"]' "$(canon_rule R '*.go' 'claims = [{ op = "not matches", pattern = "p" }]')"
-try 1 'new' "$canon" check
+try 1 'patterns.p: regex does not match its hits sample "new"' "$canon" check
+canon_rules $'[patterns.p]\nlanguage = "go"\ncode = "old($$$)"\nhits = ["var a = other(1)"]\nmisses = ["var a = 1"]' "$(canon_rule R '*.go' 'claims = [{ op = "not matches", pattern = "p" }]')"
+try 1 'patterns.p: code does not match its hits sample "var a = other(1)"' "$canon" check
 alint_rules 'id: r, kind: file_content_forbidden, paths: "*.go", pattern: old'
 printf 'test_version: 1\nname: t\ngiven: {tree: {a.go: new}, config_file: .alint.yml}\nwhen: [check]\nexpect: [{exit: policy_failure, violations: [{rule: r}]}]\n' >t.yml
 try 1 'FAIL t.yml' "$alint" test t.yml
