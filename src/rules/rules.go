@@ -652,9 +652,6 @@ func tables(table map[string]any, key string, report func(string)) []map[string]
 	if !present {
 		return nil
 	}
-	if list, ok := value.([]map[string]any); ok {
-		return list
-	}
 	items, ok := value.([]any)
 	if !ok {
 		report(key + " must be an array of tables")
