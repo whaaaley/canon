@@ -20,9 +20,9 @@ func TestLoadReadsNamedPatterns(t *testing.T) {
 	if err != nil || len(problems) != 0 {
 		t.Fatalf("err %v, problems %q", err, problems)
 	}
-	want := Pattern{Name: "legacy", Regex: "(?i)legacy", Hits: []string{"legacy fields"}, Misses: []string{"legal paths"}}
+	want := Pattern{Regex: "(?i)legacy", Hits: []string{"legacy fields"}, Misses: []string{"legal paths"}}
 	got := file.Patterns["legacy"]
-	if got.Name != want.Name || got.Regex != want.Regex || !slices.Equal(got.Hits, want.Hits) || !slices.Equal(got.Misses, want.Misses) {
+	if got.Regex != want.Regex || !slices.Equal(got.Hits, want.Hits) || !slices.Equal(got.Misses, want.Misses) {
 		t.Fatalf("pattern = %+v, want %+v", got, want)
 	}
 	claim := file.Rules[0].Claims[0]

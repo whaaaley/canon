@@ -37,7 +37,6 @@ type File struct {
 }
 
 type Pattern struct {
-	Name     string
 	Regex    string
 	Language string
 	Code     string
@@ -822,7 +821,7 @@ func readPatterns(raw map[string]any, problems *[]string) map[string]Pattern {
 			continue
 		}
 		report := func(message string) { *problems = append(*problems, prefix+": "+message) }
-		pattern := Pattern{Name: name, valid: true}
+		pattern := Pattern{valid: true}
 		if !patternName.MatchString(name) {
 			report("name must be lowercase words joined by -")
 		}

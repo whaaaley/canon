@@ -113,7 +113,7 @@ func TestTreeClaims(t *testing.T) {
 
 func TestCodePatternSamples(t *testing.T) {
 	file := rules.File{
-		Patterns: map[string]rules.Pattern{"p": {Name: "p", Language: "go", Code: "panic($$$A)", Hits: []string{"func f() { recover() }", "func ("}, Misses: []string{"func f() { panic(1) }"}}},
+		Patterns: map[string]rules.Pattern{"p": {Language: "go", Code: "panic($$$A)", Hits: []string{"func f() { recover() }", "func ("}, Misses: []string{"func f() { panic(1) }"}}},
 		Rules:    []rules.Rule{{Name: "r1", Paths: []string{"a.go"}, Claims: []rules.Claim{codeClaim("not matches", "p", "panic($$$A)")}}},
 	}
 	problems, _, _ := Run(file, []string{"a.go"}, holding(map[string]string{"a.go": "package a\n"}))

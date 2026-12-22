@@ -11,7 +11,6 @@ import (
 )
 
 type grammar struct {
-	name     string
 	suffixes []string
 	expando  string
 	prefix   string
@@ -56,7 +55,6 @@ var languages = map[string]*grammar{
 
 func init() {
 	for name, g := range languages {
-		g.name = name
 		if u, ok := grammars.All[name]; ok {
 			g.load, g.data, g.reach = u.Load, u.Data, u.Reach
 		}

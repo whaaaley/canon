@@ -189,13 +189,14 @@ claims = [
   { op = "not contains", value = "fmt.Print" },
 ]
 why = """
-Do runs a function and returns its error or a *Panic holding the panic's value and stack.
+Do runs a function and returns its error or a *Panic holding the panic's value.
 Panic unwraps to its value when that value is an error, so errors.Is sees through it, and nothing allocates when nothing panics.
 """
 
 [[rule.rejected]]
-option = "Logging or printing the stack"
+option = "Keeping, logging or printing the stack"
 why = """
+Nothing canon prints shows a stack, so capturing one would be work nobody reads.
 The caller decides what a user sees, as canon prints a refusal pointing at the issue tracker.
 """
 
