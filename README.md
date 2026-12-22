@@ -281,6 +281,7 @@ lib/                          parts that know nothing of canon, each tested on i
   guide/                      hint, skill and next lines for agents, and exit codes 0, 1 and 2
   glob/                       glob patterns with named captures, matched without regexp in common shapes
   prefilter/                  Go regexp run only where a text every match needs appears
+  shown/                      a path as a person should see it, quoted when it holds a character that does not print
 results.json                  benchmark measurements
 results-time.svg              the time chart, drawn from results.json
 results-memory.svg            the peak memory chart, drawn from results.json
