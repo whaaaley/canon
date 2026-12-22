@@ -1,6 +1,10 @@
 [files]
 [files.".github/workflows/check.yaml"]
 
+[[files.".github/workflows/check.yaml".0412b610853c]]
+why = "Every project runs motto and cadence v0.2.18, and saga has yet to move its pins."
+verdict = "align"
+
 [[files.".github/workflows/check.yaml".14f8b52b73e1]]
 why = "saga is a Rust workspace and canon a Go module, so each sets up and checks its own toolchain."
 verdict = "project"
@@ -32,6 +36,10 @@ why = "canon ships a Go binary built on each platform by cgo; saga ships one Lin
 verdict = "project"
 behavior = "canon releases binaries for five platforms"
 
+[[files.".github/workflows/release.yaml".6f307a0e0a4d]]
+why = "Every project runs motto and cadence v0.2.18, and saga has yet to move its pins."
+verdict = "align"
+
 [[files.".github/workflows/release.yaml".71fc2a0ae019]]
 why = "canon uploads one binary per platform, named by the matrix, where saga uploads its one archive."
 verdict = "project"
@@ -62,6 +70,11 @@ behavior = "canon releases binaries for five platforms"
 why = "Each project ignores the shared local files plus the folders only it makes."
 verdict = "project"
 behavior = "which local files git leaves out, and which scripts the project runs"
+[files.".hooks/commit-msg"]
+
+[[files.".hooks/commit-msg".468847587693]]
+why = "Every project runs motto and cadence v0.2.18, and saga has yet to move its pins."
+verdict = "align"
 [files."AGENTS.md"]
 
 [[files."AGENTS.md".02021d3f54a1]]
