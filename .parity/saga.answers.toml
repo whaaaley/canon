@@ -136,11 +136,6 @@ why = "saga builds Rust and canon builds Go, so their checks differ."
 verdict = "project"
 behavior = "scripts/check runs canon's own lint, test and rule checks"
 
-[[files."scripts/check".438e5dddfc0d]]
-why = "saga builds Rust and canon builds Go, so their checks differ."
-verdict = "project"
-behavior = "scripts/check runs canon's own lint, test and rule checks"
-
 [[files."scripts/check".44d75d4d79ae]]
 why = "saga builds Rust and canon builds Go, so their checks differ."
 verdict = "project"
@@ -172,6 +167,11 @@ verdict = "project"
 behavior = "scripts/check runs canon's own lint, test and rule checks"
 
 [[files."scripts/check".afb2a8cc6457]]
+why = "saga builds Rust and canon builds Go, so their checks differ."
+verdict = "project"
+behavior = "scripts/check runs canon's own lint, test and rule checks"
+
+[[files."scripts/check".d50e27eb92d2]]
 why = "saga builds Rust and canon builds Go, so their checks differ."
 verdict = "project"
 behavior = "scripts/check runs canon's own lint, test and rule checks"

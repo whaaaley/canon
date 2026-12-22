@@ -43,9 +43,9 @@ canon's single Go module does not need one.
 title = "The README benchmark charts have their SVGs and raw results"
 paths = ["README.md"]
 kind = "file"
-exists = ["results-text.svg", "results-code.svg", "results-size.svg", "results.json"]
+exists = ["results-time.svg", "results-memory.svg", "results-size.svg", "results.json"]
 why = """
-The README embeds results-text.svg, results-code.svg and results-size.svg, and readers can inspect results.json for the measurements behind it.
+The README embeds results-time.svg, results-memory.svg and results-size.svg, and readers can inspect results.json for the measurements behind it.
 """
 
 [[rule]]

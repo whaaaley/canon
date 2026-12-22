@@ -103,13 +103,18 @@ func TestRunReportsAllToolsAndLoad(t *testing.T) {
 	if result.Load.Before != 1.25 || result.Load.After != 3.5 {
 		t.Fatalf("load before %v and after %v, want 1.25 and 3.5", result.Load.Before, result.Load.After)
 	}
-	svg, err := os.ReadFile("results-text.svg")
-	if err != nil || !strings.Contains(string(svg), "MiB") || strings.Contains(string(svg), codeWorkload) {
-		t.Fatalf("text chart: %v", err)
+	svg, err := os.ReadFile("results-time.svg")
+	if err != nil || !strings.Contains(string(svg), " ms</text>") || strings.Contains(string(svg), "MiB") {
+		t.Fatalf("time chart: %v", err)
 	}
-	code, err := os.ReadFile("results-code.svg")
-	if err != nil || !strings.Contains(string(code), "lacking their words") || strings.Contains(string(code), "alint") {
-		t.Fatalf("code chart: %v", err)
+	memory, err := os.ReadFile("results-memory.svg")
+	if err != nil || !strings.Contains(string(memory), " MiB</text>") || strings.Contains(string(memory), " ms</text>") {
+		t.Fatalf("memory chart: %v", err)
+	}
+	for _, w := range result.Workloads {
+		if !strings.Contains(string(svg), w.Name) || !strings.Contains(string(memory), w.Name) {
+			t.Errorf("a chart lacks the workload %s", w.Name)
+		}
 	}
 	for i, w := range result.Workloads {
 		want := len(tools)
@@ -132,18 +137,18 @@ func TestRunReportsAllToolsAndLoad(t *testing.T) {
 			t.Errorf("chart lacks %s %s", want.name, want.version)
 		}
 	}
-	for _, name := range []string{"results-text.svg", "results-code.svg"} {
+	for _, name := range []string{"results-time.svg", "results-memory.svg"} {
 		if err := os.Remove(name); err != nil {
 			t.Fatal(err)
 		}
 	}
 	os.Args = []string{"compare", "--draw"}
 	main()
-	if redrawn, err := os.ReadFile("results-text.svg"); err != nil || string(redrawn) != string(svg) {
-		t.Fatalf("--draw text chart differs: %v", err)
+	if redrawn, err := os.ReadFile("results-time.svg"); err != nil || string(redrawn) != string(svg) {
+		t.Fatalf("--draw time chart differs: %v", err)
 	}
-	if redrawn, err := os.ReadFile("results-code.svg"); err != nil || string(redrawn) != string(code) {
-		t.Fatalf("--draw code chart differs: %v", err)
+	if redrawn, err := os.ReadFile("results-memory.svg"); err != nil || string(redrawn) != string(memory) {
+		t.Fatalf("--draw memory chart differs: %v", err)
 	}
 }
 

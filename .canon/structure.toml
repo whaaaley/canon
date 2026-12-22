@@ -473,7 +473,7 @@ Code from other projects arrives through go.mod, never copied in.
 
 [[rule]]
 title = "Root holds only canon's allowed files"
-paths = ["*", "!.gitattributes", "!.gitignore", "!LICENSE", "!README.md", "!SKILL.md", "!go.mod", "!go.sum", "!main.go", "!results.json", "!results-text.svg", "!results-code.svg", "!results-size.svg"]
+paths = ["*", "!.gitattributes", "!.gitignore", "!LICENSE", "!README.md", "!SKILL.md", "!go.mod", "!go.sum", "!main.go", "!results.json", "!results-time.svg", "!results-memory.svg", "!results-size.svg"]
 kind = "file"
 forbidden = true
 why = """

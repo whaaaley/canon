@@ -434,15 +434,9 @@ func draw(out results, part chartPart) string {
 		fmt.Sprintf(`<text x="0" y="16" class="title">%s</text>`, title),
 		fmt.Sprintf(`<text x="%d" y="16" text-anchor="end" class="label">%s</text>`, width, subtitle),
 	}
-	var shown []workload
-	for _, w := range out.Workloads {
-		if strings.HasPrefix(w.Name, codeWorkload) == part.code {
-			shown = append(shown, w)
-		}
-	}
 	var ours string
 	var theirs []string
-	for _, r := range shown[0].Rows {
+	for _, r := range out.Workloads[0].Rows {
 		if r.Tool == "canon" {
 			ours = "canon " + r.Version
 		} else {
@@ -456,30 +450,28 @@ func draw(out results, part chartPart) string {
 		fmt.Sprintf(`<rect x="%d" y="29" width="12" height="12" rx="2" class="theirs"/>`, theirsX),
 		fmt.Sprintf(`<text x="%d" y="40" class="label">%s</text>`, theirsX+18, strings.Join(theirs, ", ")))
 	y := 52
-	for _, w := range shown {
+	for _, w := range out.Workloads {
 		y += 26
-		lines = append(lines, fmt.Sprintf(`<text x="0" y="%d" class="section">%s, %d files</text>`, y, strings.TrimPrefix(w.Name, codeWorkload), w.Files))
-		for _, m := range chartMetrics {
-			y += 24
-			lines = append(lines, fmt.Sprintf(`<text x="0" y="%d" class="heading">%s</text>`, y, m.heading))
-			y += 8
-			longest := 0.0
-			for _, r := range w.Rows {
-				longest = max(longest, m.value(r))
+		lines = append(lines, fmt.Sprintf(`<text x="0" y="%d" class="section">%s, %d files</text>`, y, w.Name, w.Files))
+		y += 24
+		lines = append(lines, fmt.Sprintf(`<text x="0" y="%d" class="heading">%s</text>`, y, part.heading))
+		y += 8
+		longest := 0.0
+		for _, r := range w.Rows {
+			longest = max(longest, part.value(r))
+		}
+		for _, r := range w.Rows {
+			val := part.value(r)
+			bar := max(val/longest*barMax, 2.0)
+			cls := "theirs"
+			if r.Tool == "canon" {
+				cls = "ours"
 			}
-			for _, r := range w.Rows {
-				val := m.value(r)
-				bar := max(val/longest*barMax, 2.0)
-				cls := "theirs"
-				if r.Tool == "canon" {
-					cls = "ours"
-				}
-				lines = append(lines,
-					fmt.Sprintf(`<text x="0" y="%d" class="label">%s</text>`, y+11, r.Tool),
-					fmt.Sprintf(`<rect x="%d" y="%d" width="%.1f" height="%d" rx="3" class="%s"/>`, barX, y, bar, barH, cls),
-					fmt.Sprintf(`<text x="%d" y="%d" text-anchor="end" class="value">%.1f %s</text>`, width, y+11, val, m.unit))
-				y += rowStep
-			}
+			lines = append(lines,
+				fmt.Sprintf(`<text x="0" y="%d" class="label">%s</text>`, y+11, r.Tool),
+				fmt.Sprintf(`<rect x="%d" y="%d" width="%.1f" height="%d" rx="3" class="%s"/>`, barX, y, bar, barH, cls),
+				fmt.Sprintf(`<text x="%d" y="%d" text-anchor="end" class="value">%.1f %s</text>`, width, y+11, val, part.unit))
+			y += rowStep
 		}
 	}
 	head := []string{
@@ -520,21 +512,15 @@ type metric struct {
 }
 
 type chartPart struct {
-	file  string
-	title string
-	code  bool
+	file, title string
+	metric
 }
 
 const codeWorkload = "Code patterns, "
 
 var chartParts = []chartPart{
-	{"results-text.svg", "Text checks: canon, alint and ast-grep", false},
-	{"results-code.svg", "Code patterns: canon and ast-grep", true},
-}
-
-var chartMetrics = []metric{
-	{"Time per check, in ms (shorter is faster)", "ms", func(r row) float64 { return r.Time.Median }},
-	{"Peak memory per check, in MiB (shorter is less)", "MiB", func(r row) float64 { return r.Memory.Median }},
+	{"results-time.svg", "Time: canon, alint and ast-grep", metric{"Time per check, in ms (shorter is faster)", "ms", func(r row) float64 { return r.Time.Median }}},
+	{"results-memory.svg", "Peak memory: canon, alint and ast-grep", metric{"Peak memory per check, in MiB (shorter is less)", "MiB", func(r row) float64 { return r.Memory.Median }}},
 }
 
 func maxLoad(goos string, cpus int) float64 {
