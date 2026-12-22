@@ -47,112 +47,50 @@ func TestRun(t *testing.T) {
 		read  func() (Reader, error)
 		want  []string
 	}{
-		{
-			name: "reports a required claim no text can escape the forbidden claim of",
-			file: rules.File{Rules: []rules.Rule{
-				{Name: "r1", Paths: []string{"a.go"}, Claims: []rules.Claim{{Op: "contains", Value: "foo"}}},
-				{Name: "r2", Paths: []string{"a.go"}, Claims: []rules.Claim{{Op: "not matches", Value: "f.o"}}},
-			}},
-			names: []string{"a.go"},
-			read:  holding(map[string]string{"a.go": "foo"}),
-			want: []string{
-				`Conflict: r1 and r2 cannot both hold on a.go: r1 contains "foo" requires "foo", which r2 not matches "f.o" forbids`,
-				`r2: not matches "f.o" is held by a.go`,
-			},
-		},
-		{
-			name: "reports a conflict when two of the required claim's globs lie inside the forbidden rule's",
-			file: rules.File{Rules: []rules.Rule{
-				{Name: "r1", Paths: []string{"src/*.go", "src/a.go"}, Claims: []rules.Claim{{Op: "contains", Value: "foo"}}},
-				{Name: "r2", Paths: []string{"src/**"}, Claims: []rules.Claim{{Op: "not contains", Value: "foo"}}},
-			}},
-			names: []string{"src/a.go"},
-			read:  holding(map[string]string{"src/a.go": "foo"}),
-			want: []string{
-				`Conflict: r1 and r2 cannot both hold on src/a.go: r1 contains "foo" requires "foo", which r2 not contains "foo" forbids`,
-				`r2: not contains "foo" is held by src/a.go`,
-			},
-		},
-		{
-			name: "passes when the required rule's globs reach past the forbidden rule's even if only the shared file exists",
-			file: rules.File{Rules: []rules.Rule{
-				{Name: "r1", Paths: []string{"*.go", "a.go"}, Claims: []rules.Claim{{Op: "contains", Value: "foo"}}},
-				{Name: "r2", Paths: []string{"a.go"}, Claims: []rules.Claim{{Op: "not contains", Value: "foo"}}},
-			}},
-			names: []string{"a.go"},
-			read:  holding(map[string]string{"a.go": "bar"}),
-			want: []string{
-				`r1: contains "foo" is held by no governed file`,
-			},
-		},
-		{
-			name: "reports a text clash by glob containment even when no matching file exists",
-			file: rules.File{Rules: []rules.Rule{
-				{Name: "r1", Paths: []string{"src/*.go"}, Claims: []rules.Claim{{Op: "contains", Value: "foo"}}},
-				{Name: "r2", Paths: []string{"src/**"}, Claims: []rules.Claim{{Op: "not contains", Value: "foo"}}},
-			}},
-			names: []string{"src/readme.md"},
-			read:  holding(map[string]string{"src/readme.md": ""}),
-			want: []string{
-				`r1: src/*.go matches no file`,
-				`Conflict: r1 and r2 cannot both hold on src/*.go: r1 contains "foo" requires "foo", which r2 not contains "foo" forbids`,
-				`r1: contains "foo" is held by no governed file`,
-			},
-		},
-		{
-			name: "passes a required claim with a text the forbidden claim allows",
-			file: rules.File{Rules: []rules.Rule{
-				{Name: "r1", Paths: []string{"a.go"}, Claims: []rules.Claim{{Op: "contains", Value: "foo"}}},
-				{Name: "r2", Paths: []string{"a.go"}, Claims: []rules.Claim{{Op: "not contains", Value: "bar"}}},
-			}},
-			names: []string{"a.go"},
-			read:  holding(map[string]string{"a.go": "foo"}),
-		},
-		{
-			name: "passes a required claim whose files reach past the forbidden claim's",
-			file: rules.File{Rules: []rules.Rule{
-				{Name: "r1", Paths: []string{"*.txt"}, Claims: []rules.Claim{{Op: "contains", Value: "foo"}}},
-				{Name: "r2", Paths: []string{"a.txt"}, Claims: []rules.Claim{{Op: "not contains", Value: "foo"}}},
-			}},
-			names: []string{"a.txt", "b.txt"},
-			read:  holding(map[string]string{"a.txt": "", "b.txt": "foo"}),
-		},
-		{
-			name: "reports a required pattern no text matches on its own",
-			file: rules.File{Rules: []rules.Rule{
-				{Name: "r1", Paths: []string{"a.go"}, Claims: []rules.Claim{{Op: "matches", Value: "^a^"}}},
-				{Name: "r2", Paths: []string{"a.go"}, Claims: []rules.Claim{{Op: "not contains", Value: "b"}}},
-			}},
-			names: []string{"a.go"},
-			read:  holding(map[string]string{"a.go": "a"}),
-			want:  []string{`r1: matches "^a^" can hold on no file`, `r1: matches "^a^" is held by no governed file`},
-		},
-		{
-			name:  "reports a required claim no governed file holds",
-			file:  rules.File{Rules: []rules.Rule{{Name: "r1", Paths: []string{"*.go"}, Claims: []rules.Claim{{Op: "contains", Value: "canon check"}}}}},
-			names: []string{"a.go", "b.go"},
-			read:  holding(map[string]string{"a.go": "x", "b.go": "y"}),
-			want:  []string{`r1: contains "canon check" is held by no governed file`},
-		},
-		{
-			name:  "passes a required claim one governed file holds",
-			file:  rules.File{Rules: []rules.Rule{{Name: "r1", Paths: []string{"*.go"}, Claims: []rules.Claim{{Op: "matches", Value: "^run$"}}}}},
-			names: []string{"a.go", "b.go"},
-			read:  holding(map[string]string{"a.go": "x", "b.go": "go\nrun\n"}),
-		},
-		{
-			name:  "reports a forbidden claim naming every governed file holding it",
-			file:  rules.File{Rules: []rules.Rule{{Name: "r1", Paths: []string{"*.go"}, Claims: []rules.Claim{{Op: "not contains", Value: `"blue"`}}}}},
-			names: []string{"a.go", "b.go", "c.go"},
-			read:  holding(map[string]string{"a.go": `x := "blue"`, "b.go": "red", "c.go": `"blue"`}),
-			want:  []string{`r1: not contains "\"blue\"" is held by a.go, c.go`},
-		},
-		{
-			name:  "passes a forbidden claim no governed file holds",
-			file:  rules.File{Rules: []rules.Rule{{Name: "r1", Paths: []string{"*.go", "!b.go"}, Claims: []rules.Claim{{Op: "not contains", Value: "panic("}}}}},
-			names: []string{"a.go", "b.go"},
-			read:  holding(map[string]string{"a.go": "ok", "b.go": "panic("}),
-		},
+		{"reports a required claim no text can escape the forbidden claim of", rules.File{Rules: []rules.Rule{
+			{Name: "r1", Paths: []string{"a.go"}, Claims: []rules.Claim{{Op: "contains", Value: "foo"}}},
+			{Name: "r2", Paths: []string{"a.go"}, Claims: []rules.Claim{{Op: "not matches", Value: "f.o"}}},
+		}}, []string{"a.go"}, holding(map[string]string{"a.go": "foo"}), []string{
+			`Conflict: r1 and r2 cannot both hold on a.go: r1 contains "foo" requires "foo", which r2 not matches "f.o" forbids`,
+			`r2: not matches "f.o" is held by a.go`,
+		}},
+		{"reports a conflict when two of the required claim's globs lie inside the forbidden rule's", rules.File{Rules: []rules.Rule{
+			{Name: "r1", Paths: []string{"src/*.go", "src/a.go"}, Claims: []rules.Claim{{Op: "contains", Value: "foo"}}},
+			{Name: "r2", Paths: []string{"src/**"}, Claims: []rules.Claim{{Op: "not contains", Value: "foo"}}},
+		}}, []string{"src/a.go"}, holding(map[string]string{"src/a.go": "foo"}), []string{
+			`Conflict: r1 and r2 cannot both hold on src/a.go: r1 contains "foo" requires "foo", which r2 not contains "foo" forbids`,
+			`r2: not contains "foo" is held by src/a.go`,
+		}},
+		{"passes when the required rule's globs reach past the forbidden rule's even if only the shared file exists", rules.File{Rules: []rules.Rule{
+			{Name: "r1", Paths: []string{"*.go", "a.go"}, Claims: []rules.Claim{{Op: "contains", Value: "foo"}}},
+			{Name: "r2", Paths: []string{"a.go"}, Claims: []rules.Claim{{Op: "not contains", Value: "foo"}}},
+		}}, []string{"a.go"}, holding(map[string]string{"a.go": "bar"}), []string{
+			`r1: contains "foo" is held by no governed file`,
+		}},
+		{"reports a text clash by glob containment even when no matching file exists", rules.File{Rules: []rules.Rule{
+			{Name: "r1", Paths: []string{"src/*.go"}, Claims: []rules.Claim{{Op: "contains", Value: "foo"}}},
+			{Name: "r2", Paths: []string{"src/**"}, Claims: []rules.Claim{{Op: "not contains", Value: "foo"}}},
+		}}, []string{"src/readme.md"}, holding(map[string]string{"src/readme.md": ""}), []string{
+			`r1: src/*.go matches no file`,
+			`Conflict: r1 and r2 cannot both hold on src/*.go: r1 contains "foo" requires "foo", which r2 not contains "foo" forbids`,
+			`r1: contains "foo" is held by no governed file`,
+		}},
+		{"passes a required claim with a text the forbidden claim allows", rules.File{Rules: []rules.Rule{
+			{Name: "r1", Paths: []string{"a.go"}, Claims: []rules.Claim{{Op: "contains", Value: "foo"}}},
+			{Name: "r2", Paths: []string{"a.go"}, Claims: []rules.Claim{{Op: "not contains", Value: "bar"}}},
+		}}, []string{"a.go"}, holding(map[string]string{"a.go": "foo"}), nil},
+		{"passes a required claim whose files reach past the forbidden claim's", rules.File{Rules: []rules.Rule{
+			{Name: "r1", Paths: []string{"*.txt"}, Claims: []rules.Claim{{Op: "contains", Value: "foo"}}},
+			{Name: "r2", Paths: []string{"a.txt"}, Claims: []rules.Claim{{Op: "not contains", Value: "foo"}}},
+		}}, []string{"a.txt", "b.txt"}, holding(map[string]string{"a.txt": "", "b.txt": "foo"}), nil},
+		{"reports a required pattern no text matches on its own", rules.File{Rules: []rules.Rule{
+			{Name: "r1", Paths: []string{"a.go"}, Claims: []rules.Claim{{Op: "matches", Value: "^a^"}}},
+			{Name: "r2", Paths: []string{"a.go"}, Claims: []rules.Claim{{Op: "not contains", Value: "b"}}},
+		}}, []string{"a.go"}, holding(map[string]string{"a.go": "a"}), []string{`r1: matches "^a^" can hold on no file`, `r1: matches "^a^" is held by no governed file`}},
+		{"reports a required claim no governed file holds", rules.File{Rules: []rules.Rule{{Name: "r1", Paths: []string{"*.go"}, Claims: []rules.Claim{{Op: "contains", Value: "canon check"}}}}}, []string{"a.go", "b.go"}, holding(map[string]string{"a.go": "x", "b.go": "y"}), []string{`r1: contains "canon check" is held by no governed file`}},
+		{"passes a required claim one governed file holds", rules.File{Rules: []rules.Rule{{Name: "r1", Paths: []string{"*.go"}, Claims: []rules.Claim{{Op: "matches", Value: "^run$"}}}}}, []string{"a.go", "b.go"}, holding(map[string]string{"a.go": "x", "b.go": "go\nrun\n"}), nil},
+		{"reports a forbidden claim naming every governed file holding it", rules.File{Rules: []rules.Rule{{Name: "r1", Paths: []string{"*.go"}, Claims: []rules.Claim{{Op: "not contains", Value: `"blue"`}}}}}, []string{"a.go", "b.go", "c.go"}, holding(map[string]string{"a.go": `x := "blue"`, "b.go": "red", "c.go": `"blue"`}), []string{`r1: not contains "\"blue\"" is held by a.go, c.go`}},
+		{"passes a forbidden claim no governed file holds", rules.File{Rules: []rules.Rule{{Name: "r1", Paths: []string{"*.go", "!b.go"}, Claims: []rules.Claim{{Op: "not contains", Value: "panic("}}}}}, []string{"a.go", "b.go"}, holding(map[string]string{"a.go": "ok", "b.go": "panic("}), nil},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			problems, _, _ := Run(c.file, c.names, c.read)
@@ -204,129 +142,54 @@ func TestRules(t *testing.T) {
 		read  func() (Reader, error)
 		want  []string
 	}{
-		{
-			name: "reports three rules that conflict only together on a key with values",
-			file: rules.File{Keys: map[string]rules.Key{"db.engine": fileKey("sqlite", "postgres", "mysql")}, Rules: []rules.Rule{
-				{Name: "r1", Paths: []string{"a.go"}, Values: []rules.ValueRule{rule("db.engine", "!=", "sqlite")}},
-				{Name: "r2", Paths: []string{"a.go"}, Values: []rules.ValueRule{rule("db.engine", "!=", "postgres")}},
-				{Name: "r3", Paths: []string{"a.go"}, Values: []rules.ValueRule{rule("db.engine", "!=", "mysql")}},
-			}},
-			names: []string{"a.go"},
-			read:  none,
-			want:  []string{`Conflict: r1, r2 and r3 cannot all hold for db.engine on a.go: r1 allows != "sqlite", r2 allows != "postgres", r3 allows != "mysql"`},
-		},
-		{
-			name: "passes != rules that leave one value of the key's values",
-			file: rules.File{Keys: map[string]rules.Key{"db.engine": fileKey("sqlite", "postgres", "mysql")}, Rules: []rules.Rule{
-				{Name: "r1", Paths: []string{"a.go"}, Values: []rules.ValueRule{rule("db.engine", "!=", "sqlite")}},
-				{Name: "r2", Paths: []string{"a.go"}, Values: []rules.ValueRule{rule("db.engine", "!=", "postgres")}},
-			}},
-			names: []string{"a.go"},
-			read:  none,
-		},
-		{
-			name: "reports one rule whose own value rules on a key clash",
-			file: rules.File{Keys: map[string]rules.Key{"k": fileKey()}, Rules: []rules.Rule{
-				{Name: "r1", Paths: []string{"a.go"}, Values: []rules.ValueRule{rule("k", ">=", int64(80)), rule("k", "<=", int64(50))}},
-			}},
-			names: []string{"a.go"},
-			read:  none,
-			want:  []string{"Conflict: r1 cannot hold for k on a.go: r1 allows >= 80 and <= 50"},
-		},
-		{
-			name: "compares a rule's later value rule against another rule",
-			file: rules.File{Keys: map[string]rules.Key{"k": fileKey(), "j": fileKey()}, Rules: []rules.Rule{
-				{Name: "r1", Paths: []string{"a.go"}, Values: []rules.ValueRule{rule("j", "=", "x"), rule("k", ">=", int64(80))}},
-				{Name: "r2", Paths: []string{"a.go"}, Values: []rules.ValueRule{rule("k", "<=", int64(50))}},
-			}},
-			names: []string{"a.go"},
-			read:  none,
-			want:  []string{"Conflict: r1 and r2 cannot both hold for k on a.go: r1 allows >= 80, r2 allows <= 50"},
-		},
-		{
-			name: "compares a file key only where files overlap",
-			file: rules.File{Keys: map[string]rules.Key{"k": fileKey()}, Rules: []rules.Rule{
-				{Name: "r1", Paths: []string{"src/api/**"}, Values: []rules.ValueRule{rule("k", ">=", int64(90))}},
-				{Name: "r2", Paths: []string{"src/legacy/**"}, Values: []rules.ValueRule{rule("k", "<=", int64(50))}},
-			}},
-			names: []string{"src/api/a.go", "src/legacy/b.go"},
-			read:  none,
-		},
-		{
-			name: "compares a project key across files that do not overlap",
-			file: rules.File{Keys: map[string]rules.Key{"db.engine": {Scope: "project"}}, Rules: []rules.Rule{
-				{Name: "r1", Paths: []string{"wrangler.toml"}, Values: []rules.ValueRule{rule("db.engine", "=", "sqlite")}},
-				{Name: "r2", Paths: []string{"src/db.go"}, Values: []rules.ValueRule{rule("db.engine", "=", "postgres")}},
-			}},
-			names: []string{"wrangler.toml", "src/db.go"},
-			read:  none,
-			want:  []string{`Conflict: r1 and r2 cannot both hold for db.engine across the project: r1 allows = "sqlite", r2 allows = "postgres"`},
-		},
-		{
-			name: "leaves out the paths ! matches",
-			file: rules.File{Keys: map[string]rules.Key{"k": fileKey()}, Rules: []rules.Rule{
-				{Name: "r1", Paths: []string{"src/**", "!src/legacy/**"}, Values: []rules.ValueRule{rule("k", ">=", int64(80))}},
-				{Name: "r2", Paths: []string{"src/legacy/**"}, Values: []rules.ValueRule{rule("k", "<=", int64(50))}},
-			}},
-			names: []string{"src/a.go", "src/legacy/b.go"},
-			read:  none,
-		},
-		{
-			name: "merges files sharing one conflicting group onto one line",
-			file: rules.File{Keys: map[string]rules.Key{"k": fileKey()}, Rules: []rules.Rule{
-				{Name: "r1", Paths: []string{"src/**"}, Values: []rules.ValueRule{rule("k", ">=", int64(80))}},
-				{Name: "r2", Paths: []string{"src/legacy/**"}, Values: []rules.ValueRule{rule("k", "<=", int64(50))}},
-			}},
-			names: []string{"src/a.go", "src/legacy/old.go", "src/legacy/report.go"},
-			read:  none,
-			want:  []string{"Conflict: r1 and r2 cannot both hold for k on src/legacy/old.go, src/legacy/report.go: r1 allows >= 80, r2 allows <= 50"},
-		},
-		{
-			name: "reports a rule whose key is not in keys",
-			file: rules.File{Keys: map[string]rules.Key{}, Rules: []rules.Rule{
-				{Name: "r1", Paths: []string{"a.go"}, Values: []rules.ValueRule{rule("db.engin", "=", "sqlite")}},
-			}},
-			names: []string{"a.go"},
-			read:  none,
-			want:  []string{"r1: rule key db.engin is not in keys"},
-		},
-		{
-			name: "reports a rule value outside the key's values",
-			file: rules.File{Keys: map[string]rules.Key{"db.engine": fileKey("sqlite", "postgres")}, Rules: []rules.Rule{
-				{Name: "r1", Paths: []string{"a.go"}, Values: []rules.ValueRule{rule("db.engine", "=", "sqlit")}},
-			}},
-			names: []string{"a.go"},
-			read:  none,
-			want:  []string{`r1: rule db.engine value "sqlit" is not in the key's values`},
-		},
-		{
-			name: "reports a bound outside the key's values",
-			file: rules.File{Keys: map[string]rules.Key{"k": fileKey(int64(1), int64(2))}, Rules: []rules.Rule{
-				{Name: "r1", Paths: []string{"a.go"}, Values: []rules.ValueRule{rule("k", "<=", int64(3))}},
-			}},
-			names: []string{"a.go"},
-			read:  none,
-			want:  []string{"r1: rule k value 3 is not in the key's values"},
-		},
-		{
-			name: "reports a not in list that excludes both bools",
-			file: rules.File{Keys: map[string]rules.Key{"k": fileKey()}, Rules: []rules.Rule{
-				{Name: "r1", Paths: []string{"a.go"}, Values: []rules.ValueRule{rule("k", "not in", []any{true, false})}},
-			}},
-			names: []string{"a.go"},
-			read:  none,
-			want:  []string{"Conflict: r1 cannot hold for k on a.go: r1 allows not in [true, false]"},
-		},
-		{
-			name: "reports a text value against a number rule on one key as a type problem",
-			file: rules.File{Keys: map[string]rules.Key{"k": fileKey()}, Rules: []rules.Rule{
-				{Name: "r1", Paths: []string{"a.go"}, Values: []rules.ValueRule{rule("k", "=", "eighty")}},
-				{Name: "r2", Paths: []string{"a.go"}, Values: []rules.ValueRule{rule("k", ">=", int64(80))}},
-			}},
-			names: []string{"a.go"},
-			read:  none,
-			want:  []string{"k: rules mix text and number values"},
-		},
+		{"reports three rules that conflict only together on a key with values", rules.File{Keys: map[string]rules.Key{"db.engine": fileKey("sqlite", "postgres", "mysql")}, Rules: []rules.Rule{
+			{Name: "r1", Paths: []string{"a.go"}, Values: []rules.ValueRule{rule("db.engine", "!=", "sqlite")}},
+			{Name: "r2", Paths: []string{"a.go"}, Values: []rules.ValueRule{rule("db.engine", "!=", "postgres")}},
+			{Name: "r3", Paths: []string{"a.go"}, Values: []rules.ValueRule{rule("db.engine", "!=", "mysql")}},
+		}}, []string{"a.go"}, none, []string{`Conflict: r1, r2 and r3 cannot all hold for db.engine on a.go: r1 allows != "sqlite", r2 allows != "postgres", r3 allows != "mysql"`}},
+		{"passes != rules that leave one value of the key's values", rules.File{Keys: map[string]rules.Key{"db.engine": fileKey("sqlite", "postgres", "mysql")}, Rules: []rules.Rule{
+			{Name: "r1", Paths: []string{"a.go"}, Values: []rules.ValueRule{rule("db.engine", "!=", "sqlite")}},
+			{Name: "r2", Paths: []string{"a.go"}, Values: []rules.ValueRule{rule("db.engine", "!=", "postgres")}},
+		}}, []string{"a.go"}, none, nil},
+		{"reports one rule whose own value rules on a key clash", rules.File{Keys: map[string]rules.Key{"k": fileKey()}, Rules: []rules.Rule{
+			{Name: "r1", Paths: []string{"a.go"}, Values: []rules.ValueRule{rule("k", ">=", int64(80)), rule("k", "<=", int64(50))}},
+		}}, []string{"a.go"}, none, []string{"Conflict: r1 cannot hold for k on a.go: r1 allows >= 80 and <= 50"}},
+		{"compares a rule's later value rule against another rule", rules.File{Keys: map[string]rules.Key{"k": fileKey(), "j": fileKey()}, Rules: []rules.Rule{
+			{Name: "r1", Paths: []string{"a.go"}, Values: []rules.ValueRule{rule("j", "=", "x"), rule("k", ">=", int64(80))}},
+			{Name: "r2", Paths: []string{"a.go"}, Values: []rules.ValueRule{rule("k", "<=", int64(50))}},
+		}}, []string{"a.go"}, none, []string{"Conflict: r1 and r2 cannot both hold for k on a.go: r1 allows >= 80, r2 allows <= 50"}},
+		{"compares a file key only where files overlap", rules.File{Keys: map[string]rules.Key{"k": fileKey()}, Rules: []rules.Rule{
+			{Name: "r1", Paths: []string{"src/api/**"}, Values: []rules.ValueRule{rule("k", ">=", int64(90))}},
+			{Name: "r2", Paths: []string{"src/legacy/**"}, Values: []rules.ValueRule{rule("k", "<=", int64(50))}},
+		}}, []string{"src/api/a.go", "src/legacy/b.go"}, none, nil},
+		{"compares a project key across files that do not overlap", rules.File{Keys: map[string]rules.Key{"db.engine": {Scope: "project"}}, Rules: []rules.Rule{
+			{Name: "r1", Paths: []string{"wrangler.toml"}, Values: []rules.ValueRule{rule("db.engine", "=", "sqlite")}},
+			{Name: "r2", Paths: []string{"src/db.go"}, Values: []rules.ValueRule{rule("db.engine", "=", "postgres")}},
+		}}, []string{"wrangler.toml", "src/db.go"}, none, []string{`Conflict: r1 and r2 cannot both hold for db.engine across the project: r1 allows = "sqlite", r2 allows = "postgres"`}},
+		{"leaves out the paths ! matches", rules.File{Keys: map[string]rules.Key{"k": fileKey()}, Rules: []rules.Rule{
+			{Name: "r1", Paths: []string{"src/**", "!src/legacy/**"}, Values: []rules.ValueRule{rule("k", ">=", int64(80))}},
+			{Name: "r2", Paths: []string{"src/legacy/**"}, Values: []rules.ValueRule{rule("k", "<=", int64(50))}},
+		}}, []string{"src/a.go", "src/legacy/b.go"}, none, nil},
+		{"merges files sharing one conflicting group onto one line", rules.File{Keys: map[string]rules.Key{"k": fileKey()}, Rules: []rules.Rule{
+			{Name: "r1", Paths: []string{"src/**"}, Values: []rules.ValueRule{rule("k", ">=", int64(80))}},
+			{Name: "r2", Paths: []string{"src/legacy/**"}, Values: []rules.ValueRule{rule("k", "<=", int64(50))}},
+		}}, []string{"src/a.go", "src/legacy/old.go", "src/legacy/report.go"}, none, []string{"Conflict: r1 and r2 cannot both hold for k on src/legacy/old.go, src/legacy/report.go: r1 allows >= 80, r2 allows <= 50"}},
+		{"reports a rule whose key is not in keys", rules.File{Keys: map[string]rules.Key{}, Rules: []rules.Rule{
+			{Name: "r1", Paths: []string{"a.go"}, Values: []rules.ValueRule{rule("db.engin", "=", "sqlite")}},
+		}}, []string{"a.go"}, none, []string{"r1: rule key db.engin is not in keys"}},
+		{"reports a rule value outside the key's values", rules.File{Keys: map[string]rules.Key{"db.engine": fileKey("sqlite", "postgres")}, Rules: []rules.Rule{
+			{Name: "r1", Paths: []string{"a.go"}, Values: []rules.ValueRule{rule("db.engine", "=", "sqlit")}},
+		}}, []string{"a.go"}, none, []string{`r1: rule db.engine value "sqlit" is not in the key's values`}},
+		{"reports a bound outside the key's values", rules.File{Keys: map[string]rules.Key{"k": fileKey(int64(1), int64(2))}, Rules: []rules.Rule{
+			{Name: "r1", Paths: []string{"a.go"}, Values: []rules.ValueRule{rule("k", "<=", int64(3))}},
+		}}, []string{"a.go"}, none, []string{"r1: rule k value 3 is not in the key's values"}},
+		{"reports a not in list that excludes both bools", rules.File{Keys: map[string]rules.Key{"k": fileKey()}, Rules: []rules.Rule{
+			{Name: "r1", Paths: []string{"a.go"}, Values: []rules.ValueRule{rule("k", "not in", []any{true, false})}},
+		}}, []string{"a.go"}, none, []string{"Conflict: r1 cannot hold for k on a.go: r1 allows not in [true, false]"}},
+		{"reports a text value against a number rule on one key as a type problem", rules.File{Keys: map[string]rules.Key{"k": fileKey()}, Rules: []rules.Rule{
+			{Name: "r1", Paths: []string{"a.go"}, Values: []rules.ValueRule{rule("k", "=", "eighty")}},
+			{Name: "r2", Paths: []string{"a.go"}, Values: []rules.ValueRule{rule("k", ">=", int64(80))}},
+		}}, []string{"a.go"}, none, []string{"k: rules mix text and number values"}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			problems, _, _ := Run(c.file, c.names, c.read)
@@ -394,79 +257,40 @@ func TestPathChecks(t *testing.T) {
 		read  func() (Reader, error)
 		want  []string
 	}{
-		{
-			name: "passes a folder exists target when a file sits under it",
-			file: rules.File{Rules: []rules.Rule{
-				{Name: "r1", Paths: []string{"src/{name}"}, Kind: "dir", Exists: []string{"src/${name}/tests"}},
-			}},
-			names: []string{"src/ui/card.ts", "src/ui/tests/card.test.ts"},
-			read:  none,
-		},
-		{
-			name: "never reports forbidden or absent rules as stale when matching nothing",
-			file: rules.File{Rules: []rules.Rule{
-				{Name: "r1", Paths: []string{"src/**/*.js"}, Forbidden: true},
-				{Name: "r2", Paths: []string{"src/{name}"}, Kind: "dir", Absent: []string{"src/${name}/migrations"}},
-			}},
-			names: []string{"src/a/main.ts"},
-			read:  none,
-		},
-		{
-			name: "reports matches no folder when a kind = dir rule matches nothing",
-			file: rules.File{Rules: []rules.Rule{
-				{Name: "r1", Paths: []string{"packages/{name}"}, Kind: "dir", Exists: []string{"packages/${name}/README.md"}},
-			}},
-			names: []string{"src/a.go"},
-			read:  none,
-			want:  []string{"r1: packages/{name} matches no folder"},
-		},
-		{
-			name: "reports a tree-level file key clash on directories for kind dir rules",
-			file: rules.File{
-				Keys: map[string]rules.Key{"k": fileKey()},
-				Rules: []rules.Rule{
-					{Name: "r1", Paths: []string{"src/*", "!src/legacy"}, Kind: "dir", Values: []rules.ValueRule{rule("k", ">=", int64(80))}},
-					{Name: "r2", Paths: []string{"src/api"}, Kind: "dir", Values: []rules.ValueRule{rule("k", "<=", int64(50))}},
-				},
+		{"passes a folder exists target when a file sits under it", rules.File{Rules: []rules.Rule{
+			{Name: "r1", Paths: []string{"src/{name}"}, Kind: "dir", Exists: []string{"src/${name}/tests"}},
+		}}, []string{"src/ui/card.ts", "src/ui/tests/card.test.ts"}, none, nil},
+		{"never reports forbidden or absent rules as stale when matching nothing", rules.File{Rules: []rules.Rule{
+			{Name: "r1", Paths: []string{"src/**/*.js"}, Forbidden: true},
+			{Name: "r2", Paths: []string{"src/{name}"}, Kind: "dir", Absent: []string{"src/${name}/migrations"}},
+		}}, []string{"src/a/main.ts"}, none, nil},
+		{"reports matches no folder when a kind = dir rule matches nothing", rules.File{Rules: []rules.Rule{
+			{Name: "r1", Paths: []string{"packages/{name}"}, Kind: "dir", Exists: []string{"packages/${name}/README.md"}},
+		}}, []string{"src/a.go"}, none, []string{"r1: packages/{name} matches no folder"}},
+		{"reports a tree-level file key clash on directories for kind dir rules", rules.File{
+			Keys: map[string]rules.Key{"k": fileKey()},
+			Rules: []rules.Rule{
+				{Name: "r1", Paths: []string{"src/*", "!src/legacy"}, Kind: "dir", Values: []rules.ValueRule{rule("k", ">=", int64(80))}},
+				{Name: "r2", Paths: []string{"src/api"}, Kind: "dir", Values: []rules.ValueRule{rule("k", "<=", int64(50))}},
 			},
-			names: []string{"src/api/a.go", "src/legacy/b.go"},
-			read:  none,
-			want:  []string{"Conflict: r1 and r2 cannot both hold for k on src/api: r1 allows >= 80, r2 allows <= 50"},
-		},
-		{
-			name: "passes a tree-level file key check on directories when ! removes the overlapping folder",
-			file: rules.File{
-				Keys: map[string]rules.Key{"k": fileKey()},
-				Rules: []rules.Rule{
-					{Name: "r1", Paths: []string{"src/*", "!src/legacy"}, Kind: "dir", Values: []rules.ValueRule{rule("k", ">=", int64(80))}},
-					{Name: "r2", Paths: []string{"src/legacy"}, Kind: "dir", Values: []rules.ValueRule{rule("k", "<=", int64(50))}},
-				},
+		}, []string{"src/api/a.go", "src/legacy/b.go"}, none, []string{"Conflict: r1 and r2 cannot both hold for k on src/api: r1 allows >= 80, r2 allows <= 50"}},
+		{"passes a tree-level file key check on directories when ! removes the overlapping folder", rules.File{
+			Keys: map[string]rules.Key{"k": fileKey()},
+			Rules: []rules.Rule{
+				{Name: "r1", Paths: []string{"src/*", "!src/legacy"}, Kind: "dir", Values: []rules.ValueRule{rule("k", ">=", int64(80))}},
+				{Name: "r2", Paths: []string{"src/legacy"}, Kind: "dir", Values: []rules.ValueRule{rule("k", "<=", int64(50))}},
 			},
-			names: []string{"src/api/a.go", "src/legacy/b.go"},
-			read:  none,
-		},
-		{
-			name: "reports a gated file key clash on directories when the gate passes",
-			file: rules.File{
-				Keys: map[string]rules.Key{"k": fileKey()},
-				Rules: []rules.Rule{
-					{Name: "r1", Paths: []string{"src/{name}"}, Kind: "dir", If: []string{"src/${name}/schema.ts"}, Values: []rules.ValueRule{rule("k", ">=", int64(80))}},
-					{Name: "r2", Paths: []string{"src/{name}"}, Kind: "dir", Values: []rules.ValueRule{rule("k", "<=", int64(50))}},
-				},
+		}, []string{"src/api/a.go", "src/legacy/b.go"}, none, nil},
+		{"reports a gated file key clash on directories when the gate passes", rules.File{
+			Keys: map[string]rules.Key{"k": fileKey()},
+			Rules: []rules.Rule{
+				{Name: "r1", Paths: []string{"src/{name}"}, Kind: "dir", If: []string{"src/${name}/schema.ts"}, Values: []rules.ValueRule{rule("k", ">=", int64(80))}},
+				{Name: "r2", Paths: []string{"src/{name}"}, Kind: "dir", Values: []rules.ValueRule{rule("k", "<=", int64(50))}},
 			},
-			names: []string{"src/api/schema.ts"},
-			read:  none,
-			want:  []string{"Conflict: r1 and r2 cannot both hold for k on src/api: r1 allows >= 80, r2 allows <= 50"},
-		},
-		{
-			name: "deduplicates entries in all when a path appears as both file and directory",
-			file: rules.File{Rules: []rules.Rule{
-				{Name: "r1", Paths: []string{"src"}, Forbidden: true},
-			}},
-			names: []string{"src", "src/a.go"},
-			read:  none,
-			want:  []string{"r1: src is forbidden"},
-		},
+		}, []string{"src/api/schema.ts"}, none, []string{"Conflict: r1 and r2 cannot both hold for k on src/api: r1 allows >= 80, r2 allows <= 50"}},
+		{"deduplicates entries in all when a path appears as both file and directory", rules.File{Rules: []rules.Rule{
+			{Name: "r1", Paths: []string{"src"}, Forbidden: true},
+		}}, []string{"src", "src/a.go"}, none, []string{"r1: src is forbidden"}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			problems, _, _ := Run(c.file, c.names, c.read)
