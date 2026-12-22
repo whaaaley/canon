@@ -136,16 +136,19 @@ func TestSyncSchema(t *testing.T) {
 
 func TestSyncScope(t *testing.T) {
 	const entry = `sync = [{ path = "source.txt", source = '^(.+)$', target = '^(.+)$', relation = "equal" }]`
-	t.Run("requires a file even in a rule that forbids a companion", func(t *testing.T) {
-		files := rulesWith(rule("Sync", `["src"]`, entry, `absent = ["old.txt"]`))
-		code, out := run(t, files, "check")
-		expect(t, code, out, 1, "src matches no file")
-	})
-	t.Run("ignores an unavailable source when gated off", func(t *testing.T) {
-		files := rulesWith(rule("Sync", `["README.md"]`, entry, `if = ["enabled"]`))
-		code, out := run(t, files, "check")
-		expect(t, code, out, 0)
-	})
+	for _, c := range []struct {
+		name, paths, field string
+		code               int
+		want               []string
+	}{
+		{"requires a file even in a rule that forbids a companion", `["src"]`, `absent = ["old.txt"]`, 1, []string{"src matches no file"}},
+		{"ignores an unavailable source when gated off", `["README.md"]`, `if = ["enabled"]`, 0, nil},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			code, out := run(t, rulesWith(rule("Sync", c.paths, entry, c.field)), "check")
+			expect(t, code, out, c.code, c.want...)
+		})
+	}
 	t.Run("only checks eligible targets and reports an ignored source", func(t *testing.T) {
 		files := rulesWith(rule("Sync", `["docs/**", "!docs/skip.txt"]`, entry))
 		files["source.txt"] = "expected"

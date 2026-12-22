@@ -19,116 +19,115 @@ func claim(t *testing.T, op text.Op, val string) *text.Claim {
 }
 
 func TestClashesText(t *testing.T) {
-	t.Run("reports a text clash by glob containment even when no matching file exists", func(t *testing.T) {
-		rules := []Rule{
-			{Name: "r1", Paths: []string{"src/*.go"}, Claims: []*text.Claim{claim(t, "contains", "foo")}},
-			{Name: "r2", Paths: []string{"src/**"}, Claims: []*text.Claim{claim(t, "not contains", "foo")}},
-		}
-
-		problems, _ := Clashes(rules, nil, nil)
-
-		want := []string{`Conflict: r1 and r2 cannot both hold on src/*.go: r1 contains "foo" requires "foo", which r2 not contains "foo" forbids`}
-		same(t, problems, want...)
-	})
-
-	t.Run("passes when the required rule's paths reach past the forbidden rule's", func(t *testing.T) {
-		rules := []Rule{
-			{Name: "r1", Paths: []string{"src/**"}, Claims: []*text.Claim{claim(t, "contains", "foo")}, Governed: []string{"src/a.go"}},
-			{Name: "r2", Paths: []string{"src/*.go"}, Claims: []*text.Claim{claim(t, "not contains", "foo")}, Governed: []string{"src/a.go"}},
-		}
-
-		problems, _ := Clashes(rules, nil, []string{"src/a.go"})
-
-		same(t, problems)
-	})
-
-	t.Run("compares a text pair whose required rule has a ! pattern", func(t *testing.T) {
-		rules := []Rule{
-			{Name: "r1", Paths: []string{"src/*.go", "!src/a.go"}, Claims: []*text.Claim{claim(t, "contains", "foo")}},
-			{Name: "r2", Paths: []string{"src/**"}, Claims: []*text.Claim{claim(t, "not contains", "foo")}},
-		}
-
-		problems, _ := Clashes(rules, nil, nil)
-
-		same(t, problems, `Conflict: r1 and r2 cannot both hold on src/*.go, !src/a.go: r1 contains "foo" requires "foo", which r2 not contains "foo" forbids`)
-	})
-
-	t.Run("skips a text pair when either rule has kind dir", func(t *testing.T) {
-		rules := []Rule{
-			{Name: "r1", Paths: []string{"src/*.go"}, Kind: "dir", Claims: []*text.Claim{claim(t, "contains", "foo")}},
-			{Name: "r2", Paths: []string{"src/**"}, Claims: []*text.Claim{claim(t, "not contains", "foo")}},
-		}
-
-		problems, _ := Clashes(rules, nil, nil)
-
-		same(t, problems)
-	})
-
-	t.Run("skips a text pair when either rule is gated", func(t *testing.T) {
-		rules := []Rule{
-			{Name: "r1", Paths: []string{"src/*.go"}, Gated: true, Claims: []*text.Claim{claim(t, "contains", "foo")}},
-			{Name: "r2", Paths: []string{"src/**"}, Claims: []*text.Claim{claim(t, "not contains", "foo")}},
-		}
-
-		problems, _ := Clashes(rules, nil, nil)
-
-		same(t, problems)
-	})
-
-	t.Run("compares a text pair whose ! pattern the required rule cannot reach", func(t *testing.T) {
-		rules := []Rule{
-			{Name: "r1", Paths: []string{"src/*.go"}, Claims: []*text.Claim{claim(t, "contains", "foo")}},
-			{Name: "r2", Paths: []string{"src/**", "!src/gen/**"}, Claims: []*text.Claim{claim(t, "not contains", "foo")}},
-		}
-
-		problems, _ := Clashes(rules, nil, nil)
-
-		same(t, problems, `Conflict: r1 and r2 cannot both hold on src/*.go: r1 contains "foo" requires "foo", which r2 not contains "foo" forbids`)
-	})
-
-	t.Run("skips a text pair when the forbidden rule has kind dir", func(t *testing.T) {
-		rules := []Rule{
-			{Name: "r1", Paths: []string{"src/*.go"}, Claims: []*text.Claim{claim(t, "contains", "foo")}},
-			{Name: "r2", Paths: []string{"src/**"}, Kind: "dir", Claims: []*text.Claim{claim(t, "not contains", "foo")}},
-		}
-
-		problems, _ := Clashes(rules, nil, nil)
-
-		same(t, problems)
-	})
-
-	t.Run("skips a text pair when the forbidden rule is gated", func(t *testing.T) {
-		rules := []Rule{
-			{Name: "r1", Paths: []string{"src/*.go"}, Claims: []*text.Claim{claim(t, "contains", "foo")}},
-			{Name: "r2", Paths: []string{"src/**"}, Gated: true, Claims: []*text.Claim{claim(t, "not contains", "foo")}},
-		}
-
-		problems, _ := Clashes(rules, nil, nil)
-
-		same(t, problems)
-	})
-
-	t.Run("reports a rule whose own claims clash as one that cannot hold", func(t *testing.T) {
-		rules := []Rule{
-			{Name: "r1", Paths: []string{"src/*.go"}, Claims: []*text.Claim{claim(t, "contains", "foo"), claim(t, "not contains", "foo")}},
-		}
-
-		problems, _ := Clashes(rules, nil, nil)
-
-		want := []string{`Conflict: r1 cannot hold on src/*.go: r1 contains "foo" requires "foo", which r1 not contains "foo" forbids`}
-		same(t, problems, want...)
-	})
-
-	t.Run("reports a required pattern no text can match", func(t *testing.T) {
-		rules := []Rule{
-			{Name: "r4", Paths: []string{"a.go"}, Claims: []*text.Claim{claim(t, "matches", "^a^")}},
-		}
-
-		problems, _ := Clashes(rules, nil, nil)
-
-		want := []string{`r4: matches "^a^" can hold on no file`}
-		same(t, problems, want...)
-	})
+	for _, c := range []struct {
+		name  string
+		rules []Rule
+		files []string
+		want  []string
+	}{
+		{
+			name: "reports a text clash by glob containment even when no matching file exists",
+			rules: []Rule{
+				{Name: "r1", Paths: []string{"src/*.go"}, Claims: []*text.Claim{claim(t, "contains", "foo")}},
+				{Name: "r2", Paths: []string{"src/**"}, Claims: []*text.Claim{claim(t, "not contains", "foo")}},
+			},
+			want: []string{`Conflict: r1 and r2 cannot both hold on src/*.go: r1 contains "foo" requires "foo", which r2 not contains "foo" forbids`},
+		},
+		{
+			name: "passes when the required rule's paths reach past the forbidden rule's",
+			rules: []Rule{
+				{Name: "r1", Paths: []string{"src/**"}, Claims: []*text.Claim{claim(t, "contains", "foo")}, Governed: []string{"src/a.go"}},
+				{Name: "r2", Paths: []string{"src/*.go"}, Claims: []*text.Claim{claim(t, "not contains", "foo")}, Governed: []string{"src/a.go"}},
+			},
+			files: []string{"src/a.go"},
+		},
+		{
+			name: "compares a text pair whose required rule has a ! pattern",
+			rules: []Rule{
+				{Name: "r1", Paths: []string{"src/*.go", "!src/a.go"}, Claims: []*text.Claim{claim(t, "contains", "foo")}},
+				{Name: "r2", Paths: []string{"src/**"}, Claims: []*text.Claim{claim(t, "not contains", "foo")}},
+			},
+			want: []string{`Conflict: r1 and r2 cannot both hold on src/*.go, !src/a.go: r1 contains "foo" requires "foo", which r2 not contains "foo" forbids`},
+		},
+		{
+			name: "skips a text pair when either rule has kind dir",
+			rules: []Rule{
+				{Name: "r1", Paths: []string{"src/*.go"}, Kind: "dir", Claims: []*text.Claim{claim(t, "contains", "foo")}},
+				{Name: "r2", Paths: []string{"src/**"}, Claims: []*text.Claim{claim(t, "not contains", "foo")}},
+			},
+		},
+		{
+			name: "skips a text pair when either rule is gated",
+			rules: []Rule{
+				{Name: "r1", Paths: []string{"src/*.go"}, Gated: true, Claims: []*text.Claim{claim(t, "contains", "foo")}},
+				{Name: "r2", Paths: []string{"src/**"}, Claims: []*text.Claim{claim(t, "not contains", "foo")}},
+			},
+		},
+		{
+			name: "compares a text pair whose ! pattern the required rule cannot reach",
+			rules: []Rule{
+				{Name: "r1", Paths: []string{"src/*.go"}, Claims: []*text.Claim{claim(t, "contains", "foo")}},
+				{Name: "r2", Paths: []string{"src/**", "!src/gen/**"}, Claims: []*text.Claim{claim(t, "not contains", "foo")}},
+			},
+			want: []string{`Conflict: r1 and r2 cannot both hold on src/*.go: r1 contains "foo" requires "foo", which r2 not contains "foo" forbids`},
+		},
+		{
+			name: "skips a text pair when the forbidden rule has kind dir",
+			rules: []Rule{
+				{Name: "r1", Paths: []string{"src/*.go"}, Claims: []*text.Claim{claim(t, "contains", "foo")}},
+				{Name: "r2", Paths: []string{"src/**"}, Kind: "dir", Claims: []*text.Claim{claim(t, "not contains", "foo")}},
+			},
+		},
+		{
+			name: "skips a text pair when the forbidden rule is gated",
+			rules: []Rule{
+				{Name: "r1", Paths: []string{"src/*.go"}, Claims: []*text.Claim{claim(t, "contains", "foo")}},
+				{Name: "r2", Paths: []string{"src/**"}, Gated: true, Claims: []*text.Claim{claim(t, "not contains", "foo")}},
+			},
+		},
+		{
+			name: "reports a rule whose own claims clash as one that cannot hold",
+			rules: []Rule{
+				{Name: "r1", Paths: []string{"src/*.go"}, Claims: []*text.Claim{claim(t, "contains", "foo"), claim(t, "not contains", "foo")}},
+			},
+			want: []string{`Conflict: r1 cannot hold on src/*.go: r1 contains "foo" requires "foo", which r1 not contains "foo" forbids`},
+		},
+		{
+			name: "reports a required pattern no text can match",
+			rules: []Rule{
+				{Name: "r4", Paths: []string{"a.go"}, Claims: []*text.Claim{claim(t, "matches", "^a^")}},
+			},
+			want: []string{`r4: matches "^a^" can hold on no file`},
+		},
+		{
+			name: "passes two forbidden claims and two required claims",
+			rules: []Rule{
+				{Name: "r1", Paths: []string{"src/*.go"}, Claims: []*text.Claim{claim(t, "not contains", "a"), claim(t, "contains", "b")}},
+				{Name: "r2", Paths: []string{"src/*.go"}, Claims: []*text.Claim{claim(t, "not contains", "a"), claim(t, "contains", "c")}},
+			},
+		},
+		{
+			name: "preserves text clash order across rules without claims and self-clashing rules",
+			rules: []Rule{
+				{Name: "p1", Paths: []string{"src/**"}, Forbidden: true},
+				{Name: "r1", Paths: []string{"src/a.go"}, Claims: []*text.Claim{claim(t, "contains", "foo"), claim(t, "not contains", "foo")}},
+				{Name: "p2", Paths: []string{"src/**"}, Exists: []string{"README.md"}},
+				{Name: "r2", Paths: []string{"src/**"}, Claims: []*text.Claim{claim(t, "not contains", "foo")}},
+			},
+			want: []string{
+				`Conflict: r1 cannot hold on src/a.go: r1 contains "foo" requires "foo", which r1 not contains "foo" forbids`,
+				`Conflict: r1 and r2 cannot both hold on src/a.go: r1 contains "foo" requires "foo", which r2 not contains "foo" forbids`,
+				`Conflict: r1 and p1 cannot both hold: r1 needs a path matching src/a.go, which p1 forbids`,
+				`Conflict: p2 and p1 cannot both hold: p2 needs a path matching src/**, which p1 forbids`,
+				`Conflict: r2 and p1 cannot both hold: r2 needs a path matching src/**, which p1 forbids`,
+			},
+		},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			problems, _ := Clashes(c.rules, nil, c.files)
+			same(t, problems, c.want...)
+		})
+	}
 
 	t.Run("passes a required pattern some text can match", func(t *testing.T) {
 		rules := []Rule{
@@ -138,17 +137,6 @@ func TestClashesText(t *testing.T) {
 		if problems, _ := Clashes(rules, nil, nil); len(problems) != 0 {
 			t.Fatalf("problems = %v, want none", problems)
 		}
-	})
-
-	t.Run("passes two forbidden claims and two required claims", func(t *testing.T) {
-		rules := []Rule{
-			{Name: "r1", Paths: []string{"src/*.go"}, Claims: []*text.Claim{claim(t, "not contains", "a"), claim(t, "contains", "b")}},
-			{Name: "r2", Paths: []string{"src/*.go"}, Claims: []*text.Claim{claim(t, "not contains", "a"), claim(t, "contains", "c")}},
-		}
-
-		problems, _ := Clashes(rules, nil, nil)
-
-		same(t, problems)
 	})
 
 	t.Run("warns without failing when a text pair passes the search limit", func(t *testing.T) {
@@ -164,90 +152,71 @@ func TestClashesText(t *testing.T) {
 			t.Fatalf("problems = %v, warnings = %v, want none and %v", problems, warnings, want)
 		}
 	})
-
-	t.Run("preserves text clash order across rules without claims and self-clashing rules", func(t *testing.T) {
-		rules := []Rule{
-			{Name: "p1", Paths: []string{"src/**"}, Forbidden: true},
-			{Name: "r1", Paths: []string{"src/a.go"}, Claims: []*text.Claim{claim(t, "contains", "foo"), claim(t, "not contains", "foo")}},
-			{Name: "p2", Paths: []string{"src/**"}, Exists: []string{"README.md"}},
-			{Name: "r2", Paths: []string{"src/**"}, Claims: []*text.Claim{claim(t, "not contains", "foo")}},
-		}
-
-		problems, _ := Clashes(rules, nil, nil)
-
-		want := []string{
-			`Conflict: r1 cannot hold on src/a.go: r1 contains "foo" requires "foo", which r1 not contains "foo" forbids`,
-			`Conflict: r1 and r2 cannot both hold on src/a.go: r1 contains "foo" requires "foo", which r2 not contains "foo" forbids`,
-			`Conflict: r1 and p1 cannot both hold: r1 needs a path matching src/a.go, which p1 forbids`,
-			`Conflict: p2 and p1 cannot both hold: p2 needs a path matching src/**, which p1 forbids`,
-			`Conflict: r2 and p1 cannot both hold: r2 needs a path matching src/**, which p1 forbids`,
-		}
-		same(t, problems, want...)
-	})
 }
 
 func TestClashesValue(t *testing.T) {
-	t.Run("reports a project key clash from the rules alone with allows", func(t *testing.T) {
-		keys := map[string]value.Key{"db.engine": {Scope: "project"}}
-		rules := []Rule{
-			{Name: "r4", Paths: []string{"wrangler.toml"}, Values: []value.Rule{{Key: "db.engine", Op: "=", Value: "sqlite"}}},
-			{Name: "r9", Paths: []string{"src/db.go"}, Values: []value.Rule{{Key: "db.engine", Op: "=", Value: "postgres"}}},
-		}
-
-		problems, _ := Clashes(rules, keys, nil)
-
-		want := []string{`Conflict: r4 and r9 cannot both hold for db.engine across the project: r4 allows = "sqlite", r9 allows = "postgres"`}
-		same(t, problems, want...)
-	})
-
-	t.Run("reports a nested file key clash without files on disk", func(t *testing.T) {
-		keys := map[string]value.Key{"test.coverage": {Scope: "file"}}
-		rules := []Rule{
-			{Name: "r1", Paths: []string{"src/*.go"}, Values: []value.Rule{{Key: "test.coverage", Op: ">=", Value: int64(80)}}},
-			{Name: "r2", Paths: []string{"src/**"}, Values: []value.Rule{{Key: "test.coverage", Op: "<=", Value: int64(50)}}},
-		}
-
-		problems, _ := Clashes(rules, keys, nil)
-
-		want := []string{"Conflict: r1 and r2 cannot both hold for test.coverage on src/*.go: r1 allows >= 80, r2 allows <= 50"}
-		same(t, problems, want...)
-	})
-
-	t.Run("skips static file key clash when kinds differ", func(t *testing.T) {
-		keys := map[string]value.Key{"k": {Scope: "file"}}
-		rules := []Rule{
-			{Name: "r1", Paths: []string{"src/*.go"}, Kind: "file", Values: []value.Rule{{Key: "k", Op: ">=", Value: int64(80)}}},
-			{Name: "r2", Paths: []string{"src/**"}, Kind: "dir", Values: []value.Rule{{Key: "k", Op: "<=", Value: int64(50)}}},
-		}
-
-		problems, _ := Clashes(rules, keys, nil)
-
-		same(t, problems)
-	})
-
-	t.Run("skips static file key clash when one rule has a ! negation", func(t *testing.T) {
-		keys := map[string]value.Key{"k": {Scope: "file"}}
-		rules := []Rule{
-			{Name: "r1", Paths: []string{"src/*.go"}, Values: []value.Rule{{Key: "k", Op: ">=", Value: int64(80)}}},
-			{Name: "r2", Paths: []string{"src/**", "!src/gen/**"}, Values: []value.Rule{{Key: "k", Op: "<=", Value: int64(50)}}},
-		}
-
-		problems, _ := Clashes(rules, keys, nil)
-
-		same(t, problems)
-	})
-
-	t.Run("skips static file key clash when one rule has no kind and the other has one", func(t *testing.T) {
-		keys := map[string]value.Key{"k": {Scope: "file"}}
-		rules := []Rule{
-			{Name: "r1", Paths: []string{"src/*.go"}, Values: []value.Rule{{Key: "k", Op: ">=", Value: int64(80)}}},
-			{Name: "r2", Paths: []string{"src/**"}, Kind: "file", Values: []value.Rule{{Key: "k", Op: "<=", Value: int64(50)}}},
-		}
-
-		problems, _ := Clashes(rules, keys, nil)
-
-		same(t, problems)
-	})
+	for _, c := range []struct {
+		name  string
+		keys  map[string]value.Key
+		rules []Rule
+		want  []string
+	}{
+		{
+			name: "reports a project key clash from the rules alone with allows",
+			keys: map[string]value.Key{"db.engine": {Scope: "project"}},
+			rules: []Rule{
+				{Name: "r4", Paths: []string{"wrangler.toml"}, Values: []value.Rule{{Key: "db.engine", Op: "=", Value: "sqlite"}}},
+				{Name: "r9", Paths: []string{"src/db.go"}, Values: []value.Rule{{Key: "db.engine", Op: "=", Value: "postgres"}}},
+			},
+			want: []string{`Conflict: r4 and r9 cannot both hold for db.engine across the project: r4 allows = "sqlite", r9 allows = "postgres"`},
+		},
+		{
+			name: "reports a nested file key clash without files on disk",
+			keys: map[string]value.Key{"test.coverage": {Scope: "file"}},
+			rules: []Rule{
+				{Name: "r1", Paths: []string{"src/*.go"}, Values: []value.Rule{{Key: "test.coverage", Op: ">=", Value: int64(80)}}},
+				{Name: "r2", Paths: []string{"src/**"}, Values: []value.Rule{{Key: "test.coverage", Op: "<=", Value: int64(50)}}},
+			},
+			want: []string{"Conflict: r1 and r2 cannot both hold for test.coverage on src/*.go: r1 allows >= 80, r2 allows <= 50"},
+		},
+		{
+			name: "skips static file key clash when kinds differ",
+			keys: map[string]value.Key{"k": {Scope: "file"}},
+			rules: []Rule{
+				{Name: "r1", Paths: []string{"src/*.go"}, Kind: "file", Values: []value.Rule{{Key: "k", Op: ">=", Value: int64(80)}}},
+				{Name: "r2", Paths: []string{"src/**"}, Kind: "dir", Values: []value.Rule{{Key: "k", Op: "<=", Value: int64(50)}}},
+			},
+		},
+		{
+			name: "skips static file key clash when one rule has a ! negation",
+			keys: map[string]value.Key{"k": {Scope: "file"}},
+			rules: []Rule{
+				{Name: "r1", Paths: []string{"src/*.go"}, Values: []value.Rule{{Key: "k", Op: ">=", Value: int64(80)}}},
+				{Name: "r2", Paths: []string{"src/**", "!src/gen/**"}, Values: []value.Rule{{Key: "k", Op: "<=", Value: int64(50)}}},
+			},
+		},
+		{
+			name: "skips static file key clash when one rule has no kind and the other has one",
+			keys: map[string]value.Key{"k": {Scope: "file"}},
+			rules: []Rule{
+				{Name: "r1", Paths: []string{"src/*.go"}, Values: []value.Rule{{Key: "k", Op: ">=", Value: int64(80)}}},
+				{Name: "r2", Paths: []string{"src/**"}, Kind: "file", Values: []value.Rule{{Key: "k", Op: "<=", Value: int64(50)}}},
+			},
+		},
+		{
+			name: "skips gated value rules",
+			keys: map[string]value.Key{"db.engine": {Scope: "project"}},
+			rules: []Rule{
+				{Name: "r1", Paths: []string{"a.go"}, Gated: true, Values: []value.Rule{{Key: "db.engine", Op: "=", Value: "sqlite"}}},
+				{Name: "r2", Paths: []string{"b.go"}, Values: []value.Rule{{Key: "db.engine", Op: "=", Value: "postgres"}}},
+			},
+		},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			problems, _ := Clashes(c.rules, c.keys, nil)
+			same(t, problems, c.want...)
+		})
+	}
 
 	t.Run("compares non-nested file key rules per path on the tree", func(t *testing.T) {
 		keys := map[string]value.Key{"k": {Scope: "file"}}
@@ -269,18 +238,6 @@ func TestClashesValue(t *testing.T) {
 		if !slices.Equal(onTree, want) {
 			t.Fatalf("on tree problems = %v, want %v", onTree, want)
 		}
-	})
-
-	t.Run("skips gated value rules", func(t *testing.T) {
-		keys := map[string]value.Key{"db.engine": {Scope: "project"}}
-		rules := []Rule{
-			{Name: "r1", Paths: []string{"a.go"}, Gated: true, Values: []value.Rule{{Key: "db.engine", Op: "=", Value: "sqlite"}}},
-			{Name: "r2", Paths: []string{"b.go"}, Values: []value.Rule{{Key: "db.engine", Op: "=", Value: "postgres"}}},
-		}
-
-		problems, _ := Clashes(rules, keys, nil)
-
-		same(t, problems)
 	})
 }
 
