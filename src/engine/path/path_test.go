@@ -184,7 +184,7 @@ func TestLanguages(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		lang, negated := scope.Language, scope.Negated
+		lang, negated := scope.Language, scope.negative != nil
 
 		re := language(t, lang)
 
@@ -196,7 +196,7 @@ func TestLanguages(t *testing.T) {
 	t.Run("a scope with no ! pattern and plain globs is exact", func(t *testing.T) {
 		scope, err := ParseScope([]string{"src/*.go"})
 
-		if err != nil || scope.Negated || !scope.Exact {
+		if err != nil || scope.negative != nil || !scope.Exact {
 			t.Fatalf("scope %+v err %v", scope, err)
 		}
 	})

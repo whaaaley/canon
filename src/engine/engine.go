@@ -31,7 +31,7 @@ func Clashes(rules []Rule, keys map[string]value.Key, paths []string) (problems,
 	textProblems, textWarnings := textClashes(rules)
 	problems = append(problems, textProblems...)
 	warnings = append(warnings, textWarnings...)
-	problems = append(problems, valueClashes(rules, keys, paths)...)
+	problems = append(problems, keyClashes(rules, keys, paths, false)...)
 	pathProblems, pathWarnings := pathClashes(rules)
 	warnings = append(warnings, codePathWarnings(rules)...)
 	problems = append(problems, pathProblems...)
@@ -364,10 +364,6 @@ func keyParticipants(rules []Rule, name string, key value.Key, includeGated bool
 		}
 	}
 	return participants, entries, hasActiveGated
-}
-
-func valueClashes(rules []Rule, keys map[string]value.Key, paths []string) []string {
-	return keyClashes(rules, keys, paths, false)
 }
 
 func TreeValueClashes(rules []Rule, keys map[string]value.Key, paths []string) []string {

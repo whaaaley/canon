@@ -160,7 +160,6 @@ func HasNegation(patterns []string) bool {
 
 type Scope struct {
 	Language   string
-	Negated    bool
 	Exact      bool
 	patterns   []string
 	positive   []*Template
@@ -177,7 +176,7 @@ func ParseScope(patterns []string) (*Scope, error) {
 	}
 	s := scopeOf(positive)
 	if len(negative) > 0 {
-		s.negative, s.Negated = scopeOf(negative), true
+		s.negative = scopeOf(negative)
 	}
 	return s, nil
 }

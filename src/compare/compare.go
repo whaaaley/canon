@@ -188,18 +188,10 @@ func writeCharts(out results) {
 }
 
 func writeWide(dir string) {
-	body := []byte("package sample\n" + strings.Repeat("var example = \"text without the prohibited token\"\n", 40))
-	for i := range widePackages {
-		folder := filepath.Join(dir, "src", fmt.Sprintf("pkg%02d", i))
-		must(os.MkdirAll(folder, 0o755))
-		for j := range wideFilesPerPackage {
-			must(os.WriteFile(filepath.Join(folder, fmt.Sprintf("file%04d.go", j)), body, 0o644))
-		}
-	}
+	writeCode(dir, "var example = \"text without the prohibited token\"")
 	must(os.WriteFile(filepath.Join(dir, "main.go"), []byte("package main\n"), 0o644))
 	must(os.WriteFile(filepath.Join(dir, "go.mod"), []byte("module sample\n"), 0o644))
 	must(os.WriteFile(filepath.Join(dir, "README.md"), []byte("# Sample\n\n## License\n"), 0o644))
-	must(exec.Command("git", "-C", dir, "init", "-q").Run())
 }
 
 func writeCode(dir, line string) {
