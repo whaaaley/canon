@@ -24,7 +24,7 @@ For syntax, see **The rules file**, **Text**, **Value**, **Path**, and **Clashes
   Use captures in targets such as `src/${name}.test.go` to require a companion per match.
   `if` and `unless` gate checks but do not define checks themselves.
 - **Value** uses `rules` and keys declared in `[keys]` to compare declared constraints at project or file scope, and a key's `source` to hold them to a value in a JSON or TOML config file.
-  Use Text claims to check config file contents.
+  Use Text claims for config files a `source` cannot read, such as YAML.
 
 A trailing `/**` also matches its base folder.
 Use `kind = "file"` or `kind = "dir"` to narrow scope.
@@ -73,5 +73,5 @@ Run `canon uncovered` to list the files no rule governs, each one to cover with 
 
 Avoid making a check pass by adding an ignore or loosening a rule unless that change reflects the intended requirement.
 
-Run `canon --version` to see which release is installed, and `go install github.com/whaaaley/canon@latest` when it is behind the newest tag
-A build outside a release prints `(devel)` or a pseudo-version, never a release tag
+Run `canon --version` to see which release is installed, and `go install github.com/whaaaley/canon@latest` when it is behind the newest tag.
+A build outside a release prints `(devel)` or a pseudo-version, never a release tag.

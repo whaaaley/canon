@@ -142,7 +142,7 @@ canon reads every `.toml` file in `.canon/` in name order, `.canon/canon.toml` f
 - a file with no rules, keys, patterns or skips, a file not ending in `.toml`, or a subfolder is a problem.
 
 Each schema problem from the folder starts with its file, as `.canon/docs.toml: "Rule one": missing why`, and the why under a problem or in `canon show` names its file, as `why (.canon/docs.toml):`.
-A project with one `canon.toml` and no shared files prints exactly as before.
+A project with one `canon.toml` and no shared files prints these lines without the file's name.
 
 #### Shared rules files
 
@@ -401,15 +401,18 @@ Core packages hold business logic that regressions hit hardest.
 ```
 
 `path` is a `.json` or `.toml` file inside the project, written with `/`, and `at` lists the table keys leading to the value, outermost first.
-canon parses the file and compares the value with each rule on the key, so `80` and `80.0` are one number.
-A whole JSON number that fits a signed 64-bit integer is compared digit for digit.
-Any other JSON number is compared as a 64-bit float, the way a decimal in a rule is, and only when it equals the shortest decimal that names that float: `0.1` is, and `79.999999999999999`, which would become `80`, is a problem.
-So is a number written with more digits than Go's rational parser takes, about a million after the point.
-A TOML decimal is a 64-bit float by TOML's own definition:
+canon parses the file and compares the value with each rule on the key:
 
 ```
 "High coverage": test.coverage is 70 in package.json, and the rule allows >= 80
 ```
+
+Numbers are compared by value, so `80` and `80.0` are the same.
+A whole JSON number that fits a signed 64-bit integer is compared digit for digit.
+Any other JSON number is compared as a 64-bit float, the way a decimal in a rule is.
+It must equal the shortest decimal that names that float: `0.1` does, while `79.999999999999999` would become `80`, so it is a problem.
+A number with more digits than Go's rational parser takes, about a million after the point, is a problem too.
+A TOML decimal is a 64-bit float by TOML's own definition.
 
 These are problems too, each starting with `keys <key>:`:
 
@@ -531,7 +534,8 @@ A gate that is off on the tree makes every rule under it pass, so gated rules ar
   A `file` key is compared from the rules alone when one rule's paths lie inside the paths of every other rule on that key, all of those rules share the same `kind`, and none uses a `!` pattern.
   Otherwise canon checks the key on each matching path in the tree.
 - **Text or Value against Path.** A rule clashes with a `forbidden` rule that bans every path one of its patterns can match, since canon reports a pattern that matches nothing, so the rule needs a path the other bans.
-  Any rule whose patterns must match something is compared this way, whatever it checks: one with `forbidden` or `absent`, and a shared one, may match nothing and is not.
+  Every rule whose patterns must match something is compared this way, whatever it checks.
+  A shared rule, and one with `forbidden` or `absent`, may match nothing, so it is not.
   The two rules must share a `kind`, or the ban must have none.
   For example, `paths = ["src/*.go"]` with a claim and `paths = ["src/**"]` with `forbidden = true` clash, as `"Needs" needs a path matching src/*.go, which "Bans" forbids`.
 - **Path against Path.** An `exists` target clashes with a `forbidden` rule, with an `absent` list of the same rule, or with an `absent` list of another rule whose `paths` begin with the requiring rule's patterns in the same order, so every file binds its captures through the same pattern in both, when every path the target can name is one the other bans, and the banning rule has no `kind`.
