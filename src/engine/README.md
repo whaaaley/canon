@@ -1,5 +1,5 @@
 # engine
 
-Decides whether two rules clash or can both hold, across the text, value and path domains and the code patterns text claims use, each in its own subfolder.
+Checks rules for clashes across the text, value and path domains and the code patterns text claims use, each in its own subfolder, and warns of each pair it cannot compare or settle.
 
 It leaves out reading files and loading canon.toml.
