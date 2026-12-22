@@ -89,6 +89,25 @@ func expect(t *testing.T, code int, out string, wantCode int, wantText ...string
 	}
 }
 
+type runCase struct {
+	name    string
+	project map[string]string
+	args    []string
+	code    int
+	want    []string
+}
+
+func runCases(t *testing.T, cases []runCase) {
+	t.Helper()
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			code, out := run(t, c.project, c.args...)
+
+			expect(t, code, out, c.code, c.want...)
+		})
+	}
+}
+
 func expectLine(t *testing.T, out string, parts ...string) {
 	t.Helper()
 	for _, line := range strings.Split(out, "\n") {
@@ -137,24 +156,12 @@ func TestVersion(t *testing.T) {
 }
 
 func TestRefusals(t *testing.T) {
-	for _, c := range []struct {
-		name    string
-		project map[string]string
-		args    []string
-		code    int
-		want    []string
-	}{
+	runCases(t, []runCase{
 		{"refuses an unknown command with the usage line", rulesWith(), []string{"list"}, 2, []string{usage}},
 		{"refuses no command with the usage line", rulesWith(), []string{}, 2, []string{usage}},
 		{"refuses an extra argument with the usage line", rulesWith(), []string{"check", "now"}, 2, []string{usage}},
 		{"refuses a folder with no canon.toml", map[string]string{"a.txt": ""}, []string{"check"}, 2, []string{"canon: canon.toml not found"}},
-	} {
-		t.Run(c.name, func(t *testing.T) {
-			code, out := run(t, c.project, c.args...)
-
-			expect(t, code, out, c.code, c.want...)
-		})
-	}
+	})
 
 	for _, c := range []struct{ name, old, new, want string }{
 		{"refuses a version 2 file", "version = 4", "version = 2", "canon: canon.toml has version 2, and this canon reads version 4"},
@@ -259,24 +266,12 @@ func TestCheckSchema(t *testing.T) {
 		expect(t, code, out, 1, "line")
 	})
 
-	for _, c := range []struct {
-		name    string
-		project map[string]string
-		args    []string
-		code    int
-		want    []string
-	}{
+	runCases(t, []runCase{
 		{"reports an unknown key in a rule with its quoted title", rulesWith(rule("Rule one", `["src/**"]`, `claims = [{ op = "contains", value = "package" }]`, `owner = "x"`)), []string{"check"}, 1, []string{`"Rule one"`, "owner"}},
 		{"reports a value of the wrong type", rulesWith(rule("Rule one", `"src/**"`, `claims = [{ op = "contains", value = "package" }]`)), []string{"check"}, 1, []string{"paths"}},
 		{"reports an empty title", rulesWith(rule("", `["src/**"]`, `claims = [{ op = "contains", value = "package" }]`)), []string{"check"}, 1, []string{"title must not be empty"}},
 		{"reports a pattern that does not compile", rulesWith(rule("Rule one", `["src/**"]`, `claims = [{ op = "matches", pattern = "open" }]`), patternTable("open", "(", "x", "y")), []string{"check"}, 1, []string{"patterns.open: regex does not compile"}},
-	} {
-		t.Run(c.name, func(t *testing.T) {
-			code, out := run(t, c.project, c.args...)
-
-			expect(t, code, out, c.code, c.want...)
-		})
-	}
+	})
 
 	t.Run("reports an unknown top-level key", func(t *testing.T) {
 		files := rulesWith(rule("Rule one", `["src/**"]`, `claims = [{ op = "contains", value = "package" }]`))
@@ -327,21 +322,9 @@ func TestCheckSchema(t *testing.T) {
 }
 
 func TestCheckLists(t *testing.T) {
-	for _, c := range []struct {
-		name    string
-		project map[string]string
-		args    []string
-		code    int
-		want    []string
-	}{
+	runCases(t, []runCase{
 		{"reports a setting key missing from keys", rulesWith(rule("Rule one", `["src/**"]`, `rules = [{ key = "code.colour", op = "=", value = "red" }]`)), []string{"check"}, 1, []string{`"Rule one"`, "code.colour"}},
-	} {
-		t.Run(c.name, func(t *testing.T) {
-			code, out := run(t, c.project, c.args...)
-
-			expect(t, code, out, c.code, c.want...)
-		})
-	}
+	})
 }
 
 func TestCheckGlobs(t *testing.T) {
@@ -410,22 +393,10 @@ func TestCheckConflicts(t *testing.T) {
 		expectLine(t, out, "Conflict:", `"Rule one"`, `"Rule two"`, "src/*.ts")
 	})
 
-	for _, c := range []struct {
-		name    string
-		project map[string]string
-		args    []string
-		code    int
-		want    []string
-	}{
+	runCases(t, []runCase{
 		{"reports text and number rules on one key as a type problem", rulesWith(rule("Rule one", `["src/**"]`, `rules = [{ key = "code.layout", op = "=", value = 1 }]`), rule("Rule two", `["src/*.go"]`, `rules = [{ key = "code.layout", op = "=", value = "1" }]`)), []string{"check"}, 1, []string{"code.layout: rules mix text and number values"}},
 		{"passes opposing pattern claims on rules sharing no file", rulesWith(rule("Rule one", `["src/**"]`, `claims = [{ op = "matches", pattern = "package" }]`), rule("Rule two", `["README.md"]`, `claims = [{ op = "not matches", pattern = "package" }]`), packagePattern), []string{"check"}, 0, nil},
-	} {
-		t.Run(c.name, func(t *testing.T) {
-			code, out := run(t, c.project, c.args...)
-
-			expect(t, code, out, c.code, c.want...)
-		})
-	}
+	})
 
 	for _, c := range []struct{ name, one, two string }{
 		{"passes clashing value rules on rules sharing no file", `rules = [{ key = "code.layout", op = "=", value = "one" }]`, `rules = [{ key = "code.layout", op = "=", value = "split" }]`},

@@ -39,14 +39,26 @@ func fileKey(values ...any) rules.Key {
 	return rules.Key{Scope: "file", Values: values}
 }
 
+type fileCase struct {
+	name  string
+	file  rules.File
+	names []string
+	read  func() (Reader, error)
+	want  []string
+}
+
+func checkFiles(t *testing.T, cases []fileCase) {
+	t.Helper()
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			problems, _, _ := Run(c.file, c.names, c.read)
+			same(t, problems, c.want...)
+		})
+	}
+}
+
 func TestRun(t *testing.T) {
-	for _, c := range []struct {
-		name  string
-		file  rules.File
-		names []string
-		read  func() (Reader, error)
-		want  []string
-	}{
+	checkFiles(t, []fileCase{
 		{"reports a required claim no text can escape the forbidden claim of", rules.File{Rules: []rules.Rule{
 			{Name: "r1", Paths: []string{"a.go"}, Claims: []rules.Claim{{Op: "contains", Value: "foo"}}},
 			{Name: "r2", Paths: []string{"a.go"}, Claims: []rules.Claim{{Op: "not matches", Value: "f.o"}}},
@@ -91,12 +103,7 @@ func TestRun(t *testing.T) {
 		{"passes a required claim one governed file holds", rules.File{Rules: []rules.Rule{{Name: "r1", Paths: []string{"*.go"}, Claims: []rules.Claim{{Op: "matches", Value: "^run$"}}}}}, []string{"a.go", "b.go"}, holding(map[string]string{"a.go": "x", "b.go": "go\nrun\n"}), nil},
 		{"reports a forbidden claim naming every governed file holding it", rules.File{Rules: []rules.Rule{{Name: "r1", Paths: []string{"*.go"}, Claims: []rules.Claim{{Op: "not contains", Value: `"blue"`}}}}}, []string{"a.go", "b.go", "c.go"}, holding(map[string]string{"a.go": `x := "blue"`, "b.go": "red", "c.go": `"blue"`}), []string{`r1: not contains "\"blue\"" is held by a.go, c.go`}},
 		{"passes a forbidden claim no governed file holds", rules.File{Rules: []rules.Rule{{Name: "r1", Paths: []string{"*.go", "!b.go"}, Claims: []rules.Claim{{Op: "not contains", Value: "panic("}}}}}, []string{"a.go", "b.go"}, holding(map[string]string{"a.go": "ok", "b.go": "panic("}), nil},
-	} {
-		t.Run(c.name, func(t *testing.T) {
-			problems, _, _ := Run(c.file, c.names, c.read)
-			same(t, problems, c.want...)
-		})
-	}
+	})
 
 	t.Run("warns of a pair the search leaves undecided without counting it", func(t *testing.T) {
 		wide := strings.Repeat("(a|b)", 24)
@@ -135,13 +142,7 @@ func TestRun(t *testing.T) {
 }
 
 func TestRules(t *testing.T) {
-	for _, c := range []struct {
-		name  string
-		file  rules.File
-		names []string
-		read  func() (Reader, error)
-		want  []string
-	}{
+	checkFiles(t, []fileCase{
 		{"reports three rules that conflict only together on a key with values", rules.File{Keys: map[string]rules.Key{"db.engine": fileKey("sqlite", "postgres", "mysql")}, Rules: []rules.Rule{
 			{Name: "r1", Paths: []string{"a.go"}, Values: []rules.ValueRule{rule("db.engine", "!=", "sqlite")}},
 			{Name: "r2", Paths: []string{"a.go"}, Values: []rules.ValueRule{rule("db.engine", "!=", "postgres")}},
@@ -190,12 +191,7 @@ func TestRules(t *testing.T) {
 			{Name: "r1", Paths: []string{"a.go"}, Values: []rules.ValueRule{rule("k", "=", "eighty")}},
 			{Name: "r2", Paths: []string{"a.go"}, Values: []rules.ValueRule{rule("k", ">=", int64(80))}},
 		}}, []string{"a.go"}, none, []string{"k: rules mix text and number values"}},
-	} {
-		t.Run(c.name, func(t *testing.T) {
-			problems, _, _ := Run(c.file, c.names, c.read)
-			same(t, problems, c.want...)
-		})
-	}
+	})
 }
 
 func readLines(t *testing.T, path string) []string {
@@ -250,13 +246,7 @@ func TestFixtures(t *testing.T) {
 }
 
 func TestPathChecks(t *testing.T) {
-	for _, c := range []struct {
-		name  string
-		file  rules.File
-		names []string
-		read  func() (Reader, error)
-		want  []string
-	}{
+	checkFiles(t, []fileCase{
 		{"passes a folder exists target when a file sits under it", rules.File{Rules: []rules.Rule{
 			{Name: "r1", Paths: []string{"src/{name}"}, Kind: "dir", Exists: []string{"src/${name}/tests"}},
 		}}, []string{"src/ui/card.ts", "src/ui/tests/card.test.ts"}, none, nil},
@@ -291,12 +281,7 @@ func TestPathChecks(t *testing.T) {
 		{"deduplicates entries in all when a path appears as both file and directory", rules.File{Rules: []rules.Rule{
 			{Name: "r1", Paths: []string{"src"}, Forbidden: true},
 		}}, []string{"src", "src/a.go"}, none, []string{"r1: src is forbidden"}},
-	} {
-		t.Run(c.name, func(t *testing.T) {
-			problems, _, _ := Run(c.file, c.names, c.read)
-			same(t, problems, c.want...)
-		})
-	}
+	})
 
 	t.Run("gates claims and value rules with if and unless", func(t *testing.T) {
 		file := rules.File{
