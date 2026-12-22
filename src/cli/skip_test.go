@@ -28,6 +28,9 @@ func TestSkipPaths(t *testing.T) {
 		{"leaves a synced target out without calling its pattern stale", []string{
 			rule("Synced", `["src/a.go", "src/b.go"]`, `sync = [{ path = "src/b.go", source = '^package (\w+)$', target = '^package (\w+)$', relation = "equal" }]`), skip("Synced", `["src/a.go"]`, "x"),
 		}, 0, nil},
+		{"reports a skip whose only path the rule's gate leaves out already", []string{rule("Rule one", `["src/{name}.go"]`, `if = ["docs/${name}.md"]`, bans), skip("Rule one", `["src/a.go"]`, "x")}, 1, []string{
+			`"Rule one": skip src/a.go matches no path the rule governs`,
+		}},
 		{"reports a skip that leaves nothing out", []string{rule("Rule one", `["src/**", "!src/b.go"]`, `claims = [{ op = "contains", value = "package" }]`), skip("Rule one", `["docs/**", "src/b.go"]`, "x")}, 1, []string{
 			`"Rule one": skip docs/** matches no path the rule governs`, `"Rule one": skip src/b.go matches no path the rule governs`,
 		}},
@@ -99,6 +102,13 @@ func TestSkipForOneRun(t *testing.T) {
 	t.Run("still tests a pattern another rule uses", func(t *testing.T) {
 		both := rulesWith(strings.Replace(word, `misses = ["b"]`, `misses = ["package a"]`, 1), rule("Rule one", `["src/**"]`, `claims = [{ op = "matches", pattern = "word" }]`), rule("Rule two", `["src/a.go"]`, `claims = [{ op = "matches", pattern = "word" }]`))
 		if code, out := run(t, both, "check", "--skip", "Rule one"); code != 1 || !strings.Contains(out, "patterns.word: regex matches its misses sample") {
+			t.Fatalf("exit %d, output %q", code, out)
+		}
+	})
+
+	t.Run("claims no rule left out when the rules cannot be checked", func(t *testing.T) {
+		code, out := run(t, rulesWith(rule("Rule one", `["src/**"]`, "odd = 1", bans)), "check", "--skip", "Rule one")
+		if code != 1 || !strings.Contains(out, "unknown key odd") || strings.Contains(out, "left out for this run") {
 			t.Fatalf("exit %d, output %q", code, out)
 		}
 	})

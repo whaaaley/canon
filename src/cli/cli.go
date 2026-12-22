@@ -108,6 +108,9 @@ func runCommand(args []string, dir string, stdout io.Writer) int {
 	for _, problem := range problems {
 		printProblem(stdout, problem, whyByName)
 	}
+	if whyByName == nil {
+		left = nil
+	}
 	for _, title := range left {
 		fmt.Fprintln(stdout, "left out for this run: "+strconv.Quote(title))
 	}

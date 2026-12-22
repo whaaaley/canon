@@ -65,7 +65,7 @@ func Run(file rules.File, paths []string, open func() (Reader, error)) ([]string
 					unhit--
 				}
 			}
-			if !matched || path.AnyMatches(negative, p) {
+			if !matched || path.AnyMatches(negative, p) || !tree.gatePasses(r, captures) {
 				continue
 			}
 			left := false
@@ -74,7 +74,7 @@ func Run(file rules.File, paths []string, open func() (Reader, error)) ([]string
 					skipped[j], left = true, true
 				}
 			}
-			if left || !tree.gatePasses(r, captures) {
+			if left {
 				continue
 			}
 			if r.Forbidden {

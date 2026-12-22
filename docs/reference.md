@@ -182,7 +182,7 @@ The old importer is deleted next month.
 The rule then checks nothing on those paths, as if its own `paths` excluded them, so what [Clashes](#clashes) says about `!` patterns holds for it too.
 `canon show` still prints the rule for a skipped path, with its why, and then each skip's paths and why.
 `canon uncovered` lists a path whose every rule is skipped, since nothing checks it.
-A skip pattern that matches no path the rule governs is reported, so a skip goes when the files it was for do:
+A skip pattern that matches no path the rule governs, after its `!` patterns, `if` and `unless`, is reported, so a skip goes when the files it was for do:
 
 ```
 "Return errors instead of panicking": skip src/legacy/** matches no path the rule governs
