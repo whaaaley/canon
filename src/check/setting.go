@@ -89,7 +89,13 @@ func readSetting(source value.Source, tree fileTree, reader Reader) (any, string
 		at = next
 	}
 	if number, ok := at.(json.Number); ok {
-		at = numberOf(number.String())
+		text := number.String()
+		if at = numberOf(text); at == nil {
+			if len(text) > 40 {
+				text = text[:40] + "..."
+			}
+			return nil, " holds " + text + " at " + place + ", which cannot be compared exactly"
+		}
 	}
 	if float, ok := at.(float64); value.KindOf(at) == value.NoType || ok && (math.IsNaN(float) || math.IsInf(float, 0)) {
 		return nil, " holds no text, number or bool at " + place

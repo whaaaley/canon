@@ -412,6 +412,12 @@ A whole JSON number that fits a signed 64-bit integer is compared digit for digi
 Any other JSON number is compared as a 64-bit float, the way a decimal in a rule is.
 It must equal the shortest decimal that names that float: `0.1` does, while `79.999999999999999` would become `80`, so it is a problem.
 A number with more digits than Go's rational parser takes, about a million after the point, is a problem too.
+canon names the number, or its first 40 characters when it is longer:
+
+```
+keys test.coverage: package.json holds 79.999999999999999 at jest > coverageThreshold > global > lines, which cannot be compared exactly
+```
+
 A TOML decimal is a 64-bit float by TOML's own definition.
 
 These are problems too, each starting with `keys <key>:`:
