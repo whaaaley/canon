@@ -83,8 +83,7 @@ func TestLoadReportsNamedPatternProblems(t *testing.T) {
 func TestLoadReportsABrokenPatternOnceNotPerClaim(t *testing.T) {
 	broken := strings.Replace(legacy, "(?i)legacy", "(", 1)
 	problems, err := load(t, header4+broken+usesLegacy)
-	want := []string{`"t": states no check`}
-	if err != nil || len(problems) != 2 || !strings.HasPrefix(problems[0], "patterns.legacy: regex does not compile") || problems[1] != want[0] {
+	if err != nil || len(problems) != 1 || !strings.HasPrefix(problems[0], "patterns.legacy: regex does not compile") {
 		t.Fatalf("problems %q err %v, want the pattern's problem and no claim problem", problems, err)
 	}
 }
