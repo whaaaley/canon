@@ -126,6 +126,11 @@ why = "Each project's docs describe its own commands, formats and benchmarks und
 verdict = "project"
 behavior = "what each project's long-form docs say"
 
+[[files."docs/reference.md".16a2b4863942]]
+why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
+verdict = "project"
+behavior = "what each project's long-form docs say"
+
 [[files."docs/reference.md".18d0ad10ab34]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
@@ -167,11 +172,6 @@ verdict = "project"
 behavior = "what each project's long-form docs say"
 
 [[files."docs/reference.md".5d947cf53247]]
-why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
-verdict = "project"
-behavior = "what each project's long-form docs say"
-
-[[files."docs/reference.md".6afbc848fc2b]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"

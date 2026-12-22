@@ -59,6 +59,9 @@ func Run(file rules.File, paths []string, open func() (Reader, error)) ([]string
 					continue
 				}
 				if !matched {
+					if path.AnyMatches(negative, p) {
+						break
+					}
 					captures, matched = c, true
 				}
 				if unhit > 0 && !hit[j] {
@@ -66,7 +69,7 @@ func Run(file rules.File, paths []string, open func() (Reader, error)) ([]string
 					unhit--
 				}
 			}
-			if !matched || path.AnyMatches(negative, p) || !tree.gatePasses(r, captures) {
+			if !matched || !tree.gatePasses(r, captures) {
 				continue
 			}
 			left := false

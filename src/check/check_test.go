@@ -11,6 +11,7 @@ import (
 	"sync/atomic"
 	"testing"
 
+	"github.com/whaaaley/canon/src/engine/path"
 	"github.com/whaaaley/canon/src/engine/text"
 	"github.com/whaaaley/canon/src/engine/value"
 	"github.com/whaaaley/canon/src/rules"
@@ -367,6 +368,25 @@ func TestPathChecks(t *testing.T) {
 		}}
 		if problems, _, _ := Run(stale, []string{"src/cli/a.go"}, holding(map[string]string{"src/cli/a.go": "ok"})); !slices.Equal(problems, []string{"r1: src/missing/** matches no file"}) {
 			t.Fatalf("covered stale pattern problems = %v, want stale problem", problems)
+		}
+	})
+
+	t.Run("reports a pattern as stale when exclusions remove its every match", func(t *testing.T) {
+		claims := []rules.Claim{{Op: "not contains", Value: "bad"}}
+		for _, c := range []struct {
+			rule rules.Rule
+			want []string
+		}{
+			{rules.Rule{Paths: []string{"src/*.go", "!src/a.go"}, Claims: claims}, []string{"r1: src/*.go matches no file"}},
+			{rules.Rule{Paths: []string{"src/*.go", "src/*.ts", "!src/a.go"}, Claims: claims}, []string{"r1: src/*.go matches no file"}},
+			{rules.Rule{Paths: []string{"src/*", "!src/a.go"}, Claims: claims}, nil},
+			{rules.Rule{Paths: []string{"s*", "!src"}, Kind: path.KindDir, Exists: []string{"src/b.ts"}}, []string{"r1: s* matches no folder"}},
+		} {
+			c.rule.Name = "r1"
+			files := []string{"src/a.go", "src/b.ts"}
+			if problems, _, _ := Run(rules.File{Rules: []rules.Rule{c.rule}}, files, holding(map[string]string{"src/a.go": "ok", "src/b.ts": "ok"})); !slices.Equal(problems, c.want) {
+				t.Errorf("%v: problems = %v, want %v", c.rule.Paths, problems, c.want)
+			}
 		}
 	})
 }

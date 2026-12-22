@@ -60,7 +60,7 @@ The comparison builds the runner and Canon from the working tree so measurements
 
 [[rule]]
 title = "Hot-path files avoid obvious allocations"
-paths = ["src/**/*_hot.go", "src/**/*_hot_*.go", "lib/**/*_hot.go", "lib/**/*_hot_*.go", "!src/**/*_test.go", "!lib/**/*_test.go"]
+paths = ["src/**/*_hot.go", "src/**/*_hot_*.go", "lib/**/*_hot.go", "!src/**/*_test.go", "!lib/**/*_test.go"]
 kind = "file"
 claims = [
   { op = "not contains", value = "make(" },
@@ -87,7 +87,7 @@ Text claims cannot see escape analysis, so each hot file carries a testing.Alloc
 
 [[rule]]
 title = "Every hot-path file one folder deeper has an allocation test"
-paths = ["{top:matches(^(src|lib)$)}/{area}/{sub}/{name}_hot.go", "{top:matches(^(src|lib)$)}/{area}/{sub}/{name}_hot_{platform}.go", "!**/*_test.go"]
+paths = ["{top:matches(^(src|lib)$)}/{area}/{sub}/{name}_hot.go", "!**/*_test.go"]
 exists = ["${top}/${area}/${sub}/${name}_hot_test.go"]
 why = """
 The rule above binds one folder under src/ or lib/; this one holds parts nested a folder deeper, such as src/engine/code, to the same test.

@@ -517,7 +517,7 @@ Canon opens each folder of a governed path from the one before without following
 When a path holds invalid UTF-8 or a non-printable character, canon prints it written in Go's quoted form, as `"a\nb.go"`, so each problem stays on one line.
 Canon needs no version control.
 
-A rule whose `paths` match no path of its `kind` is stale, and reported as `"No old files": src/old/** matches no file`, or `matches no folder` for `kind = "dir"`.
+A rule whose `paths` match no path of its `kind`, once its `!` patterns are applied, is stale, and reported as `"No old files": src/old/** matches no file`, or `matches no folder` for `kind = "dir"`.
 A `forbidden` rule and a rule with an `absent` list are never stale, since their point is that nothing matches.
 
 ### Clashes
