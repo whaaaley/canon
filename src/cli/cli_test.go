@@ -165,7 +165,7 @@ func TestRefusals(t *testing.T) {
 		{"refuses a version 2 file", "version = 4", "version = 2", "canon: canon.toml has version 2, and this canon reads version 4"},
 		{"refuses a file whose version is not an integer", "version = 4", `version = "4"`, "and this canon reads version 4"},
 		{"refuses a file with no version", "version = 4\n", "", "and this canon reads version 4"},
-		{"refuses a non-empty uses list", "uses = []", `uses = ["shared"]`, "canon: uses is reserved and must be empty"},
+		{"refuses a shared rules file that is missing", "uses = []", `uses = ["shared.toml"]`, "canon: shared.toml not found"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			files := rulesWith()

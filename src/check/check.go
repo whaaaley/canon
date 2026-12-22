@@ -30,7 +30,7 @@ func Run(file rules.File, paths []string, open func() (Reader, error)) ([]string
 		}
 		next := 0
 		positive, negative, _ := path.Split(r.Paths)
-		exemptStale := r.Forbidden || len(r.Absent) > 0
+		exemptStale := r.Forbidden || len(r.Absent) > 0 || r.Shared
 		var hit []bool
 		unhit := 0
 		if !exemptStale {
@@ -86,7 +86,7 @@ func Run(file rules.File, paths []string, open func() (Reader, error)) ([]string
 				}
 			}
 		}
-		if len(r.Sync) > 0 {
+		if len(r.Sync) > 0 && !r.Shared {
 			problems = append(problems, stalePatterns(name, positive, negative, tree.fileAll, hit)...)
 		}
 		problems = append(problems, ruleProblems(r, file.Keys)...)
@@ -261,12 +261,12 @@ func fileProblems(active []rules.Rule, compiled [][]*text.Claim, governed [][]st
 					lacking = append(lacking, p)
 				}
 			}
-			gatedOff := (len(r.If) > 0 || len(r.Unless) > 0) && len(governed[i]) == 0
+			idle := (r.Shared || len(r.If) > 0 || len(r.Unless) > 0) && len(governed[i]) == 0
 			if claim.Each && len(lacking) > 0 {
 				problems = append(problems, fmt.Sprintf("%s: each %s %s is not held by %s", r.Name, claim.Op, claim.ShownValue(), shown.Paths(lacking)))
 				continue
 			}
-			if claim.Required() && len(holders) == 0 && !gatedOff {
+			if claim.Required() && len(holders) == 0 && !idle {
 				problems = append(problems, fmt.Sprintf("%s: %s %s is held by no governed file", r.Name, claim.Op, claim.ShownValue()))
 			}
 			if !claim.Required() && len(holders) > 0 {
@@ -322,7 +322,7 @@ func patternProblems(file rules.File) []string {
 	for _, name := range slices.Sorted(maps.Keys(file.Patterns)) {
 		pattern := file.Patterns[name]
 		prefix := "patterns." + name + ": "
-		if !used[name] {
+		if !used[name] && !pattern.Shared {
 			problems = append(problems, prefix+"no claim uses it")
 		}
 		problems = append(problems, sampleProblems(prefix, pattern)...)

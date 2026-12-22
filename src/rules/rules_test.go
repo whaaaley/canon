@@ -115,14 +115,6 @@ func TestLoad(t *testing.T) {
 		}
 	})
 
-	t.Run("refuses a non-empty uses list", func(t *testing.T) {
-		_, err := load(t, "version = 4\nignore = []\nuses = [\"shared\"]\n[keys]\n")
-
-		if got, want := refusal(t, err), "canon: uses is reserved and must be empty"; got != want {
-			t.Fatalf("refusal %q, want %q", got, want)
-		}
-	})
-
 	t.Run("passes an empty uses list", func(t *testing.T) {
 		problems, err := load(t, header+rule)
 

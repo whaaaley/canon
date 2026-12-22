@@ -3,6 +3,7 @@ package rules
 import (
 	"errors"
 	"fmt"
+	"io/fs"
 	"maps"
 	"math"
 	"os"
@@ -28,6 +29,7 @@ const Version = 4
 type File struct {
 	Keys      map[string]Key
 	Ignore    []string
+	Uses      []string
 	GitIgnore bool
 	Patterns  map[string]Pattern
 	Rules     []Rule
@@ -40,6 +42,7 @@ type Pattern struct {
 	Code     string
 	Hits     []string
 	Misses   []string
+	Shared   bool
 	valid    bool
 }
 
@@ -63,6 +66,7 @@ type Rejected struct {
 type Rule struct {
 	Name      string
 	File      string
+	Shared    bool
 	Title     string
 	Why       string
 	Paths     []string
@@ -107,12 +111,18 @@ var patternName = regexp.MustCompile(`^[a-z][a-z0-9]*(-[a-z0-9]+)*$`)
 const FolderName = ".canon"
 
 type source struct {
-	name string
-	raw  map[string]any
+	name   string
+	raw    map[string]any
+	shared bool
 }
 
 func Load(dir string) (File, []string, error) {
 	sources, problems, err := readAll(dir)
+	if err != nil || len(problems) > 0 {
+		return File{}, problems, err
+	}
+	uses, _ := stringList(sources[0].raw["uses"])
+	sources, problems, err = readUses(dir, uses, sources)
 	if err != nil || len(problems) > 0 {
 		return File{}, problems, err
 	}
@@ -123,14 +133,10 @@ func Load(dir string) (File, []string, error) {
 			return File{}, nil, Refusal{Message: fmt.Sprintf("canon: %s has version %s, and this canon reads version %d", src.name, shownVersion(src.raw), Version)}
 		}
 	}
-	root := sources[0].raw
-	if uses, ok := root["uses"].([]any); ok && len(uses) > 0 {
-		return File{}, nil, Refusal{Message: "canon: uses is reserved and must be empty"}
-	}
-	file := File{Keys: map[string]Key{}, Patterns: map[string]Pattern{}}
+	file := File{Uses: uses, Keys: map[string]Key{}, Patterns: map[string]Pattern{}}
 	keyFile, patternFile := map[string]string{}, map[string]string{}
 	var ruleTables []map[string]any
-	var ruleFiles []string
+	var ruleSources []source
 	for n, src := range sources {
 		var own []string
 		for _, key := range slices.Sorted(maps.Keys(src.raw)) {
@@ -167,6 +173,7 @@ func Load(dir string) (File, []string, error) {
 			if first, dup := patternFile[name]; dup {
 				own = append(own, fmt.Sprintf("pattern %s is also defined in %s", name, first))
 			}
+			pat.Shared = src.shared
 			file.Patterns[name], patternFile[name] = pat, src.name
 		}
 		if n == 0 {
@@ -178,7 +185,7 @@ func Load(dir string) (File, []string, error) {
 			})
 			ruleTables = append(ruleTables, tabs...)
 			for range tabs {
-				ruleFiles = append(ruleFiles, src.name)
+				ruleSources = append(ruleSources, src)
 			}
 		}
 		if folder && src.raw["rule"] == nil && src.raw["keys"] == nil && src.raw["patterns"] == nil {
@@ -188,12 +195,13 @@ func Load(dir string) (File, []string, error) {
 	}
 	for index, table := range ruleTables {
 		var own []string
-		rule := readRule(index, table, file.Patterns, &own)
+		rule, src := readRule(index, table, file.Patterns, &own), ruleSources[index]
+		rule.Shared = src.shared
 		if folder {
-			rule.File = ruleFiles[index]
+			rule.File = src.name
 		}
 		file.Rules = append(file.Rules, rule)
-		problems = append(problems, prefixed(folder, ruleFiles[index], own)...)
+		problems = append(problems, prefixed(folder, src.name, own)...)
 	}
 	count := map[string]int{}
 	for _, r := range file.Rules {
@@ -227,8 +235,9 @@ func readAll(dir string) ([]source, []string, error) {
 	case fileErr == nil && folderErr == nil:
 		return nil, nil, Refusal{Message: "canon: " + FileName + " and " + FolderName + "/ both exist; keep one"}
 	case folderErr != nil:
-		raw, problems, err := read(filepath.Join(dir, FileName), FileName)
-		return []source{{FileName, raw}}, problems, err
+		text, err := os.ReadFile(filepath.Join(dir, FileName))
+		raw, problems, err := decode(FileName, text, err)
+		return []source{{name: FileName, raw: raw}}, problems, err
 	case !info.IsDir():
 		return nil, nil, Refusal{Message: "canon: " + FolderName + " must be a folder"}
 	}
@@ -244,12 +253,13 @@ func readAll(dir string) ([]source, []string, error) {
 			problems = append(problems, name+": "+FolderName+"/ holds only .toml files")
 			continue
 		}
-		raw, own, err := read(filepath.Join(dir, FolderName, e.Name()), name)
+		text, err := os.ReadFile(filepath.Join(dir, FolderName, e.Name()))
+		raw, own, err := decode(name, text, err)
 		if err != nil {
 			return nil, nil, err
 		}
 		problems = append(problems, own...)
-		src := source{name, raw}
+		src := source{name: name, raw: raw}
 		if e.Name() == FileName {
 			sources = append([]source{src}, sources...)
 		} else {
@@ -262,8 +272,38 @@ func readAll(dir string) ([]source, []string, error) {
 	return sources, problems, nil
 }
 
-func read(full, name string) (map[string]any, []string, error) {
-	text, err := os.ReadFile(full)
+func readUses(dir string, uses []string, sources []source) ([]source, []string, error) {
+	if len(uses) == 0 {
+		return sources, nil, nil
+	}
+	root, err := os.OpenRoot(dir)
+	if err != nil {
+		return nil, nil, err
+	}
+	defer root.Close()
+	var problems []string
+	listing := sources[0].name + ": uses "
+	for _, name := range uses {
+		switch {
+		case !fs.ValidPath(name) || !strings.HasSuffix(name, ".toml"):
+			problems = append(problems, listing+strconv.Quote(name)+" must be the path of a .toml file inside the project")
+			continue
+		case slices.ContainsFunc(sources, func(src source) bool { return src.name == name }):
+			problems = append(problems, listing+strconv.Quote(name)+", which is read already")
+			continue
+		}
+		text, err := root.ReadFile(name)
+		raw, own, err := decode(name, text, err)
+		if err != nil {
+			return nil, nil, err
+		}
+		problems = append(problems, own...)
+		sources = append(sources, source{name: name, raw: raw, shared: true})
+	}
+	return sources, problems, nil
+}
+
+func decode(name string, text []byte, err error) (map[string]any, []string, error) {
 	if errors.Is(err, os.ErrNotExist) {
 		return nil, nil, Refusal{Message: "canon: " + name + " not found"}
 	}

@@ -11,7 +11,7 @@ Each refusal prints a message and exits 2:
 - an unknown command or extra argument: `usage: canon check | canon show <path>... | canon uncovered | canon --version | canon help`;
 - `canon.toml` is missing: `canon: canon.toml not found`;
 - `version` is not 4 in any rules file: `canon: <file> has version <v>, and this canon reads version 4`;
-- `uses` is not empty: `canon: uses is reserved and must be empty`;
+- a file `uses` lists is missing: `canon: <file> not found`;
 - both `canon.toml` and `.canon/` exist: `canon: canon.toml and .canon/ both exist; keep one`;
 - `.canon/` lacks its root file: `canon: .canon/ has no canon.toml`;
 - `.canon` is a file: `canon: .canon must be a folder`;
@@ -121,7 +121,7 @@ A TOML syntax error names the line number, and a schema problem names the key an
 `.git/info/exclude` holds a clone's own local files, which no tracked file should name.
 Nested `.gitignore` files and the user's global excludes are not read, so every machine with the same clone gives the same answer; list such paths in `ignore`.
 Without `gitignore`, or with `false`, canon reads no `.gitignore`.
-`uses` is reserved for shared rule sets and must be empty.
+`uses` lists shared rules files to check with the project's own, as [Shared rules files](#shared-rules-files) describes.
 `version` is the file format's version, an integer, which is 4 today.
 Canon refuses a file with any other version, or none, and exits 2.
 `ignore` and `uses` are required arrays of strings, and `[keys]` is a required table, all before the first `[[rule]]`, as TOML requires of top-level keys.
@@ -141,7 +141,28 @@ canon reads every `.toml` file in `.canon/` in name order, `.canon/canon.toml` f
 - a file with no rules, keys or patterns, a file not ending in `.toml`, or a subfolder is a problem.
 
 Each schema problem from the folder starts with its file, as `.canon/docs.toml: "Rule one": missing why`, and the why under a problem or in `canon show` names its file, as `why (.canon/docs.toml):`.
-A project with one `canon.toml` prints exactly as before.
+A project with one `canon.toml` and no shared files prints exactly as before.
+
+#### Shared rules files
+
+`uses` names rules files the project shares with others, such as a team's or a language's, each by its path from the project's root:
+
+```toml
+uses = ["team/go.toml", "team/docs.toml"]
+```
+
+Each one is a `.toml` file inside the project, so a copy or a Git submodule both work.
+Canon downloads nothing and refuses a path that leaves the project, a symlink's included, so every machine with the same clone gives the same answer.
+
+A shared file is written and read like any other file in `.canon/`: it starts with `version`, may hold `[keys]`, `[patterns]` and `[[rule]]` tables, and leaves `ignore`, `gitignore` and `uses` to the project.
+Its rules are enforced with the project's own, clashes between the two included, and its keys and patterns may be used by either.
+A project with no use for part of a shared file is no problem, so three reports are left out for it:
+
+- a rule path that matches nothing;
+- a `contains` or `matches` claim of a rule that governs no file;
+- a pattern no claim uses.
+
+A shared rule whose paths are misspelled is therefore not reported; `canon show <path>` prints the rules that govern a file, each with the file it comes from.
 
 ### Text
 

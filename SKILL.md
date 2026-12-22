@@ -35,6 +35,7 @@ Canon skips ignored paths and symlinks.
 ## Write and verify
 
 Start a new config with `version = 4`, `ignore`, `uses = []`, and `[keys]` before the first `[[rule]]`.
+To add a rule set shared between projects, copy it or add it as a Git submodule inside the project and list its `.toml` file in `uses`.
 Each rule needs a unique `title`, at least one `paths` pattern, a multiline `why`, and a check.
 Edit changed rules in place.
 Record meaningful alternatives with `[[rule.rejected]]`, giving each an `option` and a multiline `why`.

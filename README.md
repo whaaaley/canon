@@ -150,6 +150,10 @@ FILES
         place of canon.toml; .canon/canon.toml holds version, ignore
         and uses. canon refuses when both exist.
 
+    <path>.toml
+        A shared rules file that uses names by its path inside the
+        project, checked with the project's own rules.
+
 ```
 
 ## What it does

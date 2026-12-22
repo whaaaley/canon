@@ -309,7 +309,7 @@ func runUncovered(dir string, stdout io.Writer) int {
 	}
 	count := 0
 	for _, p := range paths {
-		if p == "canon.toml" || strings.HasPrefix(p, ".canon/") {
+		if p == "canon.toml" || strings.HasPrefix(p, ".canon/") || slices.Contains(file.Uses, p) {
 			continue
 		}
 		if !slices.ContainsFunc(scopes, func(s scope) bool { return path.AnyMatches(s.kept, p) && !path.AnyMatches(s.removed, p) }) {

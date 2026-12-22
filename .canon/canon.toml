@@ -180,15 +180,27 @@ Canon refuses a file with a missing or different version.
 """
 
 [[rule]]
-title = "One rules file with keys, ignore and uses"
+title = "The rules file holds keys, ignore and uses"
 paths = ["README.md", "docs/reference.md", "src/**", "!src/**/*_test.go"]
 claims = [
   { op = "contains", value = "[keys]" },
   { op = "contains", value = "uses = []" },
 ]
 why = """
-The setting keys, ignore patterns and reserved uses list live in canon.toml.
-Keys are a [keys] table giving each key a scope of file or project and optional allowed values, ignore holds ignored globs, and uses is reserved and empty in version 3.
+The setting keys, ignore patterns and list of shared rules files live in canon.toml.
+Keys are a [keys] table giving each key a scope of file or project and optional allowed values, ignore holds ignored globs, and uses names shared rules files inside the project.
+"""
+
+[[rule.rejected]]
+option = "uses downloads a rule set from a URL or registry"
+why = """
+A check would then need the network and could change with no commit, while a copied file or a Git submodule is pinned by the project's own history.
+"""
+
+[[rule.rejected]]
+option = "Report a shared rule that matches no file as stale"
+why = """
+A shared set covers more than any one project holds, and the project cannot edit the rule to fix the report.
 """
 
 [[rule]]
