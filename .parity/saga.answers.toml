@@ -6,10 +6,6 @@ why = "saga is a Rust workspace and canon a Go module, so each sets up and check
 verdict = "project"
 behavior = "canon's CI runs Go's checks"
 
-[[files.".github/workflows/check.yaml".29a71364b94b]]
-why = "Pushes to every branch but main are checked here, rewritten ones included, and saga has yet to add the same trigger."
-verdict = "align"
-
 [[files.".github/workflows/check.yaml".4ee3246e1c65]]
 why = "canon is a Go module that runs on three platforms, so its CI sets up Go, runs its coverage, rules and chart checks, and tests on Linux, macOS and Windows."
 verdict = "project"
@@ -20,26 +16,10 @@ why = "canon is a Go module that runs on three platforms, so its CI sets up Go, 
 verdict = "project"
 behavior = "canon's CI runs Go's checks on three platforms"
 
-[[files.".github/workflows/check.yaml".7012f0a9092d]]
-why = "Pushes to every branch but main are checked here, rewritten ones included, and saga has yet to add the same trigger."
-verdict = "align"
-
 [[files.".github/workflows/check.yaml".8203b8df84ce]]
 why = "canon is a Go module that runs on three platforms, so its CI sets up Go, runs its coverage, rules and chart checks, and tests on Linux, macOS and Windows."
 verdict = "project"
 behavior = "canon's CI runs Go's checks on three platforms"
-
-[[files.".github/workflows/check.yaml".ad5fcbbe87ef]]
-why = "Pushes to every branch but main are checked here, rewritten ones included, and saga has yet to add the same trigger."
-verdict = "align"
-
-[[files.".github/workflows/check.yaml".bf2889ad1fe8]]
-why = "Pushes to every branch but main are checked here, rewritten ones included, and saga has yet to add the same trigger."
-verdict = "align"
-
-[[files.".github/workflows/check.yaml".cd4c3e3a2f96]]
-why = "Pushes to every branch but main are checked here, rewritten ones included, and saga has yet to add the same trigger."
-verdict = "align"
 [files.".github/workflows/release.yaml"]
 
 [[files.".github/workflows/release.yaml".0a8f8618ac2f]]
@@ -57,10 +37,6 @@ why = "canon ships a Go binary built on each platform by cgo; saga ships one Lin
 verdict = "project"
 behavior = "canon releases binaries for five platforms"
 
-[[files.".github/workflows/release.yaml".640da9134700]]
-why = "A push that replaces a waiting run leaves that run's commit messages unchecked, and saga has yet to queue its releases."
-verdict = "align"
-
 [[files.".github/workflows/release.yaml".71fc2a0ae019]]
 why = "canon uploads one binary per platform, named by the matrix, where saga uploads its one archive."
 verdict = "project"
@@ -70,10 +46,6 @@ behavior = "canon's upload skips the binary its platform already has"
 why = "canon ships a binary for each platform, built by cgo on that platform; saga ships one Linux archive for saga update."
 verdict = "project"
 behavior = "canon releases binaries for five platforms"
-
-[[files.".github/workflows/release.yaml".914f8155fa21]]
-why = "A push that replaces a waiting run leaves that run's commit messages unchecked, and saga has yet to queue its releases."
-verdict = "align"
 
 [[files.".github/workflows/release.yaml".91c6b9405419]]
 why = "canon ships a Go binary built on each platform by cgo; saga ships one Linux archive for saga update."
@@ -178,10 +150,6 @@ behavior = "scripts/check runs canon's own lint, test and rule checks"
 why = "saga builds Rust and canon builds Go, so their checks differ."
 verdict = "project"
 behavior = "scripts/check runs canon's own lint, test and rule checks"
-
-[[files."scripts/check".6a7950c789a8]]
-why = "A comment that closes and opens another on one line hides the badges after it, and saga's check has yet to see that."
-verdict = "align"
 
 [[files."scripts/check".6cabd22e3ed4]]
 why = "saga builds Rust and canon builds Go, so their checks differ."
