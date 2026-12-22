@@ -245,16 +245,20 @@ func Load(dir string) (File, []string, error) {
 			problems = append(problems, prefixed(folder, src.name, own)...)
 		}
 	}
-	count := map[string]int{}
+	users := map[string][]string{}
 	for _, r := range file.Rules {
 		if r.Title != "" {
-			count[r.Name]++
+			users[r.Name] = append(users[r.Name], r.File)
 		}
 	}
 	for _, r := range file.Rules {
-		if r.Title != "" && count[r.Name] > 1 {
-			problems = append(problems, fmt.Sprintf("%s: used by %d rules", r.Name, count[r.Name]))
-			count[r.Name] = 0
+		if files := users[r.Name]; len(files) > 1 {
+			problem := fmt.Sprintf("%s: used by %d rules", r.Name, len(files))
+			if folder {
+				problem += ", in " + strings.Join(slices.Compact(files), " and ")
+			}
+			problems = append(problems, problem)
+			delete(users, r.Name)
 		}
 	}
 	return file, problems, nil

@@ -66,7 +66,7 @@ func TestFolder(t *testing.T) {
 			".canon/c.toml: holds no rules, keys or patterns",
 			`.canon/a.toml: "t": missing paths`,
 			`.canon/a.toml: "t": missing why`,
-			`"t": used by 2 rules`,
+			`"t": used by 2 rules, in .canon/canon.toml and .canon/a.toml`,
 		}
 		if err != nil {
 			t.Fatal(err)

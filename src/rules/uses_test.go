@@ -76,7 +76,7 @@ func TestUses(t *testing.T) {
 			"s.toml: ignore belongs only in canon.toml",
 			"s.toml: uses belongs only in canon.toml",
 			"s.toml: key test.coverage is also defined in canon.toml",
-			`"t": used by 2 rules`,
+			`"t": used by 2 rules, in canon.toml and s.toml`,
 		}
 		if err != nil || !slices.Equal(problems, want) {
 			t.Fatalf("err %v, problems %q, want %q", err, problems, want)
