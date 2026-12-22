@@ -88,16 +88,16 @@ func TestUses(t *testing.T) {
 		if _, _, err := Load(missing); refusal(t, err) != "canon: s.toml not found" {
 			t.Error(err)
 		}
-		old := testtree.With(t, map[string]string{FileName: using(`"s.toml"`) + rule, "s.toml": "version = 3\n"})
-		if _, _, err := Load(old); refusal(t, err) != "canon: s.toml has version 3, and this canon reads version 4" {
+		other := testtree.With(t, map[string]string{FileName: using(`"s.toml"`) + rule, "s.toml": "version = 5\n"})
+		if _, _, err := Load(other); refusal(t, err) != "canon: s.toml has version 5, and this canon reads version 4" {
 			t.Error(err)
 		}
 	})
 
 	t.Run("refuses the project's own version before reading any shared file", func(t *testing.T) {
 		for _, entries := range []string{`"missing.toml"`, `"../s.toml"`} {
-			old := strings.Replace(using(entries), "version = 4", "version = 3", 1) + rule
-			if _, err := load(t, old); refusal(t, err) != "canon: canon.toml has version 3, and this canon reads version 4" {
+			other := strings.Replace(using(entries), "version = 4", "version = 5", 1) + rule
+			if _, err := load(t, other); refusal(t, err) != "canon: canon.toml has version 5, and this canon reads version 4" {
 				t.Error(err)
 			}
 		}

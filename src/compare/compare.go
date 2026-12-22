@@ -139,7 +139,7 @@ func main() {
 	must(os.MkdirAll(dir, 0o755))
 	listed, err := exec.Command("git", "-C", abs, "ls-files", "-z").Output()
 	must(err)
-	cmd := exec.Command("rsync", "-a", "--from0", "--ignore-missing-args", "--files-from=-", "--exclude=sgconfig.yml", "--exclude=sgrules", "--exclude=.alint.yml", "--exclude=canon.toml", "--exclude=.canon", "--exclude=decisions.toml", abs+"/", dir+"/")
+	cmd := exec.Command("rsync", "-a", "--from0", "--ignore-missing-args", "--files-from=-", "--exclude=sgconfig.yml", "--exclude=sgrules", "--exclude=.alint.yml", "--exclude=canon.toml", "--exclude=.canon", abs+"/", dir+"/")
 	cmd.Stdin = strings.NewReader(string(listed))
 	if outText, err := cmd.CombinedOutput(); err != nil {
 		fail("compare: copying " + os.Args[5] + ": " + string(outText))
@@ -281,7 +281,6 @@ func canonVersion(path string) (string, string) {
 func cleanConfigs(dir string) {
 	_ = os.Remove(filepath.Join(dir, "canon.toml"))
 	_ = os.RemoveAll(filepath.Join(dir, ".canon"))
-	_ = os.Remove(filepath.Join(dir, "decisions.toml"))
 	_ = os.Remove(filepath.Join(dir, ".alint.yml"))
 	_ = os.Remove(filepath.Join(dir, "sgconfig.yml"))
 	_ = os.RemoveAll(filepath.Join(dir, "sgrules"))

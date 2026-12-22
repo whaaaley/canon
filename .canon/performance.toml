@@ -72,7 +72,7 @@ claims = [
 ]
 why = """
 Code in a _hot.go file runs once per governed file, per batch item or per match, the loops profiling shows most of a check's time is spent in, so it must not allocate per call.
-A file is marked hot only when a profile of BenchmarkCheck/Wide or BenchmarkCheck/Code shows it there, as .saga/design/lib-hot.md records for lib/.
+A file is marked hot only when a profile of BenchmarkCheck/Wide or BenchmarkCheck/Code shows it there.
 A function that returns a fresh value, such as glob.Match's captures map, is not hot: its result is its allocation, and its own test pins the count.
 These claims ban the allocations visible in the text; the colocated AllocsPerRun test catches the rest, such as values escaping to the heap.
 """

@@ -45,12 +45,12 @@ hits = ["func parseTypeScript() {}\n", "// handles typescript files\n"]
 misses = ["func parse(text string) {}\n"]
 
 [patterns.older-format]
-regex = '(?i)\bolder[ ](canon|decide|version|format)'
+regex = '(?i)\bolder[ ](canon|version|format)'
 hits = ["skip older canon files\n", "reads an Older Format\n"]
 misses = ["older files are listed first\n"]
 
 [patterns.previous-format]
-regex = '(?i)previous[ ](canon|decide|version|format)'
+regex = '(?i)previous[ ](canon|version|format)'
 hits = ["the previous version of the file\n"]
 misses = ["previous rule wins\n"]
 
