@@ -420,9 +420,8 @@ func writeAstGrep(dir string, rules []check) {
 }
 
 func spreadOf(values []float64) spread {
-	sorted := slices.Clone(values)
-	slices.Sort(sorted)
-	return spread{sorted[0], sorted[len(sorted)/2], sorted[len(sorted)-1]}
+	sorted, n := slices.Sorted(slices.Values(values)), len(values)
+	return spread{sorted[0], (sorted[(n-1)/2] + sorted[n/2]) / 2, sorted[n-1]}
 }
 
 func draw(out results, part chartPart) string {
