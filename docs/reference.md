@@ -500,6 +500,7 @@ Each failure names the rule, the match and the target:
 
 A pattern matches paths relative to the folder holding `canon.toml`, at any depth.
 `*` matches within one path segment, `**` matches any number of segments, and `?` matches one character other than `/`.
+A `**` beside other characters in its segment, as in `src/gen**`, matches any text, `/` included.
 A trailing `/**` also matches the folder itself, so `src/**` matches `src`, as minimatch and picomatch do.
 A pattern starting with `!` removes the paths it matches from what the rule's other patterns match.
 `{name}` and `{name:matches(re)}` are captures, as [Path](#path) describes.

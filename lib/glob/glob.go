@@ -77,12 +77,13 @@ func parseCapture(s string) (name, constraint string, consumed int, ok bool, err
 	return name, s[start:i], i + 2, true, nil
 }
 
-func globOperator(rest string) (re string, n int, ok bool) {
+func globOperator(source string, at int) (re string, n int, ok bool) {
+	rest := source[at:]
 	switch {
-	case strings.HasPrefix(rest, "**/"):
+	case strings.HasPrefix(rest, "**/") && (at == 0 || source[at-1] == '/'):
 		return `(?:.*/)?`, 3, true
-	case rest == "/**":
-		return `(?:/.*)?`, 3, true
+	case strings.HasPrefix(rest, "/**") && rest == strings.Repeat("/**", len(rest)/3):
+		return `(?:/.*)?`, len(rest), true
 	case strings.HasPrefix(rest, "**"):
 		return `.*`, 2, true
 	case rest[0] == '*':
@@ -104,7 +105,7 @@ func Parse(source string) (*Pattern, error) {
 	secondPos := 0
 	for i := 0; i < len(source); {
 		rest := source[i:]
-		if re, n, ok := globOperator(rest); ok {
+		if re, n, ok := globOperator(source, i); ok {
 			opCount++
 			if opCount == 1 {
 				firstOp = rest[:n]
