@@ -251,22 +251,24 @@ func Load(dir string) (File, []string, error) {
 			count[r.Name]++
 		}
 	}
-	for i, r := range file.Rules {
-		if r.Title == "" || count[r.Name] < 2 {
+	files := map[string][]string{}
+	if folder {
+		for _, r := range file.Rules {
+			if count[r.Name] > 1 {
+				files[r.Name] = append(files[r.Name], r.File)
+			}
+		}
+	}
+	for _, r := range file.Rules {
+		if count[r.Name] < 2 {
 			continue
 		}
 		problem := fmt.Sprintf("%s: used by %d rules", r.Name, count[r.Name])
-		count[r.Name] = 0
-		var files []string
-		for _, other := range file.Rules[i:] {
-			if other.Name == r.Name && !slices.Contains(files, other.File) {
-				files = append(files, other.File)
-			}
-		}
-		if len(files) > 1 {
-			problem += ", in " + strings.Join(files, " and ")
+		if names := slices.Compact(files[r.Name]); len(names) > 1 {
+			problem += ", in " + strings.Join(names, " and ")
 		}
 		problems = append(problems, problem)
+		count[r.Name] = 0
 	}
 	return file, problems, nil
 }
