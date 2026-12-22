@@ -434,17 +434,17 @@ func TestEachClaim(t *testing.T) {
 		same(t, problems, want...)
 	})
 
-	t.Run("passes a plain required claim that one file holds", func(t *testing.T) {
-		if problems := run(t, rules.Rule{Name: "r", Paths: []string{"lib/*/*_test.go"}, Claims: []rules.Claim{{Op: "contains", Value: "AllocsPerRun"}}}); len(problems) != 0 {
-			t.Fatalf("problems = %v", problems)
-		}
-	})
-
-	t.Run("holds a matches claim in each file", func(t *testing.T) {
-		if problems := run(t, rules.Rule{Name: "r", Paths: []string{"lib/*/*_test.go"}, Claims: []rules.Claim{{Op: "matches", Value: `^\w+$`, Each: true}}}); len(problems) != 0 {
-			t.Fatalf("problems = %v", problems)
-		}
-	})
+	for _, c := range []struct {
+		name  string
+		claim rules.Claim
+	}{
+		{"passes a plain required claim that one file holds", rules.Claim{Op: "contains", Value: "AllocsPerRun"}},
+		{"holds a matches claim in each file", rules.Claim{Op: "matches", Value: `^\w+$`, Each: true}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			same(t, run(t, rules.Rule{Name: "r", Paths: []string{"lib/*/*_test.go"}, Claims: []rules.Claim{c.claim}}))
+		})
+	}
 
 	t.Run("clashes with a forbidding claim on paths that only overlap", func(t *testing.T) {
 		problems := run(t,

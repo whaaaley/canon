@@ -107,22 +107,6 @@ func TestLoad(t *testing.T) {
 		}
 	})
 
-	t.Run("passes a rule with only value rules and kind dir", func(t *testing.T) {
-		problems, err := load(t, header+"[[rule]]\ntitle = \"t\"\npaths = [\"a\"]\nkind = \"dir\"\nwhy = \"reason\"\nrules = [{ key = \"test.coverage\", op = \">=\", value = 80 }]\n")
-
-		if err != nil || len(problems) != 0 {
-			t.Fatalf("err %v, problems %v", err, problems)
-		}
-	})
-
-	t.Run("passes an empty uses list", func(t *testing.T) {
-		problems, err := load(t, header+rule)
-
-		if err != nil || len(problems) != 0 {
-			t.Fatalf("err %v, problems %v", err, problems)
-		}
-	})
-
 	t.Run("reports an unknown key in a rule", func(t *testing.T) {
 		problems, err := load(t, header+rule+"owner = \"x\"\n")
 
@@ -175,6 +159,8 @@ func TestLoad(t *testing.T) {
 		{"reports an infinite number in a list", header + "[[rule]]\ntitle = \"t\"\npaths = [\"a\"]\nwhy = \"reason\"\nrules = [{ key = \"test.coverage\", op = \"in\", value = [1.0, inf] }]\n", []string{"\"t\": rule 1 value must be finite", "\"t\": states no check"}},
 		{"reports a malformed capture in a target", header + "[[rule]]\ntitle = \"t\"\npaths = [\"src/{name}.ts\"]\nwhy = \"reason\"\nexists = [\"src/${nope.test.ts\"]\n", []string{"\"t\": src/${nope.test.ts: malformed capture reference"}},
 		{"reports a malformed path without blaming the targets that use its captures", header + "[[rule]]\ntitle = \"t\"\npaths = [\"src/{name:matches(a.ts\"]\nwhy = \"reason\"\nexists = [\"src/${name}.test.ts\"]\n", []string{"\"t\": src/{name:matches(a.ts: capture name constraint does not compile: unclosed matches(...)"}},
+		{"passes a rule with only value rules and kind dir", header + "[[rule]]\ntitle = \"t\"\npaths = [\"a\"]\nkind = \"dir\"\nwhy = \"reason\"\nrules = [{ key = \"test.coverage\", op = \">=\", value = 80 }]\n", nil},
+		{"passes an empty uses list", header + rule, nil},
 		{"accepts rules written as an inline array of tables", "version = 4\nignore = []\nuses = []\nrule = [{ title = \"t\", paths = [\"a\"], why = \"reason\", claims = [{ op = \"contains\", value = \"x\" }] }]\n[keys]\n", nil},
 		{"reports a claim whose value is not text", header + "[[rule]]\ntitle = \"t\"\npaths = [\"a\"]\nwhy = \"reason\"\nclaims = [{ op = \"contains\", value = 1 }]\n", []string{"\"t\": claim 1 value must be text", "\"t\": states no check"}},
 	}
