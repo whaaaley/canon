@@ -3,11 +3,11 @@ version = 4
 # Source layout
 
 [[rule]]
-title = "The engine imports nothing outside itself"
+title = "The engine imports nothing from canon but itself and lib"
 paths = ["src/engine/**"]
 claims = [{ op = "not matches", pattern = "non-engine-import" }]
 why = """
-src/engine/ holds the three categories, text/, value/ and path/, and engine.go, which compares rules within and across them, and imports nothing from the rest of canon, so the comparison can be read and tested apart from the file reading and the CLI.
+src/engine/ holds the four categories, code/, path/, text/ and value/, and engine.go, which compares rules within and across them, and imports nothing from the rest of canon but lib/, so the comparison can be read and tested apart from the file reading and the CLI.
 """
 
 [[rule]]
