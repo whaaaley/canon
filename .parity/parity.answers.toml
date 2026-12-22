@@ -487,10 +487,50 @@ verdict = "project"
 behavior = "scripts/check runs canon's own lint, test and rule checks"
 [files."scripts/compared"]
 
-[[files."scripts/compared".file]]
-why = "Each project keeps scripts only its own benchmarks, sources, hooks or issues need."
+[[files."scripts/compared".071f5d9dad6a]]
+why = "Each project's comparison table names its own competitors, so the commands tried and the results expected differ."
 verdict = "project"
-behavior = "which local files git leaves out, and which scripts the project runs"
+behavior = "which tools and rows scripts/compared tries"
+
+[[files."scripts/compared".386df3459304]]
+why = "Each project's comparison table names its own competitors, so the commands tried and the results expected differ."
+verdict = "project"
+behavior = "which tools and rows scripts/compared tries"
+
+[[files."scripts/compared".3b249751ed01]]
+why = "Each project's comparison table names its own competitors, so the commands tried and the results expected differ."
+verdict = "project"
+behavior = "which tools and rows scripts/compared tries"
+
+[[files."scripts/compared".40b086f95602]]
+why = "Each project's comparison table names its own competitors, so the commands tried and the results expected differ."
+verdict = "project"
+behavior = "which tools and rows scripts/compared tries"
+
+[[files."scripts/compared".4d333e92a4cd]]
+why = "Each project's comparison table names its own competitors, so the commands tried and the results expected differ."
+verdict = "project"
+behavior = "which tools and rows scripts/compared tries"
+
+[[files."scripts/compared".64541442a008]]
+why = "Each project's comparison table names its own competitors, so the commands tried and the results expected differ."
+verdict = "project"
+behavior = "which tools and rows scripts/compared tries"
+
+[[files."scripts/compared".7a2c02110592]]
+why = "Each project's comparison table names its own competitors, so the commands tried and the results expected differ."
+verdict = "project"
+behavior = "which tools and rows scripts/compared tries"
+
+[[files."scripts/compared".99c3b30606a8]]
+why = "Each project's comparison table names its own competitors, so the commands tried and the results expected differ."
+verdict = "project"
+behavior = "which tools and rows scripts/compared tries"
+
+[[files."scripts/compared".ef10871794bb]]
+why = "Each project's comparison table names its own competitors, so the commands tried and the results expected differ."
+verdict = "project"
+behavior = "which tools and rows scripts/compared tries"
 [files."scripts/hooks/post-commit"]
 
 [[files."scripts/hooks/post-commit".file]]

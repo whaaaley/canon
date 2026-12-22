@@ -1,0 +1,154 @@
+#!/usr/bin/env bash
+set -euo pipefail
+[ "$#" = 2 ] || { echo "usage: scripts/compared <alint> <ast-grep>" >&2; exit 2; }
+alint=$(realpath "$1")
+astgrep=$(realpath "$2")
+cd "$(dirname "$0")/.."
+
+# Tries each row of the README's Compared with other tools table on this checkout's canon and the alint and ast-grep programs given.
+# It prints each command that behaves another way than the table says, and exits 1 when there is one.
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+go build -o "$work/canon" .
+canon=$work/canon
+mkdir "$work/tree"
+cd "$work/tree"
+bad=0
+
+# Starts the row named: an empty folder with one Go file, whose only call to old is on line 4, below a comment that names it.
+row() {
+  row=$1
+  rm -rf "$work/tree/"* "$work/tree/".[!.]*
+  mkdir rules
+  printf 'package p\n\n// old(1)\nvar a = old(1)\n' >a.go
+}
+
+# Runs the command after the first two arguments, and expects the exit status $1 and output that holds the text $2, or lacks it after a !.
+try() {
+  local want=$1 text=$2 code=0 out held=held
+  shift 2
+  out=$("$@" 2>&1) || code=$?
+  [[ $out == *"${text#!}"* ]] || held=lacks
+  [[ $code = "$want" && $held = "$([[ $text == !* ]] && echo lacks || echo held)" ]] || { echo "$row: $*: wanted exit $want and '$text', got exit $code: ${out:0:500}"; bad=1; }
+}
+
+# Each writes a tool's rules from the lines given: canon's after its header, alint's under rules, and ast-grep's as one rule.
+canon_rules() { { printf 'version = 4\nignore = ["rules/**", "sgconfig.yml", "test/**", ".alint.yml"]\nuses = []\n\n[keys]\n'; printf '%s\n' "$@"; } >canon.toml; }
+canon_rule() { printf '[[rule]]\ntitle = "%s"\npaths = ["%s"]\n%s\nwhy = """\nA row.\n"""\n' "$@"; }
+alint_rules() { { printf 'version: 1\nrules:\n'; printf '  - {level: error, %s}\n' "$@"; } >.alint.yml; }
+astgrep_rule() { printf 'ruleDirs: [rules]\ntestConfigs: [{testDir: test}]\n' >sgconfig.yml; printf 'id: r\nseverity: error\nmessage: found\nlanguage: %s\n%s\n' "$@" >rules/r.yml; }
+
+row "Rules written in"
+canon_rules "$(canon_rule R '*.go' 'claims = [{ op = "contains", value = "old(" }]')"
+try 0 'no problems' "$canon" check
+alint_rules 'id: r, kind: file_exists, paths: a.go'
+try 0 '' "$alint" check
+astgrep_rule go 'rule: {pattern: other}'
+try 0 '' "$astgrep" scan
+cp canon.toml toml && cp .alint.yml canon.toml && cp toml .alint.yml && cp toml sgconfig.yml
+try 1 'canon.toml: line 1' "$canon" check
+try 2 .alint.yml "$alint" check
+try 8 sgconfig.yml "$astgrep" scan
+
+row "Forbidden text"
+canon_rules "$(canon_rule R '*.go' 'claims = [{ op = "not contains", value = "old(" }]')"
+try 1 'is held by a.go' "$canon" check
+alint_rules 'id: r, kind: file_content_forbidden, paths: "*.go", pattern: "old\\("'
+try 1 a.go "$alint" check
+astgrep_rule go 'rule: {kind: source_file, regex: "old\\("}'
+try 1 a.go "$astgrep" scan
+
+row "Required text in every file"
+printf 'package p\n\nvar b = new(int)\n' >b.go
+canon_rules "$(canon_rule R '*.go' 'claims = [{ op = "contains", value = "old(", each = true }]')"
+try 1 b.go "$canon" check
+alint_rules 'id: r, kind: file_content_matches, paths: "*.go", pattern: "old\\("'
+try 1 b.go "$alint" check
+astgrep_rule go 'rule: {kind: source_file, not: {regex: "old\\("}}'
+try 1 b.go "$astgrep" scan
+
+row "File and folder presence"
+canon_rules "$(canon_rule R '*.go' 'exists = ["a.md"]')"
+try 1 a.md "$canon" check
+alint_rules 'id: r, kind: file_exists, paths: "a.md"'
+try 1 a.md "$alint" check
+astgrep_rule go $'files: [b.go]\nrule: {kind: source_file}'
+try 0 '!b.go' "$astgrep" scan
+
+row "Patterns over syntax trees"
+canon_rules $'[patterns.call]\nlanguage = "go"\ncode = "old($$$ARGS)"\nhits = ["var a = old(1)"]\nmisses = ["var a = other(1)"]' "$(canon_rule R '*.go' 'claims = [{ op = "not matches", pattern = "call" }]')"
+try 1 'is held by a.go' "$canon" check
+sed -i '/^var/d' a.go
+try 0 '' "$canon" check
+alint_rules 'id: r, kind: file_content_forbidden, paths: "*.go", pattern: "old\\("'
+try 1 a.go "$alint" check
+astgrep_rule go 'rule: {pattern: "old($$$)"}'
+try 0 '!a.go' "$astgrep" scan
+echo 'var a = old(1)' >>a.go
+try 1 a.go "$astgrep" scan
+
+row "Clashes between rules, found from the rules alone"
+canon_rules "$(canon_rule A '*.go' 'claims = [{ op = "not contains", value = "x" }]')" "$(canon_rule B 'a.go' 'claims = [{ op = "contains", value = "x" }]')"
+try 1 'cannot both hold' "$canon" check
+canon_rules 'k = { scope = "project" }' "$(canon_rule A '*.go' 'rules = [{ key = "k", op = ">=", value = 80 }]')" "$(canon_rule B 'a.go' 'rules = [{ key = "k", op = "<=", value = 50 }]')"
+try 1 'cannot both hold for k' "$canon" check
+alint_rules 'id: a, kind: file_content_forbidden, paths: "*.go", pattern: x' 'id: b, kind: file_content_matches, paths: a.go, pattern: x'
+try 0 '!conflict' "$alint" validate-config
+astgrep_rule go $'rule: {kind: source_file, regex: x}\n---\nid: s\nseverity: error\nmessage: lacks\nlanguage: go\nrule: {kind: source_file, not: {regex: x}}'
+try 1 '!conflict' "$astgrep" scan
+
+row "Rules tested by samples"
+canon_rules $'[patterns.p]\nregex = "old"\nhits = ["new"]\nmisses = ["other"]' "$(canon_rule R '*.go' 'claims = [{ op = "not matches", pattern = "p" }]')"
+try 1 'new' "$canon" check
+alint_rules 'id: r, kind: file_content_forbidden, paths: "*.go", pattern: old'
+printf 'test_version: 1\nname: t\ngiven: {tree: {a.go: new}, config_file: .alint.yml}\nwhen: [check]\nexpect: [{exit: policy_failure, violations: [{rule: r}]}]\n' >t.yml
+try 1 'FAIL t.yml' "$alint" test t.yml
+astgrep_rule go 'rule: {pattern: "old($$$)"}'
+mkdir test
+printf 'id: r\nvalid: ["var a = other(1)"]\ninvalid: ["var a = other(1)"]\n' >test/r-test.yml
+try 4 '0 passed; 1 failed' "$astgrep" test --skip-snapshot-tests
+
+row "Settings in config files"
+for file in c.json c.toml c.yaml; do
+  case $file in c.toml) echo 'a = 1' ;; *) echo '{"a": 1}' ;; esac >$file
+  kind=${file#c.}
+  canon_rules "k = { scope = \"project\", source = { path = \"$file\", at = [\"a\"] } }" "$(canon_rule R '*.go' 'rules = [{ key = "k", op = ">=", value = 2 }]')"
+  if [ "$kind" = yaml ]; then try 1 'must be a .json or .toml file' "$canon" check; else try 1 "k is 1 in $file" "$canon" check; fi
+  alint_rules "id: r, kind: ${kind}_path_equals, paths: $file, path: \$.a, equals: 2"
+  try 1 "$file" "$alint" check
+done
+astgrep_rule json 'rule: {pattern: "1", kind: number}'
+try 1 c.json "$astgrep" scan
+astgrep_rule yaml 'rule: {kind: flow_node, regex: "^1$"}'
+try 1 c.yaml "$astgrep" scan
+astgrep_rule toml 'rule: {regex: "1"}'
+try 8 toml "$astgrep" scan
+
+row "Fixes files"
+try 2 usage "$canon" fix
+printf 'a \n' >a.txt
+alint_rules 'id: r, kind: no_trailing_whitespace, paths: "a.txt", fix: {file_trim_trailing_whitespace: {}}'
+try 0 '' "$alint" fix
+[ "$(cat a.txt)" = a ] || { echo "$row: alint fix left a.txt as it was"; bad=1; }
+astgrep_rule go $'rule: {pattern: "old($$$A)"}\nfix: other($$$A)'
+try 0 '' "$astgrep" scan --update-all
+grep -q '^var a = other(1)' a.go || { echo "$row: ast-grep left a.go as it was"; bad=1; }
+
+row "Bundled rulesets"
+printf 'version: 1\nextends: [alint://bundled/go@v1]\n' >.alint.yml
+try 0 '' "$alint" validate-config
+try 0 go "$alint" list
+try 0 '!bundled' "$canon" help
+try 0 '!bundled' "$astgrep" scan --help
+
+row "Output formats"
+canon_rules "$(canon_rule R '*.go' 'claims = [{ op = "not contains", value = "old(" }]')"
+try 2 usage "$canon" check --format json
+alint_rules 'id: r, kind: file_content_forbidden, paths: "*.go", pattern: "old\\("'
+for format in human json sarif github markdown junit gitlab agent; do try 1 a.go "$alint" check --format $format; done
+try 2 'human, json, sarif, github, markdown, junit, gitlab, agent)' "$alint" check --format other
+astgrep_rule go 'rule: {pattern: "old($$$)"}'
+try 1 a.go "$astgrep" scan
+try 1 '"file"' "$astgrep" scan --json
+for format in github sarif; do try 1 a.go "$astgrep" scan --format $format; done
+exit "$bad"

@@ -228,22 +228,20 @@ Canon's code holds no comments but upstream URLs, so the Go facts that shape it 
 
 ## Compared with other tools
 
-The chart's two other tools differ from canon in what they offer, as each tool's own documentation states.
-A dash means that tool's documentation does not mention the feature.
+alint and ast-grep differ from canon in what they check and offer, and `scripts/compared` tries each row of the table on all three:
 
 | <sub>Feature</sub> | <sub>canon</sub> | <sub>[alint](https://github.com/asamarts/alint)</sub> | <sub>[ast-grep](https://ast-grep.github.io)</sub> |
 | --- | --- | --- | --- |
 | <sub>Rules written in</sub> | <sub>TOML</sub> | <sub>YAML</sub> | <sub>YAML</sub> |
 | <sub>Forbidden text</sub> | <sub>yes</sub> | <sub>yes</sub> | <sub>yes</sub> |
 | <sub>Required text in every file</sub> | <sub>yes</sub> | <sub>yes</sub> | <sub>as a rule matching a file that lacks it</sub> |
-| <sub>File and folder presence</sub> | <sub>yes</sub> | <sub>yes</sub> | <sub>—</sub> |
-| <sub>Patterns over syntax trees</sub> | <sub>11 languages</sub> | <sub>—</sub> | <sub>yes</sub> |
-| <sub>Clashes between rules found from the rules alone</sub> | <sub>yes</sub> | <sub>—</sub> | <sub>—</sub> |
-| <sub>Every claim's regular expression tested by its own samples</sub> | <sub>yes</sub> | <sub>—</sub> | <sub>optional, with `ast-grep test`</sub> |
-| <sub>Value constraints checked against each other</sub> | <sub>yes</sub> | <sub>—</sub> | <sub>—</sub> |
-| <sub>Structured config files (JSON, YAML, TOML)</sub> | <sub>single values in JSON and TOML</sub> | <sub>yes</sub> | <sub>JSON and YAML</sub> |
-| <sub>Fixes files</sub> | <sub>—</sub> | <sub>yes</sub> | <sub>yes</sub> |
-| <sub>Bundled rulesets per language</sub> | <sub>—</sub> | <sub>yes</sub> | <sub>—</sub> |
+| <sub>File and folder presence</sub> | <sub>yes</sub> | <sub>yes</sub> | <sub>no</sub> |
+| <sub>Patterns over syntax trees</sub> | <sub>11 languages</sub> | <sub>no</sub> | <sub>yes</sub> |
+| <sub>Clashes between rules, found from the rules alone</sub> | <sub>yes, in text and in values</sub> | <sub>no</sub> | <sub>no</sub> |
+| <sub>Rules tested by samples</sub> | <sub>every regular expression and code pattern, on each check</sub> | <sub>optional, with `alint test`</sub> | <sub>optional, with `ast-grep test`</sub> |
+| <sub>Settings in config files</sub> | <sub>single values in JSON and TOML</sub> | <sub>JSON, TOML and YAML</sub> | <sub>JSON and YAML</sub> |
+| <sub>Fixes files</sub> | <sub>no</sub> | <sub>yes</sub> | <sub>yes</sub> |
+| <sub>Bundled rulesets</sub> | <sub>no</sub> | <sub>yes</sub> | <sub>no</sub> |
 | <sub>Output formats</sub> | <sub>text</sub> | <sub>eight, including JSON and SARIF</sub> | <sub>text, JSON, GitHub and SARIF</sub> |
 
 ## Prior art
@@ -288,7 +286,7 @@ results-time.svg              the time chart, drawn from results.json
 results-memory.svg            the peak memory chart, drawn from results.json
 results-size.svg              the lines-of-code chart, written by scripts/loc.sh
 assets/                       README header graphic
-scripts/                      check, bench-compare.sh and loc.sh
+scripts/                      check, bench-compare.sh, compared and loc.sh
 .github/
   workflows/                  check.yaml and release.yaml
 ```

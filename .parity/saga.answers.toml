@@ -181,6 +181,12 @@ behavior = "scripts/check runs canon's own lint, test and rule checks"
 why = "Each project keeps scripts only its own benchmarks, sources, hooks or issues need."
 verdict = "project"
 behavior = "which local files git leaves out, and which scripts the project runs"
+[files."scripts/compared"]
+
+[[files."scripts/compared".file]]
+why = "Each project keeps scripts only its own benchmarks, sources, hooks or issues need."
+verdict = "project"
+behavior = "which local files git leaves out, and which scripts the project runs"
 [files."scripts/dev/align-icons.py"]
 
 [[files."scripts/dev/align-icons.py".file]]
