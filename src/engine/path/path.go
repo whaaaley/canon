@@ -269,7 +269,27 @@ func (s *Scope) within(other *Scope) bool {
 			return false
 		}
 	}
+	if slices.ContainsFunc(s.positive, func(t *Template) bool { return apart(t, other.positive) }) {
+		return false
+	}
 	return s.exactMachine().Subset(other.exactMachine())
+}
+
+func apart(t *Template, others []*Template) bool {
+	head, tail := literalEnds(t.Source)
+	return !slices.ContainsFunc(others, func(other *Template) bool {
+		otherHead, otherTail := literalEnds(other.Source)
+		return (strings.HasPrefix(head, otherHead) || strings.HasPrefix(otherHead, head)) &&
+			(strings.HasSuffix(tail, otherTail) || strings.HasSuffix(otherTail, tail))
+	})
+}
+
+func literalEnds(source string) (head, tail string) {
+	first := strings.IndexAny(source, "*?{")
+	if first < 0 {
+		return source, source
+	}
+	return source[:first], source[strings.LastIndexAny(source, "*?}")+1:]
 }
 
 func (s *Scope) Overlap(other *Scope) (string, bool) {
@@ -294,6 +314,9 @@ func (s *Scope) Decide(other *Scope) (string, bool, bool) {
 	}
 	if !s.Exact || !other.Exact || s.Language == "" || other.Language == "" {
 		return "", false, false
+	}
+	if !slices.ContainsFunc(s.positive, func(t *Template) bool { return !apart(t, other.positive) }) {
+		return "", false, true
 	}
 	witness, meets, decided := s.exactMachine().Meets(other.exactMachine())
 	if meets && decided && !shared(witness) {
