@@ -97,6 +97,32 @@ astgrep_rule go 'rule: {pattern: "old($$$)"}'
 try 0 '!a.go' "$astgrep" scan
 echo 'var a = old(1)' >>a.go
 try 1 a.go "$astgrep" scan
+# Each of canon's eleven languages: its suffix, then code in it that the file b holds.
+languages=0
+while read -r language suffix code; do
+  printf '%s\n' "$code" >"b.$suffix"
+  canon_rules "[patterns.call]
+language = \"$language\"
+code = '$code'
+hits = ['$code']
+misses = ['${code//old/young}']" "$(canon_rule R 'b.*' 'claims = [{ op = "not matches", pattern = "call" }]')"
+  try 1 "is held by b.$suffix" "$canon" check
+  rm "b.$suffix"
+  languages=$((languages + 1))
+done <<'L'
+bash sh old one
+c c int old = 1;
+css css a { color: old }
+go go package old
+html html <p>old</p>
+json json {"old": 1}
+python py old(1)
+rust rs fn old() {}
+tsx tsx <p>old</p>
+typescript ts old(1);
+yaml yaml old: 1
+L
+[ "$languages" = 11 ] || { echo "$row: tried $languages languages, not 11"; bad=1; }
 
 row "Clashes between rules, found from the rules alone"
 canon_rules "$(canon_rule A '*.go' 'claims = [{ op = "not contains", value = "x" }]')" "$(canon_rule B 'a.go' 'claims = [{ op = "contains", value = "x" }]')"
