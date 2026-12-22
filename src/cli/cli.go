@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"os"
 	gopath "path"
 	"path/filepath"
 	"slices"
@@ -285,6 +286,15 @@ func beside(dir, path string) string {
 	return filepath.Join(dir, path)
 }
 
+func sameFile(dir, a, b string) bool {
+	if a == b || !strings.EqualFold(a, b) {
+		return a == b
+	}
+	first, errA := os.Lstat(filepath.Join(dir, a))
+	second, errB := os.Lstat(filepath.Join(dir, b))
+	return errA == nil && errB == nil && os.SameFile(first, second)
+}
+
 func runUncovered(dir string, stdout io.Writer) int {
 	file, problems, err := rules.Load(dir)
 	if code, refused := loadRefusal(stdout, err); refused {
@@ -309,7 +319,7 @@ func runUncovered(dir string, stdout io.Writer) int {
 	}
 	count := 0
 	for _, p := range paths {
-		if p == "canon.toml" || strings.HasPrefix(p, ".canon/") || slices.Contains(file.Uses, p) {
+		if p == "canon.toml" || strings.HasPrefix(p, ".canon/") || slices.ContainsFunc(file.Uses, func(used string) bool { return sameFile(dir, used, p) }) {
 			continue
 		}
 		if !slices.ContainsFunc(scopes, func(s scope) bool { return path.AnyMatches(s.kept, p) && !path.AnyMatches(s.removed, p) }) {

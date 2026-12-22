@@ -1,6 +1,8 @@
 package cli
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -55,6 +57,38 @@ func TestUses(t *testing.T) {
 	t.Run("uncovered leaves out shared rules files", func(t *testing.T) {
 		code, out := run(t, shared(rule("Team rule", `["src/**"]`, `claims = [{ op = "contains", value = "package" }]`)), "uncovered")
 		if code != 0 || !strings.HasPrefix(out, "0 files no rule governs\n") {
+			t.Fatalf("exit %d, output %q", code, out)
+		}
+	})
+
+	t.Run("uncovered leaves out a shared rules file whose name differs only in case", func(t *testing.T) {
+		files := shared(rule("Team rule", `["src/**"]`, `claims = [{ op = "contains", value = "package" }]`))
+		files["canon.toml"] = strings.Replace(files["canon.toml"], "team/go.toml", "team/GO.toml", 1)
+		at := project(t, files)
+		upper := filepath.Join(at.root, "team", "GO.toml")
+		if _, err := os.Stat(upper); err != nil {
+			if err := os.Link(filepath.Join(at.root, "team", "go.toml"), upper); err != nil {
+				t.Fatal(err)
+			}
+		}
+
+		if code, out := at.run(t, "uncovered"); code != 0 || !strings.HasPrefix(out, "0 files no rule governs\n") {
+			t.Fatalf("the same file: exit %d, output %q", code, out)
+		}
+	})
+
+	t.Run("uncovered lists another file whose name differs only in case", func(t *testing.T) {
+		files := shared(rule("Team rule", `["src/**"]`, `claims = [{ op = "contains", value = "package" }]`))
+		at := project(t, files)
+		upper := filepath.Join(at.root, "team", "GO.toml")
+		if _, err := os.Stat(upper); err == nil {
+			t.Skip("this volume ignores case, so there is no second file")
+		}
+		if err := os.WriteFile(upper, nil, 0o644); err != nil {
+			t.Fatal(err)
+		}
+
+		if code, out := at.run(t, "uncovered"); code != 0 || !strings.HasPrefix(out, "team/GO.toml\n1 file no rule governs\n") {
 			t.Fatalf("exit %d, output %q", code, out)
 		}
 	})
