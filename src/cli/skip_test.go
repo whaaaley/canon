@@ -116,7 +116,7 @@ func TestSkipForOneRun(t *testing.T) {
 	t.Run("refuses a title no rule has and a missing title", func(t *testing.T) {
 		code, out := run(t, files, "check", "--skip", "Rule three")
 		expect(t, code, out, 2, `canon: --skip "Rule three" names no rule`)
-		for _, args := range [][]string{{"check", "--skip"}, {"check", "Rule one"}} {
+		for _, args := range [][]string{{"check", "--skip"}, {"check", "Rule one"}, {"check", "--only", "Rule one"}} {
 			code, out := run(t, files, args...)
 			expect(t, code, out, 2, "usage: canon check")
 		}

@@ -40,6 +40,8 @@ func TestValueReadFromAConfigFile(t *testing.T) {
 		{"reports a path through a value that is no table", measured(lines, `{"jest": 3}`, covered("Covered", ">=", "80")), `keys test.coverage: package.json holds no jest > lines`},
 		{"reports a setting that is a table", measured(lines, `{"jest": {"lines": {}}}`, covered("Covered", ">=", "80")), `keys test.coverage: package.json holds no text, number or bool at jest > lines`},
 		{"reports a number too large to compare", measured(lines, `{"jest": {"lines": 99999999999999999999}}`, covered("Covered", ">=", "80")), `keys test.coverage: package.json holds no text, number or bool at jest > lines`},
+		{"reports a number past every float", measured(lines, `{"jest": {"lines": 1e999}}`, covered("Covered", ">=", "80")), `keys test.coverage: package.json holds no text, number or bool at jest > lines`},
+		{"reports a file over the file limit", measured(lines, `{"jest": {"lines": 80}}`+strings.Repeat(" ", 8<<20), covered("Covered", ">=", "80")), `keys test.coverage: package.json cannot be read: larger than the file limit`},
 		{"keeps every digit of a whole number written as a decimal", measured(lines, `{"jest": {"lines": 9007199254740993.0}}`, covered("Covered", ">=", "9007199254740993")), ""},
 		{"compares a decimal as a rule writes it", measured(lines, `{"jest": {"lines": 0.1}}`, covered("Covered", "=", "0.1")), ""},
 		{"reads a zero with any exponent", measured(lines, `{"jest": {"lines": 0e999999999}}`, covered("Covered", "=", "0")), ""},

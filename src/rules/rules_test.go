@@ -159,6 +159,7 @@ func TestLoad(t *testing.T) {
 		{"reports a text value for a number operator", header + rule + "rules = [{ key = \"test.coverage\", op = \">=\", value = \"80\" }]\n", []string{"\"t\": rule 1 op >= needs a number"}},
 		{"reports an in list of mixed types", header + rule + "rules = [{ key = \"test.coverage\", op = \"in\", value = [1, \"a\"] }]\n", []string{"\"t\": rule 1 op in needs a non-empty list of one type"}},
 		{"reports an infinite number", header + rule + "rules = [{ key = \"test.coverage\", op = \"<=\", value = inf }]\n", []string{"\"t\": rule 1 value must be finite"}},
+		{"reports skips that are not an array of tables", strings.Replace(header, "version = 4\n", "version = 4\nskip = \"t\"\n", 1) + rule + "forbidden = true\n", []string{"skip must be an array of [[skip]] tables"}},
 		{"reports a value rule missing its key", header + rule + "rules = [{ op = \"=\", value = 1 }]\n", []string{"\"t\": rule 1 needs key, op and value"}},
 		{"reports an unknown claim operator", header + "[[rule]]\ntitle = \"t\"\npaths = [\"a\"]\nwhy = \"reason\"\nclaims = [{ op = \"has\", value = \"x\" }]\n", []string{"\"t\": claim 1 op has is not a claim operator", "\"t\": states no check"}},
 		{"reports each on a forbidding claim", header + "[[rule]]\ntitle = \"t\"\npaths = [\"a\"]\nwhy = \"reason\"\nclaims = [{ op = \"not contains\", value = \"x\", each = true }]\n", []string{"\"t\": claim 1 each applies only to contains and matches, since not contains already holds in every governed file", "\"t\": states no check"}},
