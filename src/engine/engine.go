@@ -59,6 +59,9 @@ func pathClashes(rules []Rule) ([]string, []string) {
 		if a.Gated || len(a.Exists) == 0 {
 			continue
 		}
+		if from, err := path.ParseScope(a.Paths); err != nil || !from.Inhabited() {
+			continue
+		}
 		for _, f := range forbidden {
 			b := f.rule
 			forbLang, forbExact := f.scope.Language, f.scope.Exact

@@ -199,11 +199,18 @@ func (s *Scope) keeps(p string) bool {
 	return s.negative == nil || !AnyMatches(s.negative.positive, p)
 }
 
-func (s *Scope) inhabited() bool {
-	return slices.ContainsFunc(s.positive, func(t *Template) bool {
+func (s *Scope) Inhabited() bool {
+	if s.negative == nil || slices.ContainsFunc(s.positive, func(t *Template) bool {
 		sample, ok := t.Sample()
 		return ok && t.Matches(sample) && s.keeps(sample)
-	})
+	}) {
+		return true
+	}
+	if !s.Exact || s.Language == "" {
+		return false
+	}
+	verdict, _ := text.SubsetWitness(s.Language, s.negative.Language)
+	return verdict == text.Escapes
 }
 
 func (s *Scope) exactMachine() *text.Exact {
@@ -218,7 +225,7 @@ func (s *Scope) Contains(other *Scope) bool {
 	if !s.within(other) {
 		return false
 	}
-	if s.Negated && !s.inhabited() {
+	if !s.Inhabited() {
 		return false
 	}
 	return other.negative == nil || !slices.ContainsFunc(other.negative.positive, func(t *Template) bool {
@@ -297,7 +304,7 @@ func (s *Scope) Decide(other *Scope) (string, bool, bool) {
 }
 
 func (s *Scope) Single() (string, bool) {
-	if s == nil || s.Negated || !s.allLiteral || len(s.positive) != 1 {
+	if s == nil || !s.allLiteral || len(s.positive) != 1 || !s.keeps(s.positive[0].Source) {
 		return "", false
 	}
 	return s.positive[0].Source, true

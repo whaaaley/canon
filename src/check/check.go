@@ -20,6 +20,7 @@ func Run(file rules.File, paths []string, open func() (Reader, error)) ([]string
 	problems := patternProblems(file)
 	tree := buildTree(paths)
 	governed, governedText := make([][]string, len(file.Rules)), make([][]string, len(file.Rules))
+	active := make([]bool, len(file.Rules))
 	var pathProblems []string
 
 	for i, r := range file.Rules {
@@ -77,6 +78,7 @@ func Run(file rules.File, paths []string, open func() (Reader, error)) ([]string
 			if left {
 				continue
 			}
+			active[i] = true
 			if r.Forbidden {
 				pathProblems = append(pathProblems, fmt.Sprintf("%s: %s is forbidden", name, shown.Path(p)))
 			}
@@ -130,7 +132,7 @@ func Run(file rules.File, paths []string, open func() (Reader, error)) ([]string
 		if len(compiled[i]) > 0 && len(vals) == 0 {
 			ruleGoverned = governedText[i]
 		}
-		if len(r.Skips) > 0 && len(governed[i]) == 0 {
+		if len(r.Skips) > 0 && !active[i] {
 			continue
 		}
 		engineRules[i] = engine.Rule{
@@ -154,7 +156,7 @@ func Run(file rules.File, paths []string, open func() (Reader, error)) ([]string
 	problems = append(problems, pathProblems...)
 	idle := func(i int) bool {
 		r := file.Rules[i]
-		return (r.Shared || len(r.Skips) > 0 || len(r.If) > 0 || len(r.Unless) > 0) && len(governed[i]) == 0
+		return (r.Shared || len(r.Skips) > 0 || len(r.If) > 0 || len(r.Unless) > 0) && !active[i]
 	}
 	settings, err := settingProblems(file, idle, tree, open)
 	if err != nil {

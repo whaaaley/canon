@@ -9,6 +9,7 @@ func TestClashesAcrossDomainsAndExclusions(t *testing.T) {
 	const holds = `claims = [{ op = "contains", value = "package" }]`
 	const lacks = `claims = [{ op = "not contains", value = "package" }]`
 	const each = `claims = [{ op = "contains", value = "package", each = true }]`
+	const patterns = "[patterns.main]\nregex = '\\Apackage main'\nhits = [\"package main\"]\nmisses = [\"x\"]\n[patterns.lib]\nregex = '\\Apackage lib'\nhits = [\"package lib\"]\nmisses = [\"x\"]\n"
 	for _, c := range []struct {
 		name  string
 		rules []string
@@ -32,6 +33,11 @@ func TestClashesAcrossDomainsAndExclusions(t *testing.T) {
 		{"a target the ban's exclusions cannot reach", []string{rule("Needs", `["src/a.go"]`, `exists = ["docs/a.md"]`), rule("Bans", `["docs/**", "!docs/keep/**"]`, "forbidden = true")}, `Conflict: "Needs" and "Bans" cannot both hold: "Needs" needs docs/a.md, which "Bans" forbids`},
 		{"no target the ban excludes", []string{rule("Needs", `["src/a.go"]`, `exists = ["docs/keep/a.md"]`), rule("Bans", `["docs/**", "!docs/keep/**"]`, "forbidden = true")}, ""},
 
+		{"no target of a rule that excludes its own paths", []string{rule("Needs", `["src/a.go", "!src/a.go"]`, `exists = ["docs/a.md"]`), rule("Bans", `["docs/**", "!docs/keep/**"]`, "forbidden = true")}, ""},
+		{"a target of a rule that excludes some of its paths", []string{rule("Needs", `["src/*.go", "!src/a.go"]`, `exists = ["docs/a.md"]`), rule("Bans", `["docs/**"]`, "forbidden = true")}, `"Needs" needs docs/a.md, which "Bans" forbids`},
+		{"a target of a rule that still governs a folder past its skip", []string{rule("Needs", `["src", "src/a.go"]`, `exists = ["docs/a.md"]`), rule("Bans", `["docs/**"]`, "forbidden = true"), skip("Needs", `["src/a.go"]`, "x")}, `"Needs" needs docs/a.md, which "Bans" forbids`},
+		{"two texts one file cannot both hold, past an exclusion that misses it", []string{patterns, rule("One", `["src/a.go", "!docs/a.md"]`, `claims = [{ op = "matches", pattern = "main" }]`), rule("Two", `["src/a.go"]`, `claims = [{ op = "matches", pattern = "lib" }]`)}, `Conflict: "One" and "Two" cannot both hold on src/a.go`},
+		{"no two texts when one rule excludes the only file", []string{patterns, rule("One", `["src/a.go"]`, `claims = [{ op = "matches", pattern = "main" }]`), rule("Two", `["src/a.go", "!src/a.go"]`, `claims = [{ op = "matches", pattern = "lib" }]`)}, ""},
 		{"no target of a rule skipped everywhere", []string{rule("Needs", `["src/a.go"]`, `exists = ["docs/a.md"]`), rule("Bans", `["docs/**"]`, "forbidden = true"), skip("Needs", `["src/**"]`, "x")}, ""},
 		{"text outside a skip", []string{rule("Needs", `["src/**"]`, holds), rule("Bans", `["src/**"]`, lacks), skip("Needs", `["src/a.go"]`, "x")}, `Conflict: "Needs" and "Bans"`},
 	} {
