@@ -45,6 +45,7 @@ func TestValueReadFromAConfigFile(t *testing.T) {
 		{"reads a zero with any exponent", measured(lines, `{"jest": {"lines": 0e999999999}}`, covered("Covered", "=", "0")), ""},
 		{"reports a decimal that would round up to pass", measured(lines, `{"jest": {"lines": 79.999999999999999}}`, covered("Covered", ">=", "80")), `keys test.coverage: package.json holds no text, number or bool at jest > lines`},
 		{"reports a number too small to compare", measured(lines, `{"jest": {"lines": 1e-999999999}}`, covered("Covered", "<", "80")), `keys test.coverage: package.json holds no text, number or bool at jest > lines`},
+		{"reports a number with more digits than Go parses", measured(lines, `{"jest": {"lines": 1.`+strings.Repeat("0", 1_100_000)+`}}`, covered("Covered", "=", "1")), `keys test.coverage: package.json holds no text, number or bool at jest > lines`},
 		{"reports a whole number no rule could hold", measured(lines, `{"jest": {"lines": 9223372036854775809}}`, covered("Covered", ">=", "80")), `keys test.coverage: package.json holds no text, number or bool at jest > lines`},
 		{"reports a TOML number that is not finite", measured(`{ path = "tool.toml", at = ["lines"] }`, "lines = nan\n", covered("Covered", "!=", "80")), `keys test.coverage: tool.toml holds no text, number or bool at lines`},
 		{"reports a file that does not parse", measured(lines, `{"jest": `, covered("Covered", ">=", "80")), `keys test.coverage: package.json does not parse: `},

@@ -402,7 +402,9 @@ Core packages hold business logic that regressions hit hardest.
 
 `path` is a `.json` or `.toml` file inside the project, written with `/`, and `at` lists the table keys leading to the value, outermost first.
 canon parses the file and compares the value with each rule on the key, so `80` and `80.0` are one number.
-A JSON number a 64-bit float would round is a problem rather than a near match, and a TOML decimal is a 64-bit float by TOML's own definition:
+A whole JSON number that fits 64 bits is compared digit for digit.
+Any other JSON number is compared as a 64-bit float, the way a decimal in a rule is, and only when it equals the shortest decimal that names that float: `0.1` is, and `79.999999999999999`, which would become `80`, is a problem.
+A TOML decimal is a 64-bit float by TOML's own definition:
 
 ```
 "High coverage": test.coverage is 70 in package.json, and the rule allows >= 80

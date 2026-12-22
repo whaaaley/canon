@@ -125,7 +125,10 @@ func numberOf(text string) any {
 		}
 		return int64(0)
 	}
-	exact, _ := new(big.Rat).SetString(text)
+	exact, ok := new(big.Rat).SetString(text)
+	if !ok {
+		return nil
+	}
 	if exact.IsInt() && exact.Num().IsInt64() {
 		return exact.Num().Int64()
 	}
