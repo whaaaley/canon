@@ -245,14 +245,15 @@ func Load(dir string) (File, []string, error) {
 			problems = append(problems, prefixed(folder, src.name, own)...)
 		}
 	}
-	count := map[string]int{}
+	count, repeated := map[string]int{}, false
 	for _, r := range file.Rules {
 		if r.Title != "" {
 			count[r.Name]++
+			repeated = repeated || count[r.Name] > 1
 		}
 	}
 	files := map[string][]string{}
-	if folder {
+	if folder && repeated {
 		for _, r := range file.Rules {
 			if count[r.Name] > 1 {
 				files[r.Name] = append(files[r.Name], r.File)
