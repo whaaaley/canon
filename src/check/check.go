@@ -130,11 +130,15 @@ func Run(file rules.File, paths []string, open func() (Reader, error)) ([]string
 		if len(compiled[i]) > 0 && len(vals) == 0 {
 			ruleGoverned = governedText[i]
 		}
+		if len(r.Skips) > 0 && len(governed[i]) == 0 {
+			continue
+		}
 		engineRules[i] = engine.Rule{
 			Name:      name,
 			Paths:     r.Scope(),
 			Kind:      r.Kind,
 			Gated:     len(r.If) > 0 || len(r.Unless) > 0,
+			Optional:  r.Shared,
 			Forbidden: r.Forbidden,
 			Exists:    r.Exists,
 			Absent:    r.Absent,

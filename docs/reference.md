@@ -179,7 +179,7 @@ The old importer is deleted next month.
 ```
 
 `rule` is the rule's title, `paths` lists at least one path pattern, none starting with `!`, and all three keys are required.
-The rule then checks nothing on those paths, as if its own `paths` excluded them, so what [Clashes](#clashes) says about `!` patterns holds for it too.
+The rule then checks nothing on those paths, as if its own `paths` excluded them, so what [Clashes](#clashes) says about `!` patterns holds for it too, and a rule skipped on every path it governs is left out of clashes.
 `canon show` still prints the rule for a skipped path, with its why, and then each skip's paths and why.
 `canon uncovered` lists a path whose every rule is skipped, since nothing checks it.
 A skip pattern that matches no path the rule governs, after its `!` patterns, `if` and `unless`, is reported, so a skip goes when the files it was for do:
@@ -530,6 +530,10 @@ A gate that is off on the tree makes every rule under it pass, so gated rules ar
   A `project` key is compared from the rules alone.
   A `file` key is compared from the rules alone when one rule's paths lie inside the paths of every other rule on that key, all of those rules share the same `kind`, and none uses a `!` pattern.
   Otherwise canon checks the key on each matching path in the tree.
+- **Text or Value against Path.** A rule clashes with a `forbidden` rule that bans every path one of its patterns can match, since canon reports a pattern that matches nothing, so the rule needs a path the other bans.
+  Any rule whose patterns must match something is compared this way, whatever it checks: one with `forbidden` or `absent`, and a shared one, may match nothing and is not.
+  The two rules must share a `kind`, or the ban must have none.
+  For example, `paths = ["src/*.go"]` with a claim and `paths = ["src/**"]` with `forbidden = true` clash, as `"Needs" needs a path matching src/*.go, which "Bans" forbids`.
 - **Path against Path.** An `exists` target clashes with a `forbidden` rule, with an `absent` list of the same rule, or with an `absent` list of another rule whose `paths` begin with the requiring rule's patterns in the same order, so every file binds its captures through the same pattern in both, when every path the target can name is one the other bans, and the banning rule has no `kind`.
   An `exists` target can be met by a file or by a folder holding one, so a ban limited to one kind is not compared.
 
@@ -554,8 +558,8 @@ Where an exact comparison is not built yet, canon compares less and may miss a c
 - an `exists` target ignores capture `matches(...)` filters, which widens the target and can only hide a clash;
 - an `exists` target treats a repeated capture as independent segments and `${name:pascal}` as any segment, which widens the target and can only hide a clash; when a `forbidden` or `absent` pattern uses either, canon skips the comparison;
 - a `forbidden` rule or an `absent` list whose rule has a `kind` is not compared with an `exists` target;
-- a `forbidden` rule or an `absent` list whose rule has `!` patterns is not compared, with a warning;
-- a Text pair where either rule's paths hold a `!` pattern is not compared;
+- an `exists` target that a `forbidden` rule's `!` patterns might leave free, and an `absent` list whose rule has `!` patterns, are not compared, with a warning;
+- a Text pair is not compared when a `!` pattern might leave the required claim a file the forbidden claim does not govern;
 - two paths patterns are taken to overlap only when canon finds a path both match, so a pair whose overlap is not decided within the search limit is not compared, with a warning when either claim states code;
 - an `exists` target is compared against another rule's `absent` list only when the banning rule's `paths` begin with the requiring rule's patterns in the same order, since otherwise their captures bind apart;
 - a pair whose search hits the fixed limits in `src/engine/text/machine.go` (`stateLimit` on states visited or `workLimit` on the steps it takes) is skipped without failing; canon prints `warning: "Codex review" and "No agent flags" were not decided within the search limit` instead.

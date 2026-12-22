@@ -42,7 +42,7 @@ func TestClashesText(t *testing.T) {
 		same(t, problems)
 	})
 
-	t.Run("skips a text pair when either rule has a ! negation", func(t *testing.T) {
+	t.Run("compares a text pair whose required rule has a ! pattern", func(t *testing.T) {
 		rules := []Rule{
 			{Name: "r1", Paths: []string{"src/*.go", "!src/a.go"}, Claims: []*text.Claim{claim(t, "contains", "foo")}},
 			{Name: "r2", Paths: []string{"src/**"}, Claims: []*text.Claim{claim(t, "not contains", "foo")}},
@@ -50,7 +50,7 @@ func TestClashesText(t *testing.T) {
 
 		problems, _ := Clashes(rules, nil, nil)
 
-		same(t, problems)
+		same(t, problems, `Conflict: r1 and r2 cannot both hold on src/*.go, !src/a.go: r1 contains "foo" requires "foo", which r2 not contains "foo" forbids`)
 	})
 
 	t.Run("skips a text pair when either rule has kind dir", func(t *testing.T) {
@@ -75,7 +75,7 @@ func TestClashesText(t *testing.T) {
 		same(t, problems)
 	})
 
-	t.Run("skips a text pair when the forbidden rule has a ! negation", func(t *testing.T) {
+	t.Run("compares a text pair whose ! pattern the required rule cannot reach", func(t *testing.T) {
 		rules := []Rule{
 			{Name: "r1", Paths: []string{"src/*.go"}, Claims: []*text.Claim{claim(t, "contains", "foo")}},
 			{Name: "r2", Paths: []string{"src/**", "!src/gen/**"}, Claims: []*text.Claim{claim(t, "not contains", "foo")}},
@@ -83,7 +83,7 @@ func TestClashesText(t *testing.T) {
 
 		problems, _ := Clashes(rules, nil, nil)
 
-		same(t, problems)
+		same(t, problems, `Conflict: r1 and r2 cannot both hold on src/*.go: r1 contains "foo" requires "foo", which r2 not contains "foo" forbids`)
 	})
 
 	t.Run("skips a text pair when the forbidden rule has kind dir", func(t *testing.T) {
@@ -178,6 +178,9 @@ func TestClashesText(t *testing.T) {
 		want := []string{
 			`Conflict: r1 cannot hold on src/a.go: r1 contains "foo" requires "foo", which r1 not contains "foo" forbids`,
 			`Conflict: r1 and r2 cannot both hold on src/a.go: r1 contains "foo" requires "foo", which r2 not contains "foo" forbids`,
+			`Conflict: r1 and p1 cannot both hold: r1 needs a path matching src/a.go, which p1 forbids`,
+			`Conflict: p2 and p1 cannot both hold: p2 needs a path matching src/**, which p1 forbids`,
+			`Conflict: r2 and p1 cannot both hold: r2 needs a path matching src/**, which p1 forbids`,
 		}
 		same(t, problems, want...)
 	})

@@ -164,6 +164,7 @@ type Scope struct {
 	Exact      bool
 	patterns   []string
 	positive   []*Template
+	negative   *Scope
 	allLiteral bool
 	compiled   bool
 	machine    *text.Exact
@@ -174,15 +175,35 @@ func ParseScope(patterns []string) (*Scope, error) {
 	if err != nil {
 		return nil, err
 	}
-	s := &Scope{patterns: patterns, positive: positive, Negated: len(negative) > 0, Exact: len(negative) == 0, allLiteral: true}
+	s := scopeOf(positive)
+	if len(negative) > 0 {
+		s.negative, s.Negated = scopeOf(negative), true
+	}
+	return s, nil
+}
+
+func scopeOf(positive []*Template) *Scope {
+	s := &Scope{positive: positive, Exact: true, allLiteral: true}
 	var alts []string
 	for _, t := range positive {
 		alts = append(alts, t.Language())
+		s.patterns = append(s.patterns, t.Source)
 		s.Exact = s.Exact && t.Exact()
 		s.allLiteral = s.allLiteral && t.Literal()
 	}
 	s.Language = strings.Join(alts, "|")
-	return s, nil
+	return s
+}
+
+func (s *Scope) keeps(p string) bool {
+	return s.negative == nil || !AnyMatches(s.negative.positive, p)
+}
+
+func (s *Scope) inhabited() bool {
+	return slices.ContainsFunc(s.positive, func(t *Template) bool {
+		sample, ok := t.Sample()
+		return ok && t.Matches(sample) && s.keeps(sample)
+	})
 }
 
 func (s *Scope) exactMachine() *text.Exact {
@@ -194,7 +215,33 @@ func (s *Scope) exactMachine() *text.Exact {
 }
 
 func (s *Scope) Contains(other *Scope) bool {
-	if s == nil || other == nil || len(s.patterns) == 0 || len(other.patterns) == 0 || s.Negated || other.Negated {
+	if !s.within(other) {
+		return false
+	}
+	if s.Negated && !s.inhabited() {
+		return false
+	}
+	return other.negative == nil || !slices.ContainsFunc(other.negative.positive, func(t *Template) bool {
+		excluded := scopeOf([]*Template{t})
+		if excluded.within(s.negative) {
+			return false
+		}
+		_, meets, decided := scopeOf(s.positive).Decide(excluded)
+		return meets || !decided
+	})
+}
+
+func (s *Scope) Spares(language string) bool {
+	if s.negative == nil {
+		return false
+	}
+	target, _ := text.CompileExact(language)
+	_, meets, decided := target.Meets(s.negative.exactMachine())
+	return meets || !decided
+}
+
+func (s *Scope) within(other *Scope) bool {
+	if s == nil || other == nil || len(s.patterns) == 0 || len(other.patterns) == 0 {
 		return false
 	}
 	if s == other || slices.Equal(s.patterns, other.patterns) {
@@ -228,16 +275,14 @@ func (s *Scope) Decide(other *Scope) (string, bool, bool) {
 	if s == nil || other == nil || len(s.patterns) == 0 || len(other.patterns) == 0 {
 		return "", false, true
 	}
-	if s.Negated || other.Negated {
-		return "", false, false
-	}
+	shared := func(p string) bool { return s.keeps(p) && other.keeps(p) }
 	for _, t := range s.positive {
-		if sample, ok := t.Sample(); ok && t.Matches(sample) && AnyMatches(other.positive, sample) {
+		if sample, ok := t.Sample(); ok && t.Matches(sample) && AnyMatches(other.positive, sample) && shared(sample) {
 			return sample, true, true
 		}
 	}
 	for _, t := range other.positive {
-		if sample, ok := t.Sample(); ok && t.Matches(sample) && AnyMatches(s.positive, sample) {
+		if sample, ok := t.Sample(); ok && t.Matches(sample) && AnyMatches(s.positive, sample) && shared(sample) {
 			return sample, true, true
 		}
 	}
@@ -245,6 +290,9 @@ func (s *Scope) Decide(other *Scope) (string, bool, bool) {
 		return "", false, false
 	}
 	witness, meets, decided := s.exactMachine().Meets(other.exactMachine())
+	if meets && decided && !shared(witness) {
+		return "", false, false
+	}
 	return witness, meets && decided, decided
 }
 

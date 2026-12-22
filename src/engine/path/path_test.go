@@ -2,6 +2,7 @@ package path
 
 import (
 	"regexp"
+	"slices"
 	"testing"
 )
 
@@ -236,7 +237,8 @@ func TestScopeOverlaps(t *testing.T) {
 		{[]string{"src/**/*.go"}, []string{"docs/**"}, false},
 		{[]string{"src/*.go"}, []string{"src/*.md"}, false},
 		{[]string{"a.go"}, []string{"b.go"}, false},
-		{[]string{"src/**", "!src/gen/**"}, []string{"src/a.go"}, false},
+		{[]string{"src/**", "!src/gen/**"}, []string{"src/a.go"}, true},
+		{[]string{"src/**", "!src/*.go"}, []string{"src/a.go"}, false},
 	}
 	for _, c := range cases {
 		a, errA := ParseScope(c.a)
@@ -250,5 +252,71 @@ func TestScopeOverlaps(t *testing.T) {
 		if got := overlaps(b, a); got != c.want {
 			t.Errorf("%v overlaps %v = %v, want %v", c.b, c.a, got, c.want)
 		}
+	}
+}
+
+func TestScopesAgreeWithTheirPaths(t *testing.T) {
+	var paths []string
+	for _, dir := range []string{"", "src/", "src/gen/", "src/gen/x/", "docs/"} {
+		for _, name := range []string{"a.go", "b.go", "a_test.go", "a.md", "gen"} {
+			paths = append(paths, dir+name)
+		}
+	}
+	lists := [][]string{{"**"}, {"src/**"}, {"src/*.go"}, {"src/a.go"}, {"docs/**"}, {"**/*.go"}, {"src/{name}.go"}, {"src/gen/**", "docs/*"}}
+	excluded := []string{"!src/gen/**", "!src/gen/x/**", "!src/a.go", "!**/*_test.go", "!docs/**", "!**"}
+	var all [][]string
+	for _, list := range lists {
+		all = append(all, list)
+		for _, one := range excluded {
+			all = append(all, slices.Concat(list, []string{one}))
+		}
+	}
+	contained, shared := 0, 0
+	for _, a := range all {
+		for _, b := range all {
+			from, _ := ParseScope(a)
+			to, _ := ParseScope(b)
+			if from.Contains(to) {
+				contained++
+				if !Governs(a, paths) {
+					t.Errorf("%v is said to lie in %v and matches nothing", a, b)
+				}
+				for _, p := range paths {
+					if Governs(a, []string{p}) && !Governs(b, []string{p}) {
+						t.Errorf("%v is said to lie in %v, which leaves out %s", a, b, p)
+					}
+				}
+			}
+			witness, meets, decided := from.Decide(to)
+			if meets {
+				shared++
+				if !Governs(a, []string{witness}) || !Governs(b, []string{witness}) {
+					t.Errorf("%v and %v are said to share %s", a, b, witness)
+				}
+			}
+			if !meets && decided {
+				for _, p := range paths {
+					if Governs(a, []string{p}) && Governs(b, []string{p}) {
+						t.Errorf("%v and %v are said to share nothing, and share %s", a, b, p)
+					}
+				}
+			}
+		}
+	}
+	if contained < 200 || shared < 1000 {
+		t.Fatalf("only %d pairs contained and %d sharing, so little was tested", contained, shared)
+	}
+}
+
+func TestScopeIsNotContainedWhenAnExclusionIsUndecided(t *testing.T) {
+	from, _ := ParseScope([]string{"src/b?/bc"})
+	excluded, _ := ParseScope([]string{"src/{x}/{x}"})
+	to, _ := ParseScope([]string{"src/**", "!src/{x}/{x}"})
+
+	if _, _, decided := from.Decide(excluded); decided {
+		t.Fatal("the overlap was decided, so this tests nothing")
+	}
+	if from.Contains(to) {
+		t.Fatal("src/b?/bc is said to lie in src/** without src/{x}/{x}, which leaves out src/bc/bc")
 	}
 }

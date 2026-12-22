@@ -17,6 +17,7 @@ type Rule struct {
 	Paths     []string
 	Kind      path.Kind
 	Gated     bool
+	Optional  bool
 	Forbidden bool
 	Exists    []string
 	Absent    []string
@@ -34,6 +35,7 @@ func Clashes(rules []Rule, keys map[string]value.Key, paths []string) (problems,
 	pathProblems, pathWarnings := pathClashes(rules)
 	warnings = append(warnings, codePathWarnings(rules)...)
 	problems = append(problems, pathProblems...)
+	problems = append(problems, placeClashes(rules)...)
 	warnings = append(warnings, pathWarnings...)
 	return problems, warnings
 }
@@ -60,10 +62,6 @@ func pathClashes(rules []Rule) ([]string, []string) {
 		for _, f := range forbidden {
 			b := f.rule
 			forbLang, forbExact := f.scope.Language, f.scope.Exact
-			if f.scope.Negated {
-				warnings = append(warnings, fmt.Sprintf("warning: %s and %s were not compared, since %s has ! patterns", a.Name, b.Name, b.Name))
-				continue
-			}
 			if !forbExact || forbLang == "" {
 				continue
 			}
@@ -76,6 +74,10 @@ func pathClashes(rules []Rule) ([]string, []string) {
 				switch verdict {
 				case text.Escapes:
 				case text.Clashes:
+					if f.scope.Spares(reqLang) {
+						warnings = append(warnings, fmt.Sprintf("warning: %s and %s were not compared, since %s has ! patterns", a.Name, b.Name, b.Name))
+						continue
+					}
 					problems = append(problems, fmt.Sprintf("Conflict: %s: %s needs %s, which %s forbids", clashHead(a.Name, b.Name), a.Name, shown.Path(witness), b.Name))
 				case text.Undecided, text.Uncompared:
 					warnings = append(warnings, fmt.Sprintf("warning: %s and %s were not decided within the search limit", a.Name, b.Name))
@@ -93,6 +95,38 @@ func pathClashes(rules []Rule) ([]string, []string) {
 	}
 	p, w := crossAbsentClashes(rules)
 	return append(problems, p...), append(warnings, w...)
+}
+
+func placeClashes(rules []Rule) []string {
+	var problems []string
+	bans := map[int]*path.Scope{}
+	for i, b := range rules {
+		if b.Forbidden && !b.Gated {
+			bans[i], _ = path.ParseScope(b.Paths)
+		}
+	}
+	if len(bans) == 0 {
+		return nil
+	}
+	for _, a := range rules {
+		if a.Gated || a.Optional || a.Forbidden || len(a.Absent) > 0 {
+			continue
+		}
+		for _, i := range slices.Sorted(maps.Keys(bans)) {
+			b := rules[i]
+			if b.Kind != path.KindAny && b.Kind != a.Kind {
+				continue
+			}
+			at := slices.IndexFunc(a.Paths, func(p string) bool {
+				needed, err := path.ParseScope([]string{p})
+				return err == nil && needed.Contains(bans[i])
+			})
+			if at >= 0 {
+				problems = append(problems, fmt.Sprintf("Conflict: %s: %s needs a path matching %s, which %s forbids", clashHead(a.Name, b.Name), a.Name, a.Paths[at], b.Name))
+			}
+		}
+	}
+	return problems
 }
 
 func captureMarkers(r Rule) map[string]string {
@@ -138,7 +172,7 @@ func textClashes(rules []Rule) ([]string, []string) {
 	var problems, warnings []string
 	var reqRules, forbRules []scoped
 	for _, r := range rules {
-		if r.Gated || r.Kind == path.KindDir || path.HasNegation(r.Paths) {
+		if r.Gated || r.Kind == path.KindDir {
 			continue
 		}
 		var req, forb []*text.Claim
