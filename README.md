@@ -22,6 +22,10 @@ Because each check defines a set of allowed texts, values, or paths, canon prove
 For example, these two rules set conflicting coverage bounds on overlapping paths:
 
 ```toml
+version = 4
+ignore = []
+uses = []
+
 [keys]
 "test.coverage" = { scope = "file" }
 
@@ -42,13 +46,15 @@ Report templates change daily and are checked by snapshot tests instead.
 """
 ```
 
-`canon check` catches the clash from `canon.toml` alone, with no files under `src/reports/`, and exits 1:
+Save them as `canon.toml` in a project with a file under `src/` and none under `src/reports/`, and `canon check` still catches the clash, reports that the second rule matches no file, and exits 1:
 
 ```
+"Low coverage": src/reports/*.go matches no file
+  why: Report templates change daily and are checked by snapshot tests instead.
 Conflict: "High coverage" and "Low coverage" cannot both hold for test.coverage on src/reports/*.go: "High coverage" allows >= 80, "Low coverage" allows <= 50
   "High coverage": Core packages hold business logic that regressions hit hardest.
   "Low coverage": Report templates change daily and are checked by snapshot tests instead.
-hint: 1 problem
+hint: 2 problems
 next: fix each problem printed above, then run canon check again
 ```
 
