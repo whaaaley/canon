@@ -54,7 +54,7 @@ They run on two more trees of 10,000 generated Go files, neither of which breaks
 - files that hold the words only in a string, so every one must be parsed.
 
 Each tool gets those checks in its own format: `canon.toml` for canon, `.alint.yml` for alint, and `sgconfig.yml` with one rules file for ast-grep.
-Each ast-grep rule matches a whole file by regular expression, or for a required text, a whole file that lacks it.
+For a text check, the ast-grep rule matches a whole file by regular expression, or for a required text, a whole file that lacks it; for a code pattern, it matches each call in the syntax tree.
 ast-grep runs with `--no-ignore vcs`, so it reads files `.gitignore` would hide, as canon and alint do; it still skips hidden folders, which hold no Go or Markdown files here.
 `results.json` holds every median with the fastest and slowest run.
 It also records the one-minute load average before and after the runs, as `load`, read from `/proc/loadavg` on Linux and from `sysctl -n vm.loadavg` on macOS, or 0 where neither answers.
@@ -69,16 +69,16 @@ The charts are measured on Linux, on an amd64 Intel Core i7-8700K with 12 thread
 | alint (v0.24.0) | release binaries for Linux, macOS and Windows, each on x86_64 and arm64 |
 | ast-grep (v0.51.4) | installed with Cargo, npm, pip or Homebrew, on Linux, macOS and Windows |
 
-### Tools left out of the chart
+### Tools left out of the charts
 
 These tools were tried or considered and left out:
 
 - [Semgrep](https://semgrep.dev) ran all nine text checks with the same results as canon and alint, but one run over the 10,000-file tree took about 50 seconds, against about 60 ms for canon; it is built for deep code analysis, not fast checks.
-- [Archgate](https://cli.archgate.dev) states rules as decision records with TypeScript checks run by its own runtime, and is far less used than the tools in the chart.
+- [Archgate](https://cli.archgate.dev) states rules as decision records with TypeScript checks run by its own runtime, and is far less used than the tools in the charts.
 - [konsistent](https://github.com/vercel-labs/konsistent) checks repository layout rather than file text and does not target low latency; see [Prior art](../README.md#prior-art) for how canon's Path checks relate to it.
 
-The chart covers the nine shared checks above.
-It leaves out canon's Value checks, `sync` comparisons and rule clash analysis, which the other tools do not have.
+The charts cover the nine text checks and three code patterns above.
+They leave out canon's Value checks, `sync` comparisons and rule clash analysis, which the other tools do not have.
 
 To run it, install alint and ast-grep, then from this repository's root:
 
