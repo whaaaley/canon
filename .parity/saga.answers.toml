@@ -57,6 +57,10 @@ why = "canon ships a Go binary built on each platform by cgo; saga ships one Lin
 verdict = "project"
 behavior = "canon releases binaries for five platforms"
 
+[[files.".github/workflows/release.yaml".640da9134700]]
+why = "A push that replaces a waiting run leaves that run's commit messages unchecked, and saga has yet to queue its releases."
+verdict = "align"
+
 [[files.".github/workflows/release.yaml".71fc2a0ae019]]
 why = "canon uploads one binary per platform, named by the matrix, where saga uploads its one archive."
 verdict = "project"
@@ -66,6 +70,10 @@ behavior = "canon's upload skips the binary its platform already has"
 why = "canon ships a binary for each platform, built by cgo on that platform; saga ships one Linux archive for saga update."
 verdict = "project"
 behavior = "canon releases binaries for five platforms"
+
+[[files.".github/workflows/release.yaml".914f8155fa21]]
+why = "A push that replaces a waiting run leaves that run's commit messages unchecked, and saga has yet to queue its releases."
+verdict = "align"
 
 [[files.".github/workflows/release.yaml".91c6b9405419]]
 why = "canon ships a Go binary built on each platform by cgo; saga ships one Linux archive for saga update."
