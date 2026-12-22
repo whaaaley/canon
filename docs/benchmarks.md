@@ -14,6 +14,7 @@ The benchmarks time a check inside a running process:
 
 - `Self` checks this checkout with its own rules.
 - `Wide` checks a generated tree of 10,000 Go files with 21 rules.
+- `Code` checks a generated tree of 2,000 Go files with 11 rules, one of which holds a code pattern, whose text sits only in a string, so canon parses every file and reports none.
 
 Each builds its fixture and runs one untimed check before measuring.
 
@@ -33,18 +34,25 @@ go tool pprof -top -alloc_space "$profile_dir/cli.test" "$profile_dir/heap.out"
 
 ## Compare command-line tools
 
-The chart at the top of the [README](../README.md) times canon against [alint](https://github.com/asamarts/alint) and [ast-grep](https://ast-grep.github.io), two other tools that check a repository's files against its rules, and records each run's peak memory.
+The charts under [Performance](../README.md#performance) in the README time canon against [alint](https://github.com/asamarts/alint) and [ast-grep](https://ast-grep.github.io), two other tools that check a repository's files against its rules, and record each run's peak memory.
 All three run the same nine text checks on Go and Markdown files:
 
 - five forbidden-text checks;
 - two forbidden-pattern checks, taken from canon's own rule that a closed set of values gets its own type;
 - two required-text checks that every governed file must hold.
 
-ast-grep reports only matches inside the files it reads, so it cannot state that a file exists, and the chart leaves out canon's and alint's file-existence checks.
-ast-grep also skips a file of zero bytes, so it cannot report an empty file that lacks a required text; the trees in the chart hold no empty Go or Markdown file.
+ast-grep reports only matches inside the files it reads, so it cannot state that a file exists, and the charts leave out canon's and alint's file-existence checks.
+ast-grep also skips a file of zero bytes, so it cannot report an empty file that lacks a required text; the trees in the charts hold no empty Go or Markdown file.
 A test in `src/compare` runs all three tools on one small tree and checks that they report the same problems in the same files, apart from that empty file.
 
-They run on two trees: a copy of this repository, and 10,000 generated Go files in 20 folders, the same shape as `BenchmarkCheck/Wide`.
+The text checks run on two trees: a copy of this repository, and 10,000 generated Go files in 20 folders, the same shape as `BenchmarkCheck/Wide`.
+
+canon and ast-grep also run three code patterns, which alint cannot match: calls to `panic(`, `$P.Fatal(` and `fmt.Print(`, where `$P` stands for any name.
+They run on two more trees of 10,000 generated Go files, neither of which breaks a rule:
+
+- files that lack the patterns' words, which canon skips without parsing;
+- files that hold the words only in a string, so every one must be parsed.
+
 Each tool gets those checks in its own format: `canon.toml` for canon, `.alint.yml` for alint, and `sgconfig.yml` with one rules file for ast-grep.
 Each ast-grep rule matches a whole file by regular expression, or for a required text, a whole file that lacks it.
 ast-grep runs with `--no-ignore vcs`, so it reads files `.gitignore` would hide, as canon and alint do; it still skips hidden folders, which hold no Go or Markdown files here.
