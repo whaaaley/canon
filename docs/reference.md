@@ -8,13 +8,14 @@
 
 Each refusal prints a message and exits 2:
 
-- an unknown command or extra argument: `usage: canon check | canon show <path>... | canon uncovered | canon --version | canon help`;
+- an unknown command or extra argument: `usage: canon check [--skip <title>]... | canon show <path>... | canon uncovered | canon --version | canon help`;
 - `canon.toml` is missing: `canon: canon.toml not found`;
 - `version` is not 4 in any rules file: `canon: <file> has version <v>, and this canon reads version 4`;
 - a file `uses` lists is missing: `canon: <file> not found`;
 - both `canon.toml` and `.canon/` exist: `canon: canon.toml and .canon/ both exist; keep one`;
 - `.canon/` lacks its root file: `canon: .canon/ has no canon.toml`;
 - `.canon` is a file: `canon: .canon must be a folder`;
+- `--skip` names no rule, or the same one twice: `canon: --skip "<title>" names no rule`;
 - `canon show` on a `canon.toml` with schema problems: `canon: <first problem>`;
 - `canon.toml` or the project folder cannot be read: `canon: <reason>`.
 
@@ -136,9 +137,9 @@ canon reads every `.toml` file in `.canon/` in name order, `.canon/canon.toml` f
 
 - every file starts with the same `version`;
 - `ignore`, `gitignore` and `uses` live only in `.canon/canon.toml`;
-- `[keys]`, `[patterns]` and `[[rule]]` tables may sit in any file, and a key, pattern or rule title defined twice across files is a problem naming both;
+- `[keys]`, `[patterns]`, `[[rule]]` and `[[skip]]` tables may sit in any file, and a key, pattern or rule title defined twice across files is a problem naming both;
 - a rule may name a pattern from another file, and clashes are found across all files as in one;
-- a file with no rules, keys or patterns, a file not ending in `.toml`, or a subfolder is a problem.
+- a file with no rules, keys, patterns or skips, a file not ending in `.toml`, or a subfolder is a problem.
 
 Each schema problem from the folder starts with its file, as `.canon/docs.toml: "Rule one": missing why`, and the why under a problem or in `canon show` names its file, as `why (.canon/docs.toml):`.
 A project with one `canon.toml` and no shared files prints exactly as before.
@@ -154,7 +155,7 @@ uses = ["team/go.toml", "team/docs.toml"]
 Each one is a `.toml` file inside the project, so a copy or a Git submodule both work.
 Canon downloads nothing, and reports a path that leaves the project or passes through a symlink, so every machine with the same clone gives the same answer.
 
-A shared file is written and read like any other file in `.canon/`: it starts with `version`, may hold `[keys]`, `[patterns]` and `[[rule]]` tables, and leaves `ignore`, `gitignore` and `uses` to the project.
+A shared file is written and read like any other file in `.canon/`: it starts with `version`, may hold `[keys]`, `[patterns]` and `[[rule]]` tables, and leaves `ignore`, `gitignore`, `uses` and `[[skip]]` to the project.
 Its rules are enforced with the project's own, clashes between the two included, and its keys and patterns may be used by either.
 A project with no use for part of a shared file is no problem, so three reports are left out for it:
 
@@ -163,6 +164,40 @@ A project with no use for part of a shared file is no problem, so three reports 
 - a pattern no claim uses.
 
 A shared rule whose paths are misspelled is therefore not reported; `canon show <path>` prints the rules that govern a file, each with the file it comes from.
+
+#### Leaving a rule out
+
+A `[[skip]]` table leaves one rule out for named paths and keeps the reason, for one of the project's own rules or a shared one:
+
+```toml
+[[skip]]
+rule = "Return errors instead of panicking"
+paths = ["src/legacy/**"]
+why = """
+The old importer is deleted next month.
+"""
+```
+
+`rule` is the rule's title, `paths` lists at least one path pattern, none starting with `!`, and all three keys are required.
+The rule then checks nothing on those paths, as if its own `paths` excluded them, so what [Clashes](#clashes) says about `!` patterns holds for it too.
+`canon show` still prints the rule for a skipped path, with its why, and then each skip's paths and why.
+`canon uncovered` lists a path whose every rule is skipped, since nothing checks it.
+A skip pattern that matches no path the rule governs is reported, so a skip goes when the files it was for do:
+
+```
+"Return errors instead of panicking": skip src/legacy/** matches no path the rule governs
+```
+
+`canon check --skip "<title>"` leaves a whole rule out for one run, and may be repeated.
+The rules file is unchanged, a pattern only that rule uses is not tested, and the output names each rule left out:
+
+```
+left out for this run: "Return errors instead of panicking"
+hint: no problems, with 1 rule left out
+next: run canon check without --skip before calling the work done
+```
+
+Leave `--skip` out of hooks and CI, where every rule should hold.
 
 ### Text
 

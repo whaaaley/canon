@@ -4,7 +4,7 @@ const page = `NAME
     canon - check a project's rules
 
 SYNOPSIS
-    canon check
+    canon check [--skip <title>]...
     canon show <path>...
     canon uncovered
     canon --version
@@ -15,12 +15,13 @@ DESCRIPTION
     folder and reports problems with the rules and the files.
 
 COMMANDS
-    check
-        Read the rules and print each problem.
+    check [--skip <title>]...
+        Read the rules and print each problem. --skip leaves the rule
+        with that title out for this run, and the output names it.
 
     show <path>...
         Print each rule whose paths match any of the given paths, as
-        its quoted title, why, and rejected options.
+        its quoted title, why, skips and rejected options.
 
     uncovered
         Print each file no rule's paths govern, ignored files and the

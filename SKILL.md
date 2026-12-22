@@ -38,6 +38,7 @@ Start a new config with `version = 4`, `ignore`, `uses = []`, and `[keys]` befor
 To add a rule set shared between projects, copy it or add it as a Git submodule inside the project and list its `.toml` file in `uses`.
 Each rule needs a unique `title`, at least one `paths` pattern, a multiline `why`, and a check.
 Edit changed rules in place.
+Leave a rule out for named paths only when the user agrees, with a `[[skip]]` table of `rule`, `paths` and `why`, and never pass a failing check by adding `--skip`.
 Record meaningful alternatives with `[[rule.rejected]]`, giving each an `option` and a multiline `why`.
 
 Prefer a check on the actual requirement over an exact quotation of surrounding documentation.

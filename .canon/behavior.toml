@@ -150,10 +150,34 @@ It would make canon's results depend on one language's parser.
 [[rule]]
 title = "canon has four commands and a version flag: check, show, uncovered, --version and help"
 paths = ["src/cli/cli.go", "docs/reference.md"]
-claims = [{ op = "contains", value = "usage: canon check | canon show <path>... | canon uncovered | canon --version | canon help", each = true }]
+claims = [{ op = "contains", value = "usage: canon check [--skip <title>]... | canon show <path>... | canon uncovered | canon --version | canon help", each = true }]
 why = """
 check reports problems, show names the rules governing given paths, uncovered lists the files no rule governs, --version prints the release canon was built at, and help prints the page.
 The usage line names exactly these, in the code and in the reference.
+"""
+
+[[rule]]
+title = "A skipped rule keeps its reason and shows in the output"
+paths = ["src/rules/rules.go", "src/cli/cli.go"]
+claims = [
+  { op = "contains", value = '"needs rule, paths and why"' },
+  { op = "contains", value = '"left out for this run: "' },
+]
+why = """
+A [[skip]] table names its rule by title, so a project can leave out part of a shared rule it cannot edit, and its why is required.
+check --skip changes no file, so the output is the only trace of what a run left out, and names every rule.
+"""
+
+[[rule.rejected]]
+option = "A skip list inside each [[rule]]"
+why = """
+A shared rule belongs to another project, so its table cannot hold this project's skips.
+"""
+
+[[rule.rejected]]
+option = "Tell readers to use a ! pattern in paths"
+why = """
+It records no reason, hides the rule from canon show for that path, and cannot be added to a shared rule.
 """
 
 [[rule]]

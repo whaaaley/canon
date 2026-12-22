@@ -30,6 +30,8 @@ func Run(file rules.File, paths []string, open func() (Reader, error)) ([]string
 		}
 		next := 0
 		positive, negative, _ := path.Split(r.Paths)
+		_, skips, _ := path.Split(r.Scope()[len(r.Paths):])
+		skipped := make([]bool, len(skips))
 		exemptStale := r.Forbidden || len(r.Absent) > 0 || r.Shared
 		var hit []bool
 		unhit := 0
@@ -63,7 +65,16 @@ func Run(file rules.File, paths []string, open func() (Reader, error)) ([]string
 					unhit--
 				}
 			}
-			if !matched || path.AnyMatches(negative, p) || !tree.gatePasses(r, captures) {
+			if !matched || path.AnyMatches(negative, p) {
+				continue
+			}
+			left := false
+			for j, skip := range skips {
+				if skip.Matches(p) {
+					skipped[j], left = true, true
+				}
+			}
+			if left || !tree.gatePasses(r, captures) {
 				continue
 			}
 			if r.Forbidden {
@@ -84,6 +95,11 @@ func Run(file rules.File, paths []string, open func() (Reader, error)) ([]string
 					}
 					problems = append(problems, name+": "+tmpl.Source+" matches no "+noun)
 				}
+			}
+		}
+		for j, skip := range skips {
+			if !skipped[j] {
+				problems = append(problems, name+": skip "+skip.Source+" matches no path the rule governs")
 			}
 		}
 		if len(r.Sync) > 0 && !r.Shared {
@@ -116,7 +132,7 @@ func Run(file rules.File, paths []string, open func() (Reader, error)) ([]string
 		}
 		engineRules[i] = engine.Rule{
 			Name:      name,
-			Paths:     r.Paths,
+			Paths:     r.Scope(),
 			Kind:      r.Kind,
 			Gated:     len(r.If) > 0 || len(r.Unless) > 0,
 			Forbidden: r.Forbidden,
@@ -261,7 +277,7 @@ func fileProblems(active []rules.Rule, compiled [][]*text.Claim, governed [][]st
 					lacking = append(lacking, p)
 				}
 			}
-			idle := (r.Shared || len(r.If) > 0 || len(r.Unless) > 0) && len(governed[i]) == 0
+			idle := (r.Shared || len(r.Skips) > 0 || len(r.If) > 0 || len(r.Unless) > 0) && len(governed[i]) == 0
 			if claim.Each && len(lacking) > 0 {
 				problems = append(problems, fmt.Sprintf("%s: each %s %s is not held by %s", r.Name, claim.Op, claim.ShownValue(), shown.Paths(lacking)))
 				continue

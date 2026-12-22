@@ -22,7 +22,7 @@ import (
 
 const fileLimit = 8 << 20
 
-const usage = "usage: canon check | canon show <path>... | canon uncovered | canon --version | canon help"
+const usage = "usage: canon check [--skip <title>]... | canon show <path>... | canon uncovered | canon --version | canon help"
 
 type recordingWriter struct {
 	w   io.Writer
@@ -62,7 +62,8 @@ func runCommand(args []string, dir string, stdout io.Writer) int {
 	if len(args) == 1 && args[0] == "uncovered" {
 		return runUncovered(dir, stdout)
 	}
-	if len(args) != 1 || args[0] != "check" {
+	left, ok := skipsOf(args)
+	if !ok {
 		return refusal(stdout, usage, "canon takes check, show with paths, uncovered, --version, or help", "run canon check")
 	}
 	file, problems, err := rules.Load(dir)
@@ -71,6 +72,12 @@ func runCommand(args []string, dir string, stdout io.Writer) int {
 	}
 	var whyByName map[string]rules.Rule
 	if len(problems) == 0 {
+		for _, title := range left {
+			var found bool
+			if file, found = file.Without(title); !found {
+				return refusal(stdout, "canon: --skip "+strconv.Quote(title)+" names no rule", "--skip takes the title of one rule, once", "run canon show <path> for the titles of a file's rules")
+			}
+		}
 		var warnings []string
 		git, err := gitIgnoreOf(dir, file)
 		if err != nil {
@@ -101,10 +108,30 @@ func runCommand(args []string, dir string, stdout io.Writer) int {
 	for _, problem := range problems {
 		printProblem(stdout, problem, whyByName)
 	}
+	for _, title := range left {
+		fmt.Fprintln(stdout, "left out for this run: "+strconv.Quote(title))
+	}
 	if len(problems) > 0 {
 		return guide.Block{Hint: guide.Count(len(problems), "problem", "problems"), Next: "fix each problem printed above, then run canon check again"}.Exit(stdout, guide.Problems)
 	}
+	if len(left) > 0 {
+		return guide.Block{Hint: "no problems, with " + guide.Count(len(left), "rule", "rules") + " left out", Next: "run canon check without --skip before calling the work done"}.Exit(stdout, guide.OK)
+	}
 	return guide.Block{Hint: "no problems", Next: "add each new rule to canon.toml, then run canon check again"}.Exit(stdout, guide.OK)
+}
+
+func skipsOf(args []string) ([]string, bool) {
+	if len(args)%2 == 0 || args[0] != "check" {
+		return nil, false
+	}
+	var titles []string
+	for i := 1; i < len(args); i += 2 {
+		if args[i] != "--skip" {
+			return nil, false
+		}
+		titles = append(titles, args[i+1])
+	}
+	return titles, true
 }
 
 func loadRefusal(stdout io.Writer, err error) (int, bool) {
@@ -135,6 +162,9 @@ func runShow(dir string, paths []string, stdout io.Writer) int {
 		if path.Governs(rule.Paths, cleaned) {
 			fmt.Fprintln(stdout, rule.Name)
 			printWhy(stdout, label("why", rule), rule.Why)
+			for _, skip := range rule.Skips {
+				printWhy(stdout, "skipped for "+strings.Join(skip.Paths, ", "), skip.Why)
+			}
 			for _, rejected := range rule.Rejected {
 				printWhy(stdout, "rejected "+strconv.Quote(rejected.Option), rejected.Why)
 			}
@@ -315,7 +345,7 @@ func runUncovered(dir string, stdout io.Writer) int {
 	type scope struct{ kept, removed []*path.Template }
 	scopes := make([]scope, len(file.Rules))
 	for i, rule := range file.Rules {
-		scopes[i].kept, scopes[i].removed, _ = path.Split(rule.Paths)
+		scopes[i].kept, scopes[i].removed, _ = path.Split(rule.Scope())
 	}
 	count := 0
 	for _, p := range paths {

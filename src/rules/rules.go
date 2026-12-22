@@ -81,6 +81,22 @@ type Rule struct {
 	Claims    []Claim
 	Sync      []Sync
 	Rejected  []Rejected
+	Skips     []Skip
+}
+
+type Skip struct {
+	Paths []string
+	Why   string
+}
+
+func (r Rule) Scope() []string {
+	scope := slices.Clone(r.Paths)
+	for _, skip := range r.Skips {
+		for _, p := range skip.Paths {
+			scope = append(scope, "!"+p)
+		}
+	}
+	return scope
 }
 
 type Refusal struct {
@@ -91,7 +107,7 @@ func (r Refusal) Error() string {
 	return r.Message
 }
 
-var topLevel = map[string]bool{"version": true, "keys": true, "ignore": true, "uses": true, "gitignore": true, "patterns": true, "rule": true}
+var topLevel = map[string]bool{"version": true, "keys": true, "ignore": true, "uses": true, "gitignore": true, "patterns": true, "rule": true, "skip": true}
 
 var fields = map[string]bool{
 	"title": true, "paths": true, "kind": true,
@@ -146,6 +162,8 @@ func Load(dir string) (File, []string, error) {
 				own = append(own, "unknown top-level key "+key)
 			case n > 0 && (key == "ignore" || key == "uses" || key == "gitignore"):
 				own = append(own, key+" belongs only in "+sources[0].name)
+			case src.shared && key == "skip":
+				own = append(own, "skip belongs only in the project's own files")
 			}
 		}
 		if n == 0 || src.raw["keys"] != nil {
@@ -189,7 +207,7 @@ func Load(dir string) (File, []string, error) {
 				ruleSources = append(ruleSources, src)
 			}
 		}
-		if folder && src.raw["rule"] == nil && src.raw["keys"] == nil && src.raw["patterns"] == nil {
+		if folder && src.raw["rule"] == nil && src.raw["keys"] == nil && src.raw["patterns"] == nil && (src.raw["skip"] == nil || src.shared) {
 			own = append(own, "holds no rules, keys or patterns")
 		}
 		problems = append(problems, prefixed(folder, src.name, own)...)
@@ -204,6 +222,13 @@ func Load(dir string) (File, []string, error) {
 		file.Rules = append(file.Rules, rule)
 		problems = append(problems, prefixed(folder, src.name, own)...)
 	}
+	for _, src := range sources {
+		if !src.shared {
+			var own []string
+			readSkips(src.raw, file.Rules, &own)
+			problems = append(problems, prefixed(folder, src.name, own)...)
+		}
+	}
 	count := map[string]int{}
 	for _, r := range file.Rules {
 		if r.Title != "" {
@@ -217,6 +242,60 @@ func Load(dir string) (File, []string, error) {
 		}
 	}
 	return file, problems, nil
+}
+
+func readSkips(raw map[string]any, all []Rule, problems *[]string) {
+	entries := tables(raw, "skip", func(string) {
+		*problems = append(*problems, "skip must be an array of [[skip]] tables")
+	})
+	for index, entry := range entries {
+		report := func(message string) {
+			*problems = append(*problems, fmt.Sprintf("skip %d: %s", index+1, message))
+		}
+		for _, key := range slices.Sorted(maps.Keys(entry)) {
+			if key != "rule" && key != "paths" && key != "why" {
+				report("unknown key " + key)
+			}
+		}
+		title, _ := entry["rule"].(string)
+		why, _ := entry["why"].(string)
+		paths, _ := stringList(entry["paths"])
+		if title == "" || strings.TrimSpace(why) == "" || len(paths) == 0 {
+			report("needs rule, paths and why")
+			continue
+		}
+		for _, p := range paths {
+			if strings.HasPrefix(p, "!") {
+				report(fmt.Sprintf("path %q must not start with !", p))
+			} else if _, err := path.Parse(p); err != nil {
+				report(err.Error())
+			}
+		}
+		at := slices.IndexFunc(all, func(r Rule) bool { return r.Title == title })
+		if at < 0 {
+			report("no rule is titled " + strconv.Quote(title))
+			continue
+		}
+		all[at].Skips = append(all[at].Skips, Skip{Paths: paths, Why: why})
+	}
+}
+
+func (f File) Without(title string) (File, bool) {
+	at := slices.IndexFunc(f.Rules, func(r Rule) bool { return r.Title == title })
+	if at < 0 {
+		return f, false
+	}
+	used := func(all []Rule, pattern string) bool {
+		return slices.ContainsFunc(all, func(r Rule) bool {
+			return slices.ContainsFunc(r.Claims, func(c Claim) bool { return c.Pattern == pattern })
+		})
+	}
+	left := f.Rules[at : at+1]
+	kept := slices.Concat(f.Rules[:at], f.Rules[at+1:])
+	f.Patterns = maps.Clone(f.Patterns)
+	maps.DeleteFunc(f.Patterns, func(name string, _ Pattern) bool { return used(left, name) && !used(kept, name) })
+	f.Rules = kept
+	return f, true
 }
 
 func prefixed(folder bool, name string, problems []string) []string {
