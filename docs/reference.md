@@ -145,7 +145,7 @@ A project with one `canon.toml` and no shared files prints exactly as before.
 
 #### Shared rules files
 
-`uses` names rules files the project shares with others, such as a team's or a language's, each by its path from the project's root:
+`uses` names rules files the project shares with others, such as a team's or a language's, each by its path from the project's root, written with `/`:
 
 ```toml
 uses = ["team/go.toml", "team/docs.toml"]

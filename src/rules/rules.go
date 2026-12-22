@@ -121,18 +121,18 @@ func Load(dir string) (File, []string, error) {
 	if err != nil || len(problems) > 0 {
 		return File{}, problems, err
 	}
+	if err := checkVersions(sources); err != nil {
+		return File{}, nil, err
+	}
 	uses, _ := stringList(sources[0].raw["uses"])
 	sources, problems, err = readUses(dir, uses, sources)
 	if err != nil || len(problems) > 0 {
 		return File{}, problems, err
 	}
-	folder := len(sources) > 1 || sources[0].name != FileName
-	for _, src := range sources {
-		version, isInt := src.raw["version"].(int64)
-		if !isInt || version != Version {
-			return File{}, nil, Refusal{Message: fmt.Sprintf("canon: %s has version %s, and this canon reads version %d", src.name, shownVersion(src.raw), Version)}
-		}
+	if err := checkVersions(sources); err != nil {
+		return File{}, nil, err
 	}
+	folder := len(sources) > 1 || sources[0].name != FileName
 	file := File{Uses: uses, Keys: map[string]Key{}, Patterns: map[string]Pattern{}}
 	keyFile, patternFile := map[string]string{}, map[string]string{}
 	var ruleTables []map[string]any
@@ -285,7 +285,7 @@ func readUses(dir string, uses []string, sources []source) ([]source, []string, 
 	listing := sources[0].name + ": uses "
 	for _, name := range uses {
 		switch {
-		case !fs.ValidPath(name) || !strings.HasSuffix(name, ".toml"):
+		case !fs.ValidPath(name) || strings.Contains(name, `\`) || !strings.HasSuffix(name, ".toml"):
 			problems = append(problems, listing+strconv.Quote(name)+" must be the path of a .toml file inside the project")
 			continue
 		case slices.ContainsFunc(sources, func(src source) bool { return src.name == name }):
@@ -320,6 +320,16 @@ func decode(name string, text []byte, err error) (map[string]any, []string, erro
 		return nil, []string{name + ": " + err.Error()}, nil
 	}
 	return raw, nil, nil
+}
+
+func checkVersions(sources []source) error {
+	for _, src := range sources {
+		version, isInt := src.raw["version"].(int64)
+		if !isInt || version != Version {
+			return Refusal{Message: fmt.Sprintf("canon: %s has version %s, and this canon reads version %d", src.name, shownVersion(src.raw), Version)}
+		}
+	}
+	return nil
 }
 
 func shownVersion(raw map[string]any) string {

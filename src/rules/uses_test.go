@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/whaaaley/canon/src/testtree"
@@ -41,7 +42,7 @@ func TestUses(t *testing.T) {
 
 	t.Run("reports entries it will not read", func(t *testing.T) {
 		root := testtree.With(t, map[string]string{
-			".canon/canon.toml": using(`"../go.toml", "/go.toml", "shared", "a/./b.toml", ".canon/docs.toml", "s.toml", "s.toml"`) + rule,
+			".canon/canon.toml": using(`"../go.toml", "/go.toml", "shared", "a/./b.toml", "a\\b.toml", ".canon/docs.toml", "s.toml", "s.toml"`) + rule,
 			".canon/docs.toml":  sharedRule,
 			"s.toml":            sharedRule,
 		})
@@ -53,6 +54,7 @@ func TestUses(t *testing.T) {
 			`uses "/go.toml" must be the path of a .toml file inside the project`,
 			`uses "shared" must be the path of a .toml file inside the project`,
 			`uses "a/./b.toml" must be the path of a .toml file inside the project`,
+			`uses "a\\b.toml" must be the path of a .toml file inside the project`,
 			`uses ".canon/docs.toml", which is read already`,
 			`uses "s.toml", which is read already`,
 		}
@@ -89,6 +91,15 @@ func TestUses(t *testing.T) {
 		old := testtree.With(t, map[string]string{FileName: using(`"s.toml"`) + rule, "s.toml": "version = 3\n"})
 		if _, _, err := Load(old); refusal(t, err) != "canon: s.toml has version 3, and this canon reads version 4" {
 			t.Error(err)
+		}
+	})
+
+	t.Run("refuses the project's own version before reading any shared file", func(t *testing.T) {
+		for _, entries := range []string{`"missing.toml"`, `"../s.toml"`} {
+			old := strings.Replace(using(entries), "version = 4", "version = 3", 1) + rule
+			if _, err := load(t, old); refusal(t, err) != "canon: canon.toml has version 3, and this canon reads version 4" {
+				t.Error(err)
+			}
 		}
 	})
 
