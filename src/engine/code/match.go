@@ -14,6 +14,7 @@ type Parser struct {
 }
 
 func NewParser(language string) *Parser {
+	keepHeapsSmall()
 	n := languages[language].language().Symbols()
 	return &Parser{language: language, parser: treescan.NewParser(languages[language].language()), roots: make([]bool, n), descend: make([]bool, n)}
 }

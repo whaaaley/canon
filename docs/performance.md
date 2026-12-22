@@ -49,6 +49,11 @@ The files each rule governs are a slice of that one sorted list for as long as t
 What each file is tested against is kept in arrays indexed by the file's place in the list, not in maps keyed by path.
 Each language's table of what a syntax node can hold is built into the binary, so a check that uses no code pattern spends no heap on it.
 
+## Small heaps for the parsers
+
+Each worker that parses holds tree-sitter's memory in a heap of its own.
+On Linux with glibc, canon asks for those heaps to grow by 4 KiB past what is needed rather than 128 KiB, which took 0.6 MiB off a run that parses 10,000 files and cost no time.
+
 ## At most one allocation per clean file
 
 The loop over governed files lives in `_hot.go` files, chosen from a profile of `BenchmarkCheck/Wide`.
