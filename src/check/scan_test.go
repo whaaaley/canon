@@ -85,3 +85,14 @@ func TestPlanReadsKeepsEachFilesClaimsInRuleOrder(t *testing.T) {
 		}
 	}
 }
+
+func TestBuildTreeLeavesTheCallersPathsAlone(t *testing.T) {
+	paths := []string{"b/c", "a", "b/c", "a"}
+	tree := buildTree(paths)
+	if want := []string{"a", "b/c"}; !slices.Equal(tree.fileAll, want) {
+		t.Errorf("files %v, want %v", tree.fileAll, want)
+	}
+	if want := []string{"b/c", "a", "b/c", "a"}; !slices.Equal(paths, want) {
+		t.Errorf("the caller's paths became %v", paths)
+	}
+}

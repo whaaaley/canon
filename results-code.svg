@@ -1,39 +1,39 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 418" role="img" aria-label="Code patterns: canon and ast-grep. Median of 15 runs, go1.27.4 on linux amd64">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 418" role="img" aria-label="Code patterns: canon and ast-grep. Median of 15 runs, go1.27.5 on darwin arm64">
 <style>.label, .value, .title, .heading { font: 13px ui-sans-serif, system-ui, sans-serif; fill: #6e7781 } .title { font-size: 14px; font-weight: 600 } .value { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px } .heading { font-weight: 600; fill: #8c959f } .section { font: 600 13px ui-sans-serif, system-ui, sans-serif; fill: #6e7781 } .theirs { fill: #8c959f; fill-opacity: 0.6 } .ours { fill: #2f81f7 }</style>
 <text x="0" y="16" class="title">Code patterns: canon and ast-grep</text>
-<text x="720" y="16" text-anchor="end" class="label">Median of 15 runs, go1.27.4 on linux amd64</text>
+<text x="720" y="16" text-anchor="end" class="label">Median of 15 runs, go1.27.5 on darwin arm64</text>
 <rect x="0" y="29" width="12" height="12" rx="2" class="ours"/>
-<text x="18" y="40" class="label">canon v0.8.8-4-g765b96d</text>
-<rect x="203" y="29" width="12" height="12" rx="2" class="theirs"/>
-<text x="221" y="40" class="label">ast-grep 0.51.4</text>
+<text x="18" y="40" class="label">canon v0.7.7</text>
+<rect x="126" y="29" width="12" height="12" rx="2" class="theirs"/>
+<text x="144" y="40" class="label">ast-grep 0.51.4</text>
 <text x="0" y="78" class="section">10000 generated files lacking their words, 10004 files</text>
 <text x="0" y="102" class="heading">Time per check, in ms (shorter is faster)</text>
 <text x="0" y="121" class="label">canon</text>
-<rect x="110" y="110" width="47.9" height="14" rx="3" class="ours"/>
-<text x="720" y="121" text-anchor="end" class="value">123.1 ms</text>
+<rect x="110" y="110" width="168.8" height="14" rx="3" class="ours"/>
+<text x="720" y="121" text-anchor="end" class="value">118.8 ms</text>
 <text x="0" y="143" class="label">ast-grep</text>
 <rect x="110" y="132" width="520.0" height="14" rx="3" class="theirs"/>
-<text x="720" y="143" text-anchor="end" class="value">1336.9 ms</text>
+<text x="720" y="143" text-anchor="end" class="value">366.0 ms</text>
 <text x="0" y="178" class="heading">Peak memory per check, in MiB (shorter is less)</text>
 <text x="0" y="197" class="label">canon</text>
-<rect x="110" y="186" width="369.6" height="14" rx="3" class="ours"/>
-<text x="720" y="197" text-anchor="end" class="value">9.9 MiB</text>
+<rect x="110" y="186" width="520.0" height="14" rx="3" class="ours"/>
+<text x="720" y="197" text-anchor="end" class="value">13.2 MiB</text>
 <text x="0" y="219" class="label">ast-grep</text>
-<rect x="110" y="208" width="520.0" height="14" rx="3" class="theirs"/>
-<text x="720" y="219" text-anchor="end" class="value">13.9 MiB</text>
+<rect x="110" y="208" width="416.2" height="14" rx="3" class="theirs"/>
+<text x="720" y="219" text-anchor="end" class="value">10.5 MiB</text>
 <text x="0" y="256" class="section">10000 generated files parsed, 10004 files</text>
 <text x="0" y="280" class="heading">Time per check, in ms (shorter is faster)</text>
 <text x="0" y="299" class="label">canon</text>
-<rect x="110" y="288" width="488.7" height="14" rx="3" class="ours"/>
-<text x="720" y="299" text-anchor="end" class="value">1164.3 ms</text>
+<rect x="110" y="288" width="364.7" height="14" rx="3" class="ours"/>
+<text x="720" y="299" text-anchor="end" class="value">264.4 ms</text>
 <text x="0" y="321" class="label">ast-grep</text>
 <rect x="110" y="310" width="520.0" height="14" rx="3" class="theirs"/>
-<text x="720" y="321" text-anchor="end" class="value">1238.9 ms</text>
+<text x="720" y="321" text-anchor="end" class="value">376.9 ms</text>
 <text x="0" y="356" class="heading">Peak memory per check, in MiB (shorter is less)</text>
 <text x="0" y="375" class="label">canon</text>
-<rect x="110" y="364" width="389.5" height="14" rx="3" class="ours"/>
-<text x="720" y="375" text-anchor="end" class="value">10.5 MiB</text>
+<rect x="110" y="364" width="520.0" height="14" rx="3" class="ours"/>
+<text x="720" y="375" text-anchor="end" class="value">14.3 MiB</text>
 <text x="0" y="397" class="label">ast-grep</text>
-<rect x="110" y="386" width="520.0" height="14" rx="3" class="theirs"/>
-<text x="720" y="397" text-anchor="end" class="value">14.0 MiB</text>
+<rect x="110" y="386" width="386.9" height="14" rx="3" class="theirs"/>
+<text x="720" y="397" text-anchor="end" class="value">10.6 MiB</text>
 </svg>

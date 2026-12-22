@@ -179,23 +179,22 @@ The charts time canon against alint and ast-grep at the versions they name.
 
 ### Text checks
 
-<img src="results-text.svg?v=d0f7157" width="100%" alt="Time and peak memory of canon, alint and ast-grep running the nine shared text checks on each workload">
+<img src="results-text.svg?v=09e3487" width="100%" alt="Time and peak memory of canon, alint and ast-grep running the nine shared text checks on each workload">
 
 All three tools run the same nine text checks, such as forbidden and required text, on each workload.
 Time is the wall time of one whole run, from start to exit, and memory is that run's peak, each the median of the runs the chart names.
-They were measured on Linux with 12 processors while other work kept the machine busy, at a load of 32 to 43, so compare the tools with each other rather than reading a time as what an idle machine takes.
-On 10,000 generated Go files, canon takes 189.7 ms, against alint's 459.5 ms and ast-grep's 2,123.1 ms.
-On the small copy of this repository, canon takes 23.1 ms and alint 41.7 ms.
-canon peaks at 11.4 MiB on the generated files, against alint's 19.6 MiB and ast-grep's 17.4 MiB.
+On 10,000 generated Go files, canon takes 128.2 ms, against alint's 139.8 ms and ast-grep's 384.3 ms.
+On the small copy of this repository alint is quicker, at 7.7 ms against canon's 13.4 ms.
+canon peaks at 14.2 MiB on the generated files, against alint's 24.4 MiB and ast-grep's 12.2 MiB.
 
 ### Code patterns
 
-<img src="results-code.svg?v=d0f7157" width="100%" alt="Time and peak memory of canon and ast-grep matching code patterns on each workload">
+<img src="results-code.svg?v=09e3487" width="100%" alt="Time and peak memory of canon and ast-grep matching code patterns on each workload">
 
 Only canon and ast-grep match patterns over syntax trees, so alint has no row here.
 Time and memory are measured as for the text checks, with three code patterns over 10,000 generated Go files.
-When the files lack a pattern's words, canon skips them without parsing, in 123.1 ms against ast-grep's 1,336.9 ms.
-When every file must be parsed, canon takes 1,164.3 ms against 1,238.9 ms, too close to call on a busy machine, and peaks at 10.5 MiB against ast-grep's 14.0 MiB.
+When the files lack a pattern's words, canon skips them without parsing, in 118.8 ms against ast-grep's 366.0 ms.
+When every file must be parsed, canon takes 264.4 ms against 376.9 ms, and peaks at 14.3 MiB against ast-grep's 10.6 MiB, since each then holds a syntax tree for the file it reads.
 
 ### Size
 

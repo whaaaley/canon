@@ -44,7 +44,7 @@ It reads each governed file into one reused buffer, tests it against every claim
 
 ## The file list kept once
 
-Canon lists the tree with paths relative to its root, so no path carries the root's own text.
+Canon keeps each path relative to the root in a string of its own, so no path carries the root's text.
 The files each rule governs are a slice of that one sorted list for as long as they stand next to each other in it, and are copied only once a gap appears.
 What each file is tested against is kept in arrays indexed by the file's place in the list, not in maps keyed by path.
 Each language's table of what a syntax node can hold is built into the binary, so a check that uses no code pattern spends no heap on it.

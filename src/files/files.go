@@ -1,10 +1,8 @@
 package files
 
 import (
-	"errors"
 	"fmt"
 	"io/fs"
-	"os"
 	"path/filepath"
 	"strings"
 
@@ -31,27 +29,32 @@ func List(root string, ignore []string, git *GitIgnore) ([]string, error) {
 		return nil, err
 	}
 	var paths []string
-	err = fs.WalkDir(os.DirFS(root), ".", func(p string, entry fs.DirEntry, err error) error {
+	err = filepath.WalkDir(root, func(full string, entry fs.DirEntry, err error) error {
 		if err != nil {
-			return fullPath(root, err)
+			return err
 		}
-		if p == "." {
+		if full == root {
 			return nil
 		}
 		isDir := entry.IsDir()
 		if !isDir && !entry.Type().IsRegular() {
 			return nil
 		}
+		relative, err := filepath.Rel(root, full)
+		if err != nil {
+			return err
+		}
+		p := filepath.ToSlash(relative)
 		if git != nil && git.Ignored(p, isDir) {
 			if isDir {
-				return fs.SkipDir
+				return filepath.SkipDir
 			}
 			return nil
 		}
 		for _, glob := range ignored {
 			if isDir {
 				if glob.skipDir && glob.matches(p) {
-					return fs.SkipDir
+					return filepath.SkipDir
 				}
 				continue
 			}
@@ -62,16 +65,8 @@ func List(root string, ignore []string, git *GitIgnore) ([]string, error) {
 		if isDir {
 			return nil
 		}
-		paths = append(paths, p)
+		paths = append(paths, strings.Clone(p))
 		return nil
 	})
 	return paths, err
-}
-
-func fullPath(root string, err error) error {
-	var at *fs.PathError
-	if errors.As(err, &at) {
-		return &fs.PathError{Op: at.Op, Path: filepath.Join(root, at.Path), Err: at.Err}
-	}
-	return err
 }

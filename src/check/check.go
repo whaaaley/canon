@@ -147,7 +147,7 @@ type fileTree struct {
 }
 
 func buildTree(paths []string) fileTree {
-	t := fileTree{dirs: map[string]bool{}, fileAll: paths}
+	t := fileTree{dirs: map[string]bool{}, fileAll: slices.Clone(paths)}
 	slices.Sort(t.fileAll)
 	t.fileAll = slices.Compact(t.fileAll)
 	for _, p := range t.fileAll {
