@@ -156,7 +156,7 @@ func Run(file rules.File, paths []string, open func() (Reader, error)) ([]string
 	problems = append(problems, pathProblems...)
 	idle := func(i int) bool {
 		r := file.Rules[i]
-		return (r.Shared || len(r.Skips) > 0 || len(r.If) > 0 || len(r.Unless) > 0) && !active[i]
+		return (r.Shared || len(r.Skips) > 0 || len(r.If) > 0 || len(r.Unless) > 0) && len(governed[i]) == 0
 	}
 	settings, err := settingProblems(file, idle, tree, open)
 	if err != nil {

@@ -77,6 +77,10 @@ func TestValueReadFromAConfigFile(t *testing.T) {
 		if code, out := run(t, skipped, "check"); code != 0 {
 			t.Fatalf("skipped: exit %d, output %q", code, out)
 		}
+		folder := measured(lines, `{"jest": {}}`, strings.Replace(covered("Covered", ">=", "80"), "src/**", `src", "src/a.go`, 1), skip("Covered", `["src/a.go"]`, "x"))
+		if code, out := run(t, folder, "check"); code != 0 {
+			t.Fatalf("only a folder left: exit %d, output %q", code, out)
+		}
 		team := measured(lines, `{"jest": {"lines": 70}}`)
 		team["canon.toml"] = strings.Replace(team["canon.toml"], "uses = []", `uses = ["team.toml"]`, 1)
 		team["team.toml"] = "version = 4\n" + strings.Replace(covered("Team", ">=", "80"), "src/**", "crates/**", 1)
