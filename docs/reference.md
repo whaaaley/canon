@@ -380,6 +380,10 @@ A key's `scope` says which value rules are compared:
 - `file`: for each path, the value rules on the key from every rule governing that path.
 - `project`: every value rule on the key, wherever its rule's paths sit.
 
+Even when a key lists no `values`, its value rules must use one type, whichever paths they govern, and canon reports a mix, as in `k: rules mix number and bool values`.
+A rule whose `if` or `unless` leaves it no file to govern takes no part in this.
+A bool is only ever `true` or `false`, so where two rules on one key are compared, `!= true` and `!= false` clash.
+
 Every value rule applies to every path the rule matches.
 A choice that differs by path is written as two separate rules.
 
