@@ -245,33 +245,37 @@ func Load(dir string) (File, []string, error) {
 			problems = append(problems, prefixed(folder, src.name, own)...)
 		}
 	}
-	count, repeated := map[string]int{}, false
+	count := map[string]int{}
 	for _, r := range file.Rules {
 		if r.Title != "" {
 			count[r.Name]++
-			repeated = repeated || count[r.Name] > 1
 		}
 	}
-	files := map[string][]string{}
-	if folder && repeated {
-		for _, r := range file.Rules {
-			if count[r.Name] > 1 {
-				files[r.Name] = append(files[r.Name], r.File)
-			}
-		}
-	}
+	var files map[string][]string
 	for _, r := range file.Rules {
-		if count[r.Name] < 2 {
-			continue
+		if r.Title != "" && count[r.Name] > 1 {
+			if files == nil && folder {
+				files = filesOf(file.Rules, count)
+			}
+			problem := fmt.Sprintf("%s: used by %d rules", r.Name, count[r.Name])
+			if names := slices.Compact(files[r.Name]); len(names) > 1 {
+				problem += ", in " + strings.Join(names, " and ")
+			}
+			problems = append(problems, problem)
+			count[r.Name] = 0
 		}
-		problem := fmt.Sprintf("%s: used by %d rules", r.Name, count[r.Name])
-		if names := slices.Compact(files[r.Name]); len(names) > 1 {
-			problem += ", in " + strings.Join(names, " and ")
-		}
-		problems = append(problems, problem)
-		count[r.Name] = 0
 	}
 	return file, problems, nil
+}
+
+func filesOf(all []Rule, count map[string]int) map[string][]string {
+	files := map[string][]string{}
+	for _, r := range all {
+		if count[r.Name] > 1 {
+			files[r.Name] = append(files[r.Name], r.File)
+		}
+	}
+	return files
 }
 
 func readSkips(raw map[string]any, all []Rule, problems *[]string) {
