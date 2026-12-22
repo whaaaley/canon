@@ -6,6 +6,10 @@ why = "saga is a Rust workspace and canon a Go module, so each sets up and check
 verdict = "project"
 behavior = "canon's CI runs Go's checks"
 
+[[files.".github/workflows/check.yaml".29a71364b94b]]
+why = "Pushes to every branch but main are checked here, rewritten ones included, and saga has yet to add the same trigger."
+verdict = "align"
+
 [[files.".github/workflows/check.yaml".4ee3246e1c65]]
 why = "canon is a Go module that runs on three platforms, so its CI sets up Go, runs its coverage, rules and chart checks, and tests on Linux, macOS and Windows."
 verdict = "project"
@@ -16,10 +20,26 @@ why = "canon is a Go module that runs on three platforms, so its CI sets up Go, 
 verdict = "project"
 behavior = "canon's CI runs Go's checks on three platforms"
 
+[[files.".github/workflows/check.yaml".7012f0a9092d]]
+why = "Pushes to every branch but main are checked here, rewritten ones included, and saga has yet to add the same trigger."
+verdict = "align"
+
 [[files.".github/workflows/check.yaml".8203b8df84ce]]
 why = "canon is a Go module that runs on three platforms, so its CI sets up Go, runs its coverage, rules and chart checks, and tests on Linux, macOS and Windows."
 verdict = "project"
 behavior = "canon's CI runs Go's checks on three platforms"
+
+[[files.".github/workflows/check.yaml".ad5fcbbe87ef]]
+why = "Pushes to every branch but main are checked here, rewritten ones included, and saga has yet to add the same trigger."
+verdict = "align"
+
+[[files.".github/workflows/check.yaml".bf2889ad1fe8]]
+why = "Pushes to every branch but main are checked here, rewritten ones included, and saga has yet to add the same trigger."
+verdict = "align"
+
+[[files.".github/workflows/check.yaml".cd4c3e3a2f96]]
+why = "Pushes to every branch but main are checked here, rewritten ones included, and saga has yet to add the same trigger."
+verdict = "align"
 [files.".github/workflows/release.yaml"]
 
 [[files.".github/workflows/release.yaml".0a8f8618ac2f]]
