@@ -52,7 +52,7 @@ Each language's table of what a syntax node can hold is built into the binary, s
 ## Small heaps for the parsers
 
 Each worker that parses holds tree-sitter's memory in a heap of its own.
-On Linux with glibc, canon asks for those heaps to grow by 4 KiB past what is needed rather than 128 KiB, which took 0.6 MiB off a run that parses 10,000 files and cost no time.
+On Linux with glibc, canon asks for those heaps to grow by 4 KiB past what is needed rather than 128 KiB, which took 0.8 MiB off a run that parses 10,000 files and left its CPU time unchanged.
 
 ## At most one allocation per clean file
 
