@@ -7,6 +7,7 @@ import (
 	"maps"
 	"math"
 	"os"
+	gopath "path"
 	"path/filepath"
 	"regexp"
 	"regexp/syntax"
@@ -291,6 +292,9 @@ func readUses(dir string, uses []string, sources []source) ([]source, []string, 
 		case slices.ContainsFunc(sources, func(src source) bool { return src.name == name }):
 			problems = append(problems, listing+strconv.Quote(name)+", which is read already")
 			continue
+		case throughLink(root, name):
+			problems = append(problems, listing+strconv.Quote(name)+" must not pass through a symlink")
+			continue
 		}
 		text, err := root.ReadFile(name)
 		raw, own, err := decode(name, text, err)
@@ -301,6 +305,15 @@ func readUses(dir string, uses []string, sources []source) ([]source, []string, 
 		sources = append(sources, source{name: name, raw: raw, shared: true})
 	}
 	return sources, problems, nil
+}
+
+func throughLink(root *os.Root, name string) bool {
+	for ; name != "."; name = gopath.Dir(name) {
+		if info, err := root.Lstat(name); err == nil && info.Mode()&fs.ModeSymlink != 0 {
+			return true
+		}
+	}
+	return false
 }
 
 func decode(name string, text []byte, err error) (map[string]any, []string, error) {

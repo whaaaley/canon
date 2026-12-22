@@ -103,17 +103,26 @@ func TestUses(t *testing.T) {
 		}
 	})
 
-	t.Run("reads no shared file through a link out of the project", func(t *testing.T) {
+	t.Run("reports a shared file reached through a symlink, inside the project or out", func(t *testing.T) {
 		if runtime.GOOS == "windows" {
 			t.Skip("making a symlink on Windows needs a right the tests may lack")
 		}
 		outside := testtree.With(t, map[string]string{"s.toml": sharedRule})
-		root := testtree.With(t, map[string]string{FileName: using(`"s.toml"`) + rule})
-		if err := os.Symlink(filepath.Join(outside, "s.toml"), filepath.Join(root, "s.toml")); err != nil {
-			t.Fatal(err)
-		}
-		if file, _, err := Load(root); err == nil {
-			t.Fatalf("read %+v", file.Rules)
+		for link, target := range map[string]string{"team.toml": "shared/s.toml", "team": "shared", "out.toml": filepath.Join(outside, "s.toml"), "out": outside} {
+			name := link
+			if !strings.HasSuffix(link, ".toml") {
+				name += "/s.toml"
+			}
+			root := testtree.With(t, map[string]string{FileName: using(`"`+name+`"`) + rule, "shared/s.toml": sharedRule})
+			if err := os.Symlink(target, filepath.Join(root, link)); err != nil {
+				t.Fatal(err)
+			}
+
+			_, problems, err := Load(root)
+
+			if want := []string{`canon.toml: uses "` + name + `" must not pass through a symlink`}; err != nil || !slices.Equal(problems, want) {
+				t.Errorf("err %v, problems %q, want %q", err, problems, want)
+			}
 		}
 	})
 }

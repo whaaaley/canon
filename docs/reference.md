@@ -152,7 +152,7 @@ uses = ["team/go.toml", "team/docs.toml"]
 ```
 
 Each one is a `.toml` file inside the project, so a copy or a Git submodule both work.
-Canon downloads nothing and refuses a path that leaves the project, a symlink's included, so every machine with the same clone gives the same answer.
+Canon downloads nothing, and reports a path that leaves the project or passes through a symlink, so every machine with the same clone gives the same answer.
 
 A shared file is written and read like any other file in `.canon/`: it starts with `version`, may hold `[keys]`, `[patterns]` and `[[rule]]` tables, and leaves `ignore`, `gitignore` and `uses` to the project.
 Its rules are enforced with the project's own, clashes between the two included, and its keys and patterns may be used by either.
