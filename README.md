@@ -16,7 +16,7 @@ Each rule targets a set of paths (such as `src/**`) and states checks across thr
 Because each check defines a set of allowed texts, values, or paths, canon proves most clashes from `canon.toml` alone, without reading any file (some rules also need the files, such as rules gated by `if` or `unless`, as [Clashes](docs/reference.md#clashes) explains):
 
 - Text: what the files say, such as `{ op = "not contains", value = "panic(" }`;
-- Value: a declared setting checked only against other rules (never read from files), such as `{ key = "test.coverage", op = ">=", value = 80 }`;
+- Value: a declared setting checked against other rules and, when its key names a `source`, against a JSON or TOML config file, such as `{ key = "test.coverage", op = ">=", value = 80 }`;
 - Path: which files exist, such as `exists = ["src/${name}.test.ts"]` beside each `src/{name}.ts`.
 
 For example, these two rules set conflicting coverage bounds on overlapping paths:
@@ -168,7 +168,7 @@ It checks the tree under the folder containing `canon.toml` or `.canon/`, skips 
   A `matches` or `not matches` claim names a [pattern](docs/reference.md#named-patterns) defined once with texts it must and must not match, and `canon check` tests those samples.
   Add `each = true` to a `contains` or `matches` claim to require it in every governed file.
   [Cross-file checks](docs/reference.md#cross-file-text) compare captured values.
-- [Value](docs/reference.md#value) checks whether declared constraints agree at project or file scope.
+- [Value](docs/reference.md#value) checks whether declared constraints agree at project or file scope, and whether a tool's config file meets them.
 - [Path](docs/reference.md#path) checks file and folder presence, gates, and targets derived from captures.
 - [Path matching](docs/reference.md#which-paths-a-pattern-matches) covers globs, exclusions, and stale rules.
 - [Clashes](docs/reference.md#clashes) explains when Canon can prove that rules conflict and when it warns instead.
@@ -234,7 +234,7 @@ A dash means that tool's documentation does not mention the feature.
 | <sub>Clashes between rules found from the rules alone</sub> | <sub>yes</sub> | <sub>—</sub> | <sub>—</sub> |
 | <sub>Every claim's regular expression tested by its own samples</sub> | <sub>yes</sub> | <sub>—</sub> | <sub>optional, with `ast-grep test`</sub> |
 | <sub>Value constraints checked against each other</sub> | <sub>yes</sub> | <sub>—</sub> | <sub>—</sub> |
-| <sub>Structured config files (JSON, YAML, TOML)</sub> | <sub>—</sub> | <sub>yes</sub> | <sub>JSON and YAML</sub> |
+| <sub>Structured config files (JSON, YAML, TOML)</sub> | <sub>single values in JSON and TOML</sub> | <sub>yes</sub> | <sub>JSON and YAML</sub> |
 | <sub>Fixes files</sub> | <sub>—</sub> | <sub>yes</sub> | <sub>yes</sub> |
 | <sub>Bundled rulesets per language</sub> | <sub>—</sub> | <sub>yes</sub> | <sub>—</sub> |
 | <sub>Output formats</sub> | <sub>text</sub> | <sub>eight, including JSON and SARIF</sub> | <sub>text, JSON, GitHub and SARIF</sub> |

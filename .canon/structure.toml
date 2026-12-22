@@ -422,7 +422,7 @@ scripts/check coverage fails when any lib package is under 100% statement covera
 [[rule.rejected]]
 option = "A Value rule such as test.coverage >= 100 on lib/**"
 why = """
-canon checks Value rules only against other rules and never measures coverage, so the number would be declared without being enforced.
+canon checks Value rules against other rules and config files and never measures coverage, so the number would be declared without being enforced.
 """
 
 [[rule]]

@@ -11,6 +11,12 @@ import (
 type Key struct {
 	Scope  Scope
 	Values []any
+	Source Source
+}
+
+type Source struct {
+	Path string
+	At   []string
 }
 
 type Rule struct {
@@ -99,14 +105,17 @@ func Allows(entries []Entry, names []string) string {
 	}
 	parts := make([]string, 0, len(names))
 	for _, name := range names {
-		rules := byName[name]
-		exprs := make([]string, 0, len(rules))
-		for _, r := range rules {
-			exprs = append(exprs, string(r.Op)+" "+formatValue(r.Value))
-		}
-		parts = append(parts, name+" allows "+strings.Join(exprs, " and "))
+		parts = append(parts, name+" allows "+Allowed(byName[name]))
 	}
 	return strings.Join(parts, ", ")
+}
+
+func Allowed(rules []Rule) string {
+	exprs := make([]string, len(rules))
+	for i, r := range rules {
+		exprs[i] = string(r.Op) + " " + Shown(r.Value)
+	}
+	return strings.Join(exprs, " and ")
 }
 
 func CannotHold(names []string) string {
@@ -119,14 +128,14 @@ func CannotHold(names []string) string {
 	return strings.Join(names[:len(names)-1], ", ") + " and " + names[len(names)-1] + " cannot all hold"
 }
 
-func formatValue(val any) string {
+func Shown(val any) string {
 	switch v := val.(type) {
 	case string:
 		return strconv.Quote(v)
 	case []any:
 		items := make([]string, len(v))
 		for i, item := range v {
-			items[i] = formatValue(item)
+			items[i] = Shown(item)
 		}
 		return "[" + strings.Join(items, ", ") + "]"
 	}

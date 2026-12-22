@@ -127,6 +127,23 @@ var patternName = regexp.MustCompile(`^[a-z][a-z0-9]*(-[a-z0-9]+)*$`)
 
 const FolderName = ".canon"
 
+func readSource(raw any, report func(string)) value.Source {
+	table, _ := raw.(map[string]any)
+	name, _ := table["path"].(string)
+	at, _ := stringList(table["at"])
+	switch {
+	case len(table) != 2 || name == "" || len(at) == 0:
+		report("source must be { path, at }")
+	case !inProject(name, ".json") && !inProject(name, ".toml"):
+		report(fmt.Sprintf("source path %q must be a .json or .toml file inside the project", name))
+	}
+	return value.Source{Path: name, At: at}
+}
+
+func inProject(name, suffix string) bool {
+	return fs.ValidPath(name) && !strings.Contains(name, `\`) && strings.HasSuffix(name, suffix)
+}
+
 type source struct {
 	name   string
 	raw    map[string]any
@@ -365,7 +382,7 @@ func readUses(dir string, uses []string, sources []source) ([]source, []string, 
 	listing := sources[0].name + ": uses "
 	for _, name := range uses {
 		switch {
-		case !fs.ValidPath(name) || strings.Contains(name, `\`) || !strings.HasSuffix(name, ".toml"):
+		case !inProject(name, ".toml"):
 			problems = append(problems, listing+strconv.Quote(name)+" must be the path of a .toml file inside the project")
 			continue
 		case slices.ContainsFunc(sources, func(src source) bool { return src.name == name }):
@@ -594,7 +611,7 @@ func readKeys(raw map[string]any, problems *[]string) map[string]Key {
 			continue
 		}
 		for _, field := range slices.Sorted(maps.Keys(entry)) {
-			if field != "scope" && field != "values" {
+			if field != "scope" && field != "values" && field != "source" {
 				report("unknown field " + field)
 			}
 		}
@@ -618,6 +635,12 @@ func readKeys(raw map[string]any, problems *[]string) map[string]Key {
 				}
 			}
 			key.Values = list
+		}
+		if raw, present := entry["source"]; present {
+			key.Source = readSource(raw, report)
+			if key.Scope == value.ScopeFile {
+				report("source needs scope project")
+			}
 		}
 		keys[name] = key
 	}

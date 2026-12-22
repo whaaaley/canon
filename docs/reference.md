@@ -116,7 +116,7 @@ A rule with none states nothing canon can check, and `canon check` reports it.
 `canon check` reports a problem for any other key, a value of the wrong type, or a missing `title`, `paths`, or `why`.
 A TOML syntax error names the line number, and a schema problem names the key and, when known, the rule's quoted title.
 
-`[keys]` names every setting a value rule may use, each with a `scope` of `file` or `project` and, optionally, the `values` it allows.
+`[keys]` names every setting a value rule may use, each with a `scope` of `file` or `project` and, optionally, the `values` it allows and the `source` its value is read from, as [Value](#value) describes.
 `ignore` lists path patterns canon skips.
 `gitignore = true` makes canon also skip what the root `.gitignore` and `.git/info/exclude` ignore, read by canon itself with no git, with `.gitignore` deciding where the two disagree: blank lines and `#` comments are skipped, a trailing `/` matches only folders, a `/` elsewhere anchors a pattern to the root, `*`, `?`, `[...]` and `**` match as in git, `!` re-includes a path whose folder is not ignored, and the last matching line decides.
 `.git/info/exclude` holds a clone's own local files, which no tracked file should name.
@@ -355,7 +355,8 @@ The `sync` check does not take part in rule clash analysis.
 
 ### Value
 
-A value rule reads no file: it declares a constraint on a named setting in `[keys]`, and canon checks only that the rules governing the same project or path can all agree on a value.
+A value rule declares a constraint on a named setting in `[keys]`, and canon checks that the rules governing the same project or path can all agree on a value.
+It reads no file unless the key names a [source](#a-value-read-from-a-config-file).
 Each value rule is a TOML table of `key`, `op` and `value` that allows a set of values for its key:
 
 | op | value | allows |
@@ -381,6 +382,40 @@ A key's `scope` says which value rules are compared:
 
 Every value rule applies to every path the rule matches.
 A choice that differs by path is written as two separate rules.
+
+#### A value read from a config file
+
+A key of scope `project` may name the config file that sets it, so the rules on it are held to the setting itself and not only to each other:
+
+```toml
+[keys]
+"test.coverage" = { scope = "project", source = { path = "package.json", at = ["jest", "coverageThreshold", "global", "lines"] } }
+
+[[rule]]
+title = "High coverage"
+paths = ["src/**"]
+rules = [{ key = "test.coverage", op = ">=", value = 80 }]
+why = """
+Core packages hold business logic that regressions hit hardest.
+"""
+```
+
+`path` is a `.json` or `.toml` file inside the project, written with `/`, and `at` lists the table keys leading to the value, outermost first.
+canon parses the file and compares the value with each rule on the key, a number with a number however each is written:
+
+```
+"High coverage": test.coverage is 70 in package.json, and the rule allows >= 80
+```
+
+These are problems too, each starting with `keys <key>:`:
+
+- the file is missing, ignored, unreadable or does not parse;
+- the file holds nothing at `at`, or holds something other than text, a number canon can compare, or a bool;
+- the key lists `values` and the file's value is not one of them.
+
+canon reads the value and never the tool's default, so a setting the file leaves out is reported.
+A key no rule uses is not read, and neither is one used only by rules that a `[[skip]]`, an `if` or `unless`, or being shared leaves with no file to govern.
+YAML, JSON with comments and config files written as code are not read.
 
 ### Path
 

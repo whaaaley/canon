@@ -148,6 +148,15 @@ func Run(file rules.File, paths []string, open func() (Reader, error)) ([]string
 	problems = append(problems, conflicts...)
 	problems = append(problems, engine.TreeValueClashes(engineRules, file.Keys, tree.all)...)
 	problems = append(problems, pathProblems...)
+	idle := func(i int) bool {
+		r := file.Rules[i]
+		return (r.Shared || len(r.Skips) > 0 || len(r.If) > 0 || len(r.Unless) > 0) && len(governed[i]) == 0
+	}
+	settings, err := settingProblems(file, idle, tree, open)
+	if err != nil {
+		return nil, nil, err
+	}
+	problems = append(problems, settings...)
 	found, err := fileProblems(file.Rules, compiled, governedText, tree.fileAll, open)
 	if err != nil {
 		return nil, nil, err

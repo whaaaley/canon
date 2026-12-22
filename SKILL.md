@@ -23,7 +23,7 @@ For syntax, see **The rules file**, **Text**, **Value**, **Path**, and **Clashes
 - **Path** uses `forbidden`, `exists`, or `absent`.
   Use captures in targets such as `src/${name}.test.go` to require a companion per match.
   `if` and `unless` gate checks but do not define checks themselves.
-- **Value** uses `rules` and keys declared in `[keys]` to compare declared constraints at project or file scope.
+- **Value** uses `rules` and keys declared in `[keys]` to compare declared constraints at project or file scope, and a key's `source` to hold them to a value in a JSON or TOML config file.
   Use Text claims to check config file contents.
 
 A trailing `/**` also matches its base folder.

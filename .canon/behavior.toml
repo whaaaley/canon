@@ -228,3 +228,34 @@ why = """
 canon help and canon --help print the README's Usage page to stdout and exit 0, so a reader at a terminal and a reader of the README see the same page.
 The page is one Go string constant in src/cli, and a test there compares it byte for byte with the README's Usage block, since a claim tests one file and cannot compare two.
 """
+
+[[rule]]
+title = "A key's source is one value in a JSON or TOML file"
+paths = ["src/check/setting.go"]
+claims = [
+  { op = "contains", value = "decoder.UseNumber()" },
+  { op = "contains", value = "toml.Unmarshal(" },
+]
+why = """
+A Value rule can be held to the setting a tool really reads, found by the exact keys that lead to it.
+JSON comes from Go's standard library and TOML from the parser canon already reads its rules with, so neither adds a dependency.
+A JSON number is kept as written until it is known to be whole, so a large one is refused instead of rounded.
+"""
+
+[[rule.rejected]]
+option = "Find the value with a regular expression"
+why = """
+A setting name such as lines can appear more than once in a config, and a pattern could read the wrong one without a word.
+"""
+
+[[rule.rejected]]
+option = "Read YAML, or run a config file written as code"
+why = """
+YAML needs a new dependency, and running a config would make a check depend on a language's runtime.
+"""
+
+[[rule.rejected]]
+option = "Allow a source on a file-scoped key"
+why = """
+One config value cannot differ by path, while file-scoped rules on the key may.
+"""
