@@ -16,7 +16,7 @@ Each refusal prints a message and exits 2:
 - `.canon/` lacks its root file: `canon: .canon/ has no canon.toml`;
 - `.canon` is a file: `canon: .canon must be a folder`;
 - `--skip` names no rule, or the same one twice: `canon: --skip "<title>" names no rule`;
-- `canon show` on a `canon.toml` with schema problems: `canon: <first problem>`;
+- `canon show` or `canon uncovered` on a `canon.toml` with schema problems: `canon: <first problem>`;
 - `canon.toml` or the project folder cannot be read: `canon: <reason>`.
 
 ### Guidance for agents
@@ -264,8 +264,8 @@ canon reads only the current format.
 - A pattern no claim names is reported as `patterns.<name>: no claim uses it`.
 - A problem names the pattern and shows its regex: `"No legacy handling": not matches legacy ('(?i)legacy') is held by src/a.go`.
 
-`canon show` refuses a `canon.toml` with a schema problem in `[patterns]` or in a claim's `pattern`, as it refuses every schema problem.
-It still prints rules when a sample is misjudged, which only `canon check` reports.
+`canon show` and `canon uncovered` refuse a `canon.toml` with a schema problem in `[patterns]` or in a claim's `pattern`, as they refuse every schema problem.
+Both still work when a sample is misjudged, which only `canon check` reports.
 
 #### Code patterns
 
