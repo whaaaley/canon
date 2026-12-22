@@ -83,6 +83,13 @@ func TestUses(t *testing.T) {
 		}
 	})
 
+	t.Run("names no file for a title one file holds twice", func(t *testing.T) {
+		root := testtree.With(t, map[string]string{FileName: using(`"s.toml"`) + rule + rule, "s.toml": sharedRule})
+		if _, problems, err := Load(root); err != nil || !slices.Equal(problems, []string{`"t": used by 2 rules`}) {
+			t.Fatalf("err %v, problems %q", err, problems)
+		}
+	})
+
 	t.Run("refuses a shared file that is missing or has another version", func(t *testing.T) {
 		missing := testtree.With(t, map[string]string{FileName: using(`"s.toml"`) + rule})
 		if _, _, err := Load(missing); refusal(t, err) != "canon: s.toml not found" {
