@@ -6,17 +6,12 @@ why = "saga is a Rust workspace and canon a Go module, so each sets up and check
 verdict = "project"
 behavior = "canon's CI runs Go's checks"
 
-[[files.".github/workflows/check.yaml".4ee3246e1c65]]
-why = "canon is a Go module that runs on three platforms, so its CI sets up Go, runs its coverage, rules and chart checks, and tests on Linux, macOS and Windows."
+[[files.".github/workflows/check.yaml".2548ec79c818]]
+why = "saga's CI sets up Rust and its window's libraries, where canon's sets up Go and runs canon's own checks."
 verdict = "project"
-behavior = "canon's CI runs Go's checks on three platforms"
+behavior = "which language and checks canon's CI runs"
 
 [[files.".github/workflows/check.yaml".67dd57de9c22]]
-why = "canon is a Go module that runs on three platforms, so its CI sets up Go, runs its coverage, rules and chart checks, and tests on Linux, macOS and Windows."
-verdict = "project"
-behavior = "canon's CI runs Go's checks on three platforms"
-
-[[files.".github/workflows/check.yaml".8203b8df84ce]]
 why = "canon is a Go module that runs on three platforms, so its CI sets up Go, runs its coverage, rules and chart checks, and tests on Linux, macOS and Windows."
 verdict = "project"
 behavior = "canon's CI runs Go's checks on three platforms"
