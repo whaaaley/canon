@@ -53,7 +53,7 @@ It also records the one-minute load average before and after the runs, as `load`
 The comparison refuses to start while that load is above 1.5 on Linux, or above half the cores on macOS, which counts waiting threads too and sits near 3 on an idle 8-core Mac, since other work on the machine slows each tool by a different amount; set `BENCH_ANY_LOAD=1` to run it anyway.
 The load recorded after the runs includes the comparison's own work, since the tools run on every core, so only the load read before the runs says whether the machine was quiet enough.
 
-The charts are measured on macOS, on an 8-core arm64 MacBook Air, and each tool also ships for other platforms:
+The charts are measured on Linux, on an amd64 Intel Core i7-8700K with 12 threads, and each tool also ships for other platforms:
 
 | Tool | Platforms |
 | --- | --- |

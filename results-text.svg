@@ -1,51 +1,51 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 506" role="img" aria-label="Text checks: canon, alint and ast-grep. Median of 15 runs, go1.27.5 on darwin arm64">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 506" role="img" aria-label="Text checks: canon, alint and ast-grep. Median of 15 runs, go1.27.4 on linux amd64">
 <style>.label, .value, .title, .heading { font: 13px ui-sans-serif, system-ui, sans-serif; fill: #6e7781 } .title { font-size: 14px; font-weight: 600 } .value { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px } .heading { font-weight: 600; fill: #8c959f } .section { font: 600 13px ui-sans-serif, system-ui, sans-serif; fill: #6e7781 } .theirs { fill: #8c959f; fill-opacity: 0.6 } .ours { fill: #2f81f7 }</style>
 <text x="0" y="16" class="title">Text checks: canon, alint and ast-grep</text>
-<text x="720" y="16" text-anchor="end" class="label">Median of 15 runs, go1.27.5 on darwin arm64</text>
+<text x="720" y="16" text-anchor="end" class="label">Median of 15 runs, go1.27.4 on linux amd64</text>
 <rect x="0" y="29" width="12" height="12" rx="2" class="ours"/>
-<text x="18" y="40" class="label">canon v0.7.7</text>
+<text x="18" y="40" class="label">canon v0.8.9</text>
 <rect x="126" y="29" width="12" height="12" rx="2" class="theirs"/>
 <text x="144" y="40" class="label">alint 0.24.0, ast-grep 0.51.4</text>
-<text x="0" y="78" class="section">canon, 195 files</text>
+<text x="0" y="78" class="section">canon, 209 files</text>
 <text x="0" y="102" class="heading">Time per check, in ms (shorter is faster)</text>
 <text x="0" y="121" class="label">canon</text>
-<rect x="110" y="110" width="116.7" height="14" rx="3" class="ours"/>
-<text x="720" y="121" text-anchor="end" class="value">13.4 ms</text>
+<rect x="110" y="110" width="33.4" height="14" rx="3" class="ours"/>
+<text x="720" y="121" text-anchor="end" class="value">21.8 ms</text>
 <text x="0" y="143" class="label">alint</text>
-<rect x="110" y="132" width="67.2" height="14" rx="3" class="theirs"/>
-<text x="720" y="143" text-anchor="end" class="value">7.7 ms</text>
+<rect x="110" y="132" width="61.1" height="14" rx="3" class="theirs"/>
+<text x="720" y="143" text-anchor="end" class="value">39.8 ms</text>
 <text x="0" y="165" class="label">ast-grep</text>
 <rect x="110" y="154" width="520.0" height="14" rx="3" class="theirs"/>
-<text x="720" y="165" text-anchor="end" class="value">59.8 ms</text>
+<text x="720" y="165" text-anchor="end" class="value">338.6 ms</text>
 <text x="0" y="200" class="heading">Peak memory per check, in MiB (shorter is less)</text>
 <text x="0" y="219" class="label">canon</text>
-<rect x="110" y="208" width="106.2" height="14" rx="3" class="ours"/>
-<text x="720" y="219" text-anchor="end" class="value">8.1 MiB</text>
+<rect x="110" y="208" width="75.1" height="14" rx="3" class="ours"/>
+<text x="720" y="219" text-anchor="end" class="value">7.8 MiB</text>
 <text x="0" y="241" class="label">alint</text>
-<rect x="110" y="230" width="152.4" height="14" rx="3" class="theirs"/>
-<text x="720" y="241" text-anchor="end" class="value">11.7 MiB</text>
+<rect x="110" y="230" width="125.3" height="14" rx="3" class="theirs"/>
+<text x="720" y="241" text-anchor="end" class="value">13.1 MiB</text>
 <text x="0" y="263" class="label">ast-grep</text>
 <rect x="110" y="252" width="520.0" height="14" rx="3" class="theirs"/>
-<text x="720" y="263" text-anchor="end" class="value">39.9 MiB</text>
+<text x="720" y="263" text-anchor="end" class="value">54.3 MiB</text>
 <text x="0" y="300" class="section">10000 generated files, 10007 files</text>
 <text x="0" y="324" class="heading">Time per check, in ms (shorter is faster)</text>
 <text x="0" y="343" class="label">canon</text>
-<rect x="110" y="332" width="173.5" height="14" rx="3" class="ours"/>
-<text x="720" y="343" text-anchor="end" class="value">128.2 ms</text>
+<rect x="110" y="332" width="55.8" height="14" rx="3" class="ours"/>
+<text x="720" y="343" text-anchor="end" class="value">68.0 ms</text>
 <text x="0" y="365" class="label">alint</text>
-<rect x="110" y="354" width="189.1" height="14" rx="3" class="theirs"/>
-<text x="720" y="365" text-anchor="end" class="value">139.8 ms</text>
+<rect x="110" y="354" width="147.5" height="14" rx="3" class="theirs"/>
+<text x="720" y="365" text-anchor="end" class="value">179.8 ms</text>
 <text x="0" y="387" class="label">ast-grep</text>
 <rect x="110" y="376" width="520.0" height="14" rx="3" class="theirs"/>
-<text x="720" y="387" text-anchor="end" class="value">384.3 ms</text>
+<text x="720" y="387" text-anchor="end" class="value">633.8 ms</text>
 <text x="0" y="422" class="heading">Peak memory per check, in MiB (shorter is less)</text>
 <text x="0" y="441" class="label">canon</text>
-<rect x="110" y="430" width="303.9" height="14" rx="3" class="ours"/>
-<text x="720" y="441" text-anchor="end" class="value">14.2 MiB</text>
+<rect x="110" y="430" width="304.5" height="14" rx="3" class="ours"/>
+<text x="720" y="441" text-anchor="end" class="value">11.3 MiB</text>
 <text x="0" y="463" class="label">alint</text>
 <rect x="110" y="452" width="520.0" height="14" rx="3" class="theirs"/>
-<text x="720" y="463" text-anchor="end" class="value">24.4 MiB</text>
+<text x="720" y="463" text-anchor="end" class="value">19.4 MiB</text>
 <text x="0" y="485" class="label">ast-grep</text>
-<rect x="110" y="474" width="259.5" height="14" rx="3" class="theirs"/>
-<text x="720" y="485" text-anchor="end" class="value">12.2 MiB</text>
+<rect x="110" y="474" width="463.9" height="14" rx="3" class="theirs"/>
+<text x="720" y="485" text-anchor="end" class="value">17.3 MiB</text>
 </svg>
