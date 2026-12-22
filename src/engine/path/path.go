@@ -289,7 +289,12 @@ func literalEnds(source string) (head, tail string) {
 	if first < 0 {
 		return source, source
 	}
-	return source[:first], source[strings.LastIndexAny(source, "*?}")+1:]
+	last := strings.LastIndexAny(source, "*?}") + 1
+	tail = source[last:]
+	if strings.HasSuffix(source[:last], "**") {
+		tail = strings.TrimPrefix(tail, "/")
+	}
+	return source[:first], tail
 }
 
 func (s *Scope) Overlap(other *Scope) (string, bool) {

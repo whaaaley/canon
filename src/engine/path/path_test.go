@@ -309,38 +309,38 @@ func TestScopesAgreeWithTheirPaths(t *testing.T) {
 }
 
 func TestApartOnlyWhereNoPathMatchesBoth(t *testing.T) {
-	sources := []string{
-		"src", "src/", "src/a.go", "a.go", "go", "**", "*", "**/*.go", "**/a.go", "src/**", "src/**/", "src/**/a.go", "src/**a.go", "src/***", "s*c",
-		"src/*.go", "src/*/a.go", "src/a.??", "src/{name}.go", "{name}", "{name}.go", "src/{name}", "src{", "src}/a.go", "lib/**", "lib/{a}/{b}_test.go", "*_test.go", "src*", "src/a", "**/src",
-	}
-	apartPairs := 0
-	for _, a := range sources {
-		for _, b := range sources {
-			sa, sb := scopeOf([]*Template{parse(t, a)}), scopeOf([]*Template{parse(t, b)})
-			_, meets, decided := sa.exactMachine().Meets(sb.exactMachine())
-			got := apart(sa.positive[0], sb.positive)
-
-			if got && (meets || !decided) {
-				t.Errorf("%s and %s are called apart, but a path matches both", a, b)
+	var scopes []*Scope
+	starts := []string{""}
+	for range 3 {
+		var longer []string
+		for _, start := range starts {
+			for _, piece := range []string{"a", "b", "/", "*", "**/", "/**", "**", "?", "{n}"} {
+				tmpl, err := Parse(start + piece)
+				if err != nil {
+					t.Fatal(err)
+				}
+				longer = append(longer, start+piece)
+				scopes = append(scopes, scopeOf([]*Template{tmpl}))
 			}
-			if got {
-				apartPairs++
+		}
+		starts = longer
+	}
+	pairs := 0
+	for i, a := range scopes {
+		for _, b := range scopes[i:] {
+			if !apart(a.positive[0], b.positive) {
+				continue
+			}
+			pairs++
+			if shared, meets, decided := a.exactMachine().Meets(b.exactMachine()); meets || !decided {
+				t.Fatalf("%s and %s are called apart, but both match %q", a.patterns[0], b.patterns[0], shared)
 			}
 		}
 	}
 
-	if apartPairs < 200 {
-		t.Errorf("only %d pairs are called apart, so the search still runs for most", apartPairs)
+	if pairs < 60000 {
+		t.Errorf("only %d pairs are called apart, so the search still runs for most", pairs)
 	}
-}
-
-func parse(t *testing.T, source string) *Template {
-	t.Helper()
-	tmpl, err := Parse(source)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return tmpl
 }
 
 func TestScopeIsNotContainedWhenAnExclusionIsUndecided(t *testing.T) {
