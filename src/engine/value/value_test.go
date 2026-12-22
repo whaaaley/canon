@@ -27,6 +27,8 @@ func TestConflicting(t *testing.T) {
 		{"passes two lower bounds", rule("k", ">=", int64(80)), rule("k", ">=", int64(90)), false},
 		{"reports = below a >=", rule("k", "=", int64(40)), rule("k", ">=", int64(80)), true},
 		{"passes = inside a >=", rule("k", "=", int64(85)), rule("k", ">=", int64(80)), false},
+		{"reports = at a <", rule("k", "=", int64(80)), rule("k", "<", int64(80)), true},
+		{"passes = below a <", rule("k", "=", int64(79)), rule("k", "<", int64(80)), false},
 		{"reports = outside an in", rule("k", "=", "mysql"), rule("k", "in", []any{"sqlite", "postgres"}), true},
 		{"passes = inside an in", rule("k", "=", "sqlite"), rule("k", "in", []any{"sqlite", "postgres"}), false},
 		{"reports = inside a not in", rule("k", "=", "sqlite"), rule("k", "not in", []any{"sqlite"}), true},
