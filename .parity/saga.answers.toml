@@ -20,20 +20,12 @@ behavior = "canon's CI runs Go's checks on three platforms"
 why = "canon is a Go module that runs on three platforms, so its CI sets up Go, runs its coverage, rules and chart checks, and tests on Linux, macOS and Windows."
 verdict = "project"
 behavior = "canon's CI runs Go's checks on three platforms"
-
-[[files.".github/workflows/check.yaml".9a1610db94a1]]
-why = "Every project runs motto and cadence v0.2.17, and saga has yet to move its pins."
-verdict = "align"
 [files.".github/workflows/release.yaml"]
 
-[[files.".github/workflows/release.yaml".0a8f8618ac2f]]
-why = "canon ships a binary for each platform, built by cgo on that platform."
+[[files.".github/workflows/release.yaml".25bc12add0bc]]
+why = "canon ships a Go binary built on each platform by cgo; saga ships one Linux archive for saga update."
 verdict = "project"
 behavior = "canon releases binaries for five platforms"
-
-[[files.".github/workflows/release.yaml".492982a4239d]]
-why = "Every project runs motto and cadence v0.2.17, and saga has yet to move its pins."
-verdict = "align"
 
 [[files.".github/workflows/release.yaml".4ee3246e1c65]]
 why = "saga is written in Rust and has no go.mod, so it sets up the newest Go for cadence alone."
@@ -50,11 +42,6 @@ why = "canon uploads one binary per platform, named by the matrix, where saga up
 verdict = "project"
 behavior = "canon's upload skips the binary its platform already has"
 
-[[files.".github/workflows/release.yaml".77ae1fd792e7]]
-why = "canon ships a binary for each platform, built by cgo on that platform; saga ships one Linux archive for saga update."
-verdict = "project"
-behavior = "canon releases binaries for five platforms"
-
 [[files.".github/workflows/release.yaml".91c6b9405419]]
 why = "canon ships a Go binary built on each platform by cgo; saga ships one Linux archive for saga update."
 verdict = "project"
@@ -70,8 +57,8 @@ why = "canon uploads one binary per platform, named by the matrix, where saga up
 verdict = "project"
 behavior = "canon's upload skips the binary its platform already has"
 
-[[files.".github/workflows/release.yaml".b02172e15778]]
-why = "canon ships a binary for each platform, built by cgo on that platform; saga ships one Linux archive for saga update."
+[[files.".github/workflows/release.yaml".cf23ce1ecc52]]
+why = "canon ships a Go binary built on each platform by cgo; saga ships one Linux archive for saga update."
 verdict = "project"
 behavior = "canon releases binaries for five platforms"
 [files.".gitignore"]
@@ -80,11 +67,18 @@ behavior = "canon releases binaries for five platforms"
 why = "Each project ignores the shared local files plus the folders only it makes."
 verdict = "project"
 behavior = "which local files git leaves out, and which scripts the project runs"
-[files.".hooks/commit-msg"]
+[files."AGENTS.md"]
 
-[[files.".hooks/commit-msg".0cf4d327e53b]]
-why = "Every project runs motto and cadence v0.2.17, and saga has yet to move its pins."
-verdict = "align"
+[[files."AGENTS.md".02021d3f54a1]]
+why = "saga's AGENTS.md sends an agent to its docs/ pages; canon's README holds the whole guide, so both names link to it."
+verdict = "project"
+behavior = "an agent working on canon reads its README"
+[files."CLAUDE.md"]
+
+[[files."CLAUDE.md".ea46220f05ff]]
+why = "saga's AGENTS.md sends an agent to its docs/ pages; canon's README holds the whole guide, so both names link to it."
+verdict = "project"
+behavior = "an agent working on canon reads its README"
 [files."docs/agent-interface.md"]
 
 [[files."docs/agent-interface.md".file]]
@@ -103,6 +97,36 @@ behavior = "what each project's long-form docs say"
 why = "Only a project whose reference, benchmarks or techniques outgrow its README keeps this page in docs/."
 verdict = "project"
 behavior = "what each project's long-form docs say"
+[files."docs/commands.md"]
+
+[[files."docs/commands.md".file]]
+why = "Only a project whose reference, benchmarks or techniques outgrow its README keeps this page in docs/."
+verdict = "project"
+behavior = "what each project's long-form docs say"
+[files."docs/config.md"]
+
+[[files."docs/config.md".file]]
+why = "Only a project whose reference, benchmarks or techniques outgrow its README keeps this page in docs/."
+verdict = "project"
+behavior = "what each project's long-form docs say"
+[files."docs/development.md"]
+
+[[files."docs/development.md".file]]
+why = "Only a project whose reference, benchmarks or techniques outgrow its README keeps this page in docs/."
+verdict = "project"
+behavior = "what each project's long-form docs say"
+[files."docs/gates.md"]
+
+[[files."docs/gates.md".file]]
+why = "Only a project whose reference, benchmarks or techniques outgrow its README keeps this page in docs/."
+verdict = "project"
+behavior = "what each project's long-form docs say"
+[files."docs/harness.md"]
+
+[[files."docs/harness.md".file]]
+why = "Only a project whose reference, benchmarks or techniques outgrow its README keeps this page in docs/."
+verdict = "project"
+behavior = "what each project's long-form docs say"
 [files."docs/performance.md"]
 
 [[files."docs/performance.md".file]]
@@ -115,9 +139,21 @@ behavior = "what each project's long-form docs say"
 why = "Only a project whose reference, benchmarks or techniques outgrow its README keeps this page in docs/."
 verdict = "project"
 behavior = "what each project's long-form docs say"
+[files."docs/sagas.md"]
+
+[[files."docs/sagas.md".file]]
+why = "Only a project whose reference, benchmarks or techniques outgrow its README keeps this page in docs/."
+verdict = "project"
+behavior = "what each project's long-form docs say"
 [files."docs/setup.md"]
 
 [[files."docs/setup.md".file]]
+why = "Only a project whose reference, benchmarks or techniques outgrow its README keeps this page in docs/."
+verdict = "project"
+behavior = "what each project's long-form docs say"
+[files."docs/window.md"]
+
+[[files."docs/window.md".file]]
 why = "Only a project whose reference, benchmarks or techniques outgrow its README keeps this page in docs/."
 verdict = "project"
 behavior = "what each project's long-form docs say"
@@ -128,11 +164,6 @@ why = "Each project keeps scripts only its own benchmarks, sources, hooks or iss
 verdict = "project"
 behavior = "which local files git leaves out, and which scripts the project runs"
 [files."scripts/check"]
-
-[[files."scripts/check".0666569615bb]]
-why = "saga builds Rust and canon builds Go, so their checks differ."
-verdict = "project"
-behavior = "scripts/check runs canon's own lint, test and rule checks"
 
 [[files."scripts/check".0a218ee42894]]
 why = "saga builds Rust and canon builds Go, so their checks differ."
@@ -145,6 +176,11 @@ verdict = "project"
 behavior = "scripts/check runs canon's own lint, test and rule checks"
 
 [[files."scripts/check".2579bf3e21f4]]
+why = "saga builds Rust and canon builds Go, so their checks differ."
+verdict = "project"
+behavior = "scripts/check runs canon's own lint, test and rule checks"
+
+[[files."scripts/check".384c6505bbdf]]
 why = "saga builds Rust and canon builds Go, so their checks differ."
 verdict = "project"
 behavior = "scripts/check runs canon's own lint, test and rule checks"
@@ -188,6 +224,12 @@ behavior = "scripts/check runs canon's own lint, test and rule checks"
 why = "saga builds Rust and canon builds Go, so their checks differ."
 verdict = "project"
 behavior = "scripts/check runs canon's own lint, test and rule checks"
+[files."scripts/ci/archive.sh"]
+
+[[files."scripts/ci/archive.sh".file]]
+why = "Only saga ships a Linux archive, which this script builds on Debian 12."
+verdict = "project"
+behavior = "canon has no archive to build"
 [files."scripts/ci/build-archive.sh"]
 
 [[files."scripts/ci/build-archive.sh".file]]
@@ -236,6 +278,12 @@ behavior = "which local files git leaves out, and which scripts the project runs
 why = "Each project keeps scripts only its own benchmarks, sources, hooks or issues need."
 verdict = "project"
 behavior = "which local files git leaves out, and which scripts the project runs"
+[files."scripts/dev/starter"]
+
+[[files."scripts/dev/starter".file]]
+why = "Only saga ships a starter library of chapters, which this script tries out."
+verdict = "project"
+behavior = "canon has no starter library to try"
 [files."scripts/loc.sh"]
 
 [[files."scripts/loc.sh".93c905a9d3af]]
