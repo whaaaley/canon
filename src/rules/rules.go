@@ -558,8 +558,10 @@ func readRule(index int, table map[string]any, patterns map[string]Pattern, prob
 	rule.Rejected = readRejected(tables(table, "rejected", report), report)
 	stated := func(key string) bool {
 		value, present := table[key]
-		list, isList := value.([]any)
-		return present && value != false && (!isList || len(list) > 0)
+		if list, isList := value.([]any); isList && key != "forbidden" {
+			return len(list) > 0
+		}
+		return present && (value != false || key != "forbidden")
 	}
 	if !slices.ContainsFunc([]string{"forbidden", "exists", "absent", "rules", "claims", "sync"}, stated) {
 		report("states no check")
