@@ -145,10 +145,18 @@ row "Output formats"
 canon_rules "$(canon_rule R '*.go' 'claims = [{ op = "not contains", value = "old(" }]')"
 try 2 usage "$canon" check --format json
 alint_rules 'id: r, kind: file_content_forbidden, paths: "*.go", pattern: "old\\("'
-for format in human json sarif github markdown junit gitlab agent; do try 1 a.go "$alint" check --format $format; done
+try 1 '─── a.go ' "$alint" check --format human
+try 1 '"failing_rules": 1' "$alint" check --format json
+try 1 '"runs": [' "$alint" check --format sarif
+try 1 '::error title=r,file=a.go' "$alint" check --format github
+try 1 '## `a.go`' "$alint" check --format markdown
+try 1 '<testsuites name="alint"' "$alint" check --format junit
+try 1 '"fingerprint":' "$alint" check --format gitlab
+try 1 '"format": "agent"' "$alint" check --format agent
 try 2 'human, json, sarif, github, markdown, junit, gitlab, agent)' "$alint" check --format other
 astgrep_rule go 'rule: {pattern: "old($$$)"}'
-try 1 a.go "$astgrep" scan
-try 1 '"file"' "$astgrep" scan --json
-for format in github sarif; do try 1 a.go "$astgrep" scan --format $format; done
+try 1 'error[r]: found' "$astgrep" scan
+try 1 '"byteOffset":' "$astgrep" scan --json
+try 1 '::error file=a.go' "$astgrep" scan --format github
+try 1 '"runs": [' "$astgrep" scan --format sarif
 exit "$bad"
