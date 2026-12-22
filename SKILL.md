@@ -64,7 +64,7 @@ Run `canon uncovered` to list the files no rule governs, each one to cover with 
   Check the directory, config version, and error message.
 - **Exit 1:** Fix schema errors first, since they stop the tree check.
   For a stale pattern, check the path spelling, kind, and ignore list.
-  Empty folders do not count, and `forbidden` and `absent` rules are exempt.
+  Empty folders do not count, and `forbidden` and `absent` rules and the rules of a file in `uses` are exempt.
   For conflicts, reconcile the named rules' overlapping requirements.
   For failed checks, fix the files or revise the rule if the requirement changed.
 - **Exit 0:** No problems, but there may be warnings.
