@@ -1,20 +1,25 @@
 [files]
 [files.".github/workflows/check.yaml"]
 
-[[files.".github/workflows/check.yaml".14f8b52b73e1]]
-why = "saga is a Rust workspace and canon a Go module, so each sets up and checks its own toolchain."
-verdict = "project"
-behavior = "canon's CI runs Go's checks"
-
-[[files.".github/workflows/check.yaml".2548ec79c818]]
-why = "saga's CI sets up Rust and its window's libraries, where canon's sets up Go and runs canon's own checks."
-verdict = "project"
-behavior = "which language and checks canon's CI runs"
-
 [[files.".github/workflows/check.yaml".67dd57de9c22]]
 why = "canon is a Go module that runs on three platforms, so its CI sets up Go, runs its coverage, rules and chart checks, and tests on Linux, macOS and Windows."
 verdict = "project"
 behavior = "canon's CI runs Go's checks on three platforms"
+
+[[files.".github/workflows/check.yaml".6c2fc8bf7d37]]
+why = "saga is a Rust workspace and canon a Go module, so each sets up and checks its own toolchain."
+verdict = "project"
+behavior = "canon's CI runs Go's checks"
+
+[[files.".github/workflows/check.yaml".7b0043fc21d3]]
+why = "saga's CI sets up Rust and its window's libraries, where canon's sets up Go and runs canon's own checks."
+verdict = "project"
+behavior = "which language and checks canon's CI runs"
+
+[[files.".github/workflows/check.yaml".e5cc1527edba]]
+why = "saga's CI sets up Rust and its window's libraries, where canon's sets up Go and runs canon's own checks."
+verdict = "project"
+behavior = "which language and checks canon's CI runs"
 [files.".github/workflows/release.yaml"]
 
 [[files.".github/workflows/release.yaml".25bc12add0bc]]
@@ -32,8 +37,8 @@ why = "canon ships a Go binary built on each platform by cgo; saga ships one Lin
 verdict = "project"
 behavior = "canon releases binaries for five platforms"
 
-[[files.".github/workflows/release.yaml".71fc2a0ae019]]
-why = "canon uploads one binary per platform, named by the matrix, where saga uploads its one archive."
+[[files.".github/workflows/release.yaml".86ce7f409181]]
+why = "canon uploads one binary per platform, named by the matrix, where saga uploads its Linux archive and its Windows window apart."
 verdict = "project"
 behavior = "canon's upload skips the binary its platform already has"
 
@@ -47,8 +52,8 @@ why = "canon ships a Go binary built on each platform by cgo; saga ships one Lin
 verdict = "project"
 behavior = "canon releases binaries for five platforms"
 
-[[files.".github/workflows/release.yaml".a72bf277b665]]
-why = "canon uploads one binary per platform, named by the matrix, where saga uploads its one archive."
+[[files.".github/workflows/release.yaml".c4043cdadbc5]]
+why = "canon uploads one binary per platform, named by the matrix, where saga uploads its Linux archive and its Windows window apart."
 verdict = "project"
 behavior = "canon's upload skips the binary its platform already has"
 
@@ -64,7 +69,7 @@ verdict = "project"
 behavior = "which local files git leaves out, and which scripts the project runs"
 [files."AGENTS.md"]
 
-[[files."AGENTS.md".02021d3f54a1]]
+[[files."AGENTS.md".e94360db82df]]
 why = "saga's AGENTS.md sends an agent to its docs/ pages; canon's README holds the whole guide, so both names link to it."
 verdict = "project"
 behavior = "an agent working on canon reads its README"
@@ -152,6 +157,12 @@ behavior = "what each project's long-form docs say"
 why = "Only a project whose reference, benchmarks or techniques outgrow its README keeps this page in docs/."
 verdict = "project"
 behavior = "what each project's long-form docs say"
+[files."docs/windows.md"]
+
+[[files."docs/windows.md".file]]
+why = "This page is about saga's window on Windows with saga inside WSL; canon has no window."
+verdict = "project"
+behavior = "saga ships a Windows window that runs saga inside WSL; canon is a command that runs on Windows itself."
 [files."scripts/bench-compare.sh"]
 
 [[files."scripts/bench-compare.sh".file]]
@@ -175,11 +186,6 @@ why = "saga builds Rust and canon builds Go, so their checks differ."
 verdict = "project"
 behavior = "scripts/check runs canon's own lint, test and rule checks"
 
-[[files."scripts/check".384c6505bbdf]]
-why = "saga builds Rust and canon builds Go, so their checks differ."
-verdict = "project"
-behavior = "scripts/check runs canon's own lint, test and rule checks"
-
 [[files."scripts/check".44d75d4d79ae]]
 why = "saga builds Rust and canon builds Go, so their checks differ."
 verdict = "project"
@@ -195,6 +201,16 @@ why = "saga builds Rust and canon builds Go, so their checks differ."
 verdict = "project"
 behavior = "scripts/check runs canon's own lint, test and rule checks"
 
+[[files."scripts/check".6de00f20eb71]]
+why = "saga builds Rust and canon builds Go, so their checks differ."
+verdict = "project"
+behavior = "scripts/check runs canon's own lint, test and rule checks"
+
+[[files."scripts/check".723ad6437830]]
+why = "saga builds Rust and canon builds Go, so their checks differ."
+verdict = "project"
+behavior = "scripts/check runs canon's own lint, test and rule checks"
+
 [[files."scripts/check".72870eb6fe15]]
 why = "saga builds Rust and canon builds Go, so their checks differ."
 verdict = "project"
@@ -206,11 +222,6 @@ verdict = "project"
 behavior = "scripts/check runs canon's own lint, test and rule checks"
 
 [[files."scripts/check".a4868f8292a3]]
-why = "saga builds Rust and canon builds Go, so their checks differ."
-verdict = "project"
-behavior = "scripts/check runs canon's own lint, test and rule checks"
-
-[[files."scripts/check".afb2a8cc6457]]
 why = "saga builds Rust and canon builds Go, so their checks differ."
 verdict = "project"
 behavior = "scripts/check runs canon's own lint, test and rule checks"
@@ -231,6 +242,12 @@ behavior = "canon has no archive to build"
 why = "Each project keeps scripts only its own benchmarks, sources, hooks or issues need."
 verdict = "project"
 behavior = "which local files git leaves out, and which scripts the project runs"
+[files."scripts/ci/windows.py"]
+
+[[files."scripts/ci/windows.py".file]]
+why = "saga tries its window program on Windows with this script; canon has no window."
+verdict = "project"
+behavior = "saga ships a Windows window that runs saga inside WSL; canon is a command that runs on Windows itself."
 [files."scripts/compared"]
 
 [[files."scripts/compared".file]]
@@ -291,3 +308,9 @@ behavior = "canon charts itself against alint and ast-grep"
 why = "Each project keeps scripts only its own benchmarks, sources, hooks or issues need."
 verdict = "project"
 behavior = "which local files git leaves out, and which scripts the project runs"
+[files."scripts/tests.py"]
+
+[[files."scripts/tests.py".file]]
+why = "saga caches its Rust test programs with this script, where go test keeps passed results itself."
+verdict = "project"
+behavior = "Go reuses a passed test result unless what the test used changed; cargo test runs every test again."
