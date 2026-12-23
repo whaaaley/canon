@@ -50,6 +50,11 @@ verdict = "project"
 behavior = "which language and checks canon's CI runs"
 [files.".github/workflows/release.yaml"]
 
+[[files.".github/workflows/release.yaml".16da8d5884a0]]
+why = "canon uploads one binary per platform, named by the matrix, where saga uploads its Linux archive and its Windows window apart."
+verdict = "project"
+behavior = "canon's upload skips the binary its platform already has"
+
 [[files.".github/workflows/release.yaml".25bc12add0bc]]
 why = "canon ships a Go binary built on each platform by cgo; saga ships one Linux archive for saga update."
 verdict = "project"
@@ -64,11 +69,6 @@ behavior = "canon builds with the Go version its go.mod names"
 why = "canon ships a Go binary built on each platform by cgo; saga ships one Linux archive for saga update."
 verdict = "project"
 behavior = "canon releases binaries for five platforms"
-
-[[files.".github/workflows/release.yaml".86ce7f409181]]
-why = "canon uploads one binary per platform, named by the matrix, where saga uploads its Linux archive and its Windows window apart."
-verdict = "project"
-behavior = "canon's upload skips the binary its platform already has"
 
 [[files.".github/workflows/release.yaml".91c6b9405419]]
 why = "canon ships a Go binary built on each platform by cgo; saga ships one Linux archive for saga update."
@@ -103,7 +103,7 @@ verdict = "project"
 behavior = "canon's workflows set up Go through .github/actions/go; saga's set up Rust."
 [files."AGENTS.md"]
 
-[[files."AGENTS.md".e94360db82df]]
+[[files."AGENTS.md".faff4b7c157c]]
 why = "saga's AGENTS.md sends an agent to its docs/ pages; canon's README holds the whole guide, so both names link to it."
 verdict = "project"
 behavior = "an agent working on canon reads its README"
@@ -128,6 +128,12 @@ behavior = "what each project's long-form docs say"
 [files."docs/benchmarks.md"]
 
 [[files."docs/benchmarks.md".file]]
+why = "Only a project whose reference, benchmarks or techniques outgrow its README keeps this page in docs/."
+verdict = "project"
+behavior = "what each project's long-form docs say"
+[files."docs/ci.md"]
+
+[[files."docs/ci.md".file]]
 why = "Only a project whose reference, benchmarks or techniques outgrow its README keeps this page in docs/."
 verdict = "project"
 behavior = "what each project's long-form docs say"
@@ -332,10 +338,50 @@ verdict = "project"
 behavior = "canon has no starter library to try"
 [files."scripts/loc.sh"]
 
-[[files."scripts/loc.sh".93c905a9d3af]]
-why = "Line 3 is each repo's own settings line: canon counts its Go and compares alint and ast-grep."
+[[files."scripts/loc.sh".0d595300f5c2]]
+why = "saga counts the two programs it ships and names each one; canon ships one program, named by its repository."
 verdict = "project"
-behavior = "canon charts itself against alint and ast-grep"
+behavior = "canon's size chart shows one bar for the project"
+
+[[files."scripts/loc.sh".2b4e725c7bf3]]
+why = "saga counts the two programs it ships and names each one; canon ships one program, named by its repository."
+verdict = "project"
+behavior = "canon's size chart shows one bar for the project"
+
+[[files."scripts/loc.sh".53beb49663eb]]
+why = "saga counts the two programs it ships and names each one; canon ships one program, named by its repository."
+verdict = "project"
+behavior = "canon's size chart shows one bar for the project"
+
+[[files."scripts/loc.sh".6d40529b8398]]
+why = "saga counts the two programs it ships and names each one; canon ships one program, named by its repository."
+verdict = "project"
+behavior = "canon's size chart shows one bar for the project"
+
+[[files."scripts/loc.sh".7907d50c9c69]]
+why = "saga counts the two programs it ships and names each one; canon ships one program, named by its repository."
+verdict = "project"
+behavior = "canon's size chart shows one bar for the project"
+
+[[files."scripts/loc.sh".8a7a8428bf59]]
+why = "saga counts the two programs it ships and names each one; canon ships one program, named by its repository."
+verdict = "project"
+behavior = "canon's size chart shows one bar for the project"
+
+[[files."scripts/loc.sh".b73154f5806b]]
+why = "saga counts the two programs it ships and names each one; canon ships one program, named by its repository."
+verdict = "project"
+behavior = "canon's size chart shows one bar for the project"
+
+[[files."scripts/loc.sh".c64348b84910]]
+why = "saga counts the two programs it ships and names each one; canon ships one program, named by its repository."
+verdict = "project"
+behavior = "canon's size chart shows one bar for the project"
+
+[[files."scripts/loc.sh".def231592b45]]
+why = "saga counts the two programs it ships and names each one; canon ships one program, named by its repository."
+verdict = "project"
+behavior = "canon's size chart shows one bar for the project"
 [files."scripts/screens"]
 
 [[files."scripts/screens".file]]
