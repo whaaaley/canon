@@ -30,9 +30,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up Go
-        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: go.mod
+        uses: ./.github/actions/go
 
       # Each commit a pull request or push brings must be one Conventional Commits line, as the commit-msg hook asks of each commit made here.
       # A branch is read from main on every push, since a newer push cancels the run of the one before it; a manual run brings none.
@@ -93,9 +91,7 @@ jobs:
           persist-credentials: false
 
       - name: Set up Go
-        uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
-        with:
-          go-version-file: go.mod
+        uses: ./.github/actions/go
 
       # Code patterns parse through tree-sitter's C runtime by cgo; built with cgo off, canon refuses code patterns but runs every other check.
       - name: Build without cgo
@@ -113,4 +109,5 @@ jobs:
 
       - name: Test
         if: ${{ !cancelled() }}
-        run: go test ./...
+        shell: bash
+        run: scripts/check test

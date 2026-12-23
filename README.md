@@ -289,6 +289,7 @@ results-size.svg              the lines-of-code chart, written by scripts/loc.sh
 assets/                       README header graphic
 scripts/                      check, bench-compare.sh, compared and loc.sh
 .github/
+  actions/go/                 sets up Go in a workflow, and keeps its build and test results between runs
   workflows/                  check.yaml and release.yaml
 ```
 
@@ -298,7 +299,7 @@ Run each check from the repository's root:
 
 - `scripts/check lint` checks formatting with `gofmt`, runs `go vet`, and runs [exhaustive](https://github.com/nishanths/exhaustive), which fails a `switch` on one of canon's enum types that leaves out a value.
   It also fails when `results-size.svg` shows a different line count from the tracked files; run `scripts/loc.sh` to draw it again.
-- `scripts/check test` runs `go test ./...`, so every language's tests run.
+- `scripts/check test` runs `go test` on every package, so every language's tests run. Go reuses the result of a package nothing changed in, except `src/compare`, which builds canon and always runs again.
   Tests that need files build them in their own temporary folders, and the Path checks also run every case in `fixtures/path`, and `lib/glob` runs every vector in `lib/glob/testdata`.
 - `scripts/check coverage` runs the `lib/` tests with coverage and fails when any part is under 100% of statements.
 - `scripts/check decisions` runs `canon check` on canon's own rules.
