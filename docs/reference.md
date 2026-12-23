@@ -122,6 +122,7 @@ A TOML syntax error names the line number, and a schema problem names the key an
 `.git/info/exclude` holds a clone's own local files, which no tracked file should name.
 Nested `.gitignore` files and the user's global excludes are not read, so every machine with the same clone gives the same answer; list such paths in `ignore`.
 Without `gitignore`, or with `false`, canon reads no `.gitignore`.
+`canon show` compares patterns alone, so it prints the rules of an ignored path too, though `canon check` never applies them there.
 `uses` lists shared rules files to check with the project's own, as [Shared rules files](#shared-rules-files) describes.
 `version` is the file format's version, an integer, which is 4 today.
 Canon refuses a file with any other version, or none, and exits 2.
