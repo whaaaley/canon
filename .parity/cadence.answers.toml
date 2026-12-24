@@ -27,12 +27,6 @@ behavior = "canon releases through the cadence release it pins"
 why = "Each project ignores the shared local files plus the folders only it makes."
 verdict = "project"
 behavior = "which local files git leaves out, and which scripts the project runs"
-[files.".hooks/commit-msg"]
-
-[[files.".hooks/commit-msg".60b66c0d799e]]
-why = "cadence names the motto release its go.mod requires, since a bare path would need motto's dependencies in its go.sum."
-verdict = "project"
-behavior = "canon checks commits with the motto release it pins"
 [files."docs/benchmarks.md"]
 
 [[files."docs/benchmarks.md".file]]
