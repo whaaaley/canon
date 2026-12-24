@@ -344,6 +344,10 @@ These features were proposed and decided against:
 **`go install github.com/whaaaley/canon@latest` installs an older version.** The Go module proxy can take a while to learn about a new release.
 Install the version by name, such as `go install github.com/whaaaley/canon@v0.7.8`, or try again later.
 
+**`canon check` says `does not parse as go` of a file that compiles.** The file uses syntax newer than its language's tree-sitter grammar.
+The newest Go grammar, v0.25.0, knows neither `new(1)`, a `new` given a value, nor a method with type parameters, as `func (t T) M[P any]()`.
+Until the grammar knows it, leave the file out with a `!` pattern in the rule's `paths`, or hold it with a `regex` pattern.
+
 ## License
 
 Canon is released under the [MIT license](LICENSE), copyright 2026 Dustin Dowell.
