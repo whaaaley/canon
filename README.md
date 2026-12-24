@@ -9,7 +9,6 @@
 Canon is a rule checker for coding agents.
 Canon checks a project's rules against each other from the rules alone, and against the files.
 An agent that breaks a rule the project wrote down is told which rule and why, and most pairs of rules that cannot both hold are caught before any file is read.
-Install it with `go install github.com/whaaaley/canon@latest`; [Install](#install) lists what it needs.
 
 Rules live in one file, `canon.toml`, or split across a `.canon/` folder of `.toml` files.
 Each rule targets a set of paths (such as `src/**`) and states checks across three domains: Text, Value, and Path.
@@ -70,13 +69,9 @@ Canon runs with no LLM.
 Canon is meant to be run by an AI agent in a loop.
 Canon checks `canon.toml` as written, so review edits to `canon.toml` to make sure an agent did not loosen a rule to pass.
 
-## Background
+## Quick start
 
-Projects usually write coding rules as prose in markdown files or agent instructions.
-As those files grow, two things break silently.
-A new rule contradicts an older one without anyone noticing, and old rules keep pointing at files that were moved or deleted.
-
-## Install
+### Install
 
 Canon is a single Go program that builds and runs on Linux, macOS and Windows.
 It opens each governed file relative to its folder with symlinks refused: through `openat` on Linux, macOS and the BSDs, and through `NtCreateFile` on Windows, where a symlink or junction is refused too.
@@ -94,12 +89,57 @@ It opens each governed file relative to its folder with symlinks refused: throug
    To check, run `canon check` in a folder with no `canon.toml`.
    Canon prints `canon: canon.toml not found`, which means canon is installed.
 
-## A first run
+### First run
 
-1. Write `canon.toml` with `version = 4`, the `ignore` and `uses` lists, a `[keys]` table and your first rules, as [The rules file](docs/reference.md#the-rules-file) shows.
-2. Run `canon check`.
-   It prints each problem on its own line.
-3. Fix each problem by changing the governed files or the rules, and run `canon check` again until it exits 0.
+1. In an empty folder, save this as `canon.toml`:
+
+   ```toml
+   version = 4
+   ignore = []
+   uses = []
+
+   [keys]
+
+   [[rule]]
+   title = "No TODO in the source"
+   paths = ["src/**"]
+   claims = [{ op = "not contains", value = "TODO" }]
+   why = """
+   Open work belongs in the issue tracker, where someone will see it.
+   """
+   ```
+
+2. Add a file that breaks the rule, and check it:
+
+   ```sh
+   mkdir src
+   echo '# TODO: say hello' > src/greet.sh
+   canon check
+   ```
+
+   It names the rule and the file, and exits 1:
+
+   ```
+   "No TODO in the source": not contains "TODO" is held by src/greet.sh
+     why: Open work belongs in the issue tracker, where someone will see it.
+   hint: 1 problem
+   next: fix each problem printed above, then run canon check again
+   ```
+
+3. Fix the file, and `canon check` exits 0:
+
+   ```sh
+   echo 'echo hello' > src/greet.sh
+   canon check
+   ```
+
+[The rules file](docs/reference.md#the-rules-file) shows everything else a rule can say.
+
+## Background
+
+Projects usually write coding rules as prose in markdown files or agent instructions.
+As those files grow, two things break silently.
+A new rule contradicts an older one without anyone noticing, and old rules keep pointing at files that were moved or deleted.
 
 ## Usage
 

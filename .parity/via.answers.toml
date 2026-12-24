@@ -24,11 +24,6 @@ verdict = "project"
 behavior = "which local files git leaves out, and which scripts the project runs"
 [files."docs/benchmarks.md"]
 
-[[files."docs/benchmarks.md".0d916291bb52]]
-why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
-verdict = "project"
-behavior = "what each project's long-form docs say"
-
 [[files."docs/benchmarks.md".0e70a84933aa]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
@@ -39,27 +34,27 @@ why = "Each project's docs describe its own commands, formats and benchmarks und
 verdict = "project"
 behavior = "what each project's long-form docs say"
 
-[[files."docs/benchmarks.md".3f0482cd953a]]
+[[files."docs/benchmarks.md".300da5f46912]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"
 
-[[files."docs/benchmarks.md".9881f05600fc]]
+[[files."docs/benchmarks.md".3ce90642a901]]
+why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
+verdict = "project"
+behavior = "what each project's long-form docs say"
+
+[[files."docs/benchmarks.md".43d67b648ff6]]
+why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
+verdict = "project"
+behavior = "what each project's long-form docs say"
+
+[[files."docs/benchmarks.md".65ef0f754c8c]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"
 
 [[files."docs/benchmarks.md".a4b75ced3f8d]]
-why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
-verdict = "project"
-behavior = "what each project's long-form docs say"
-
-[[files."docs/benchmarks.md".aa79cd98f3ee]]
-why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
-verdict = "project"
-behavior = "what each project's long-form docs say"
-
-[[files."docs/benchmarks.md".b29cb9a481fd]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"
@@ -70,6 +65,11 @@ verdict = "project"
 behavior = "what each project's long-form docs say"
 
 [[files."docs/benchmarks.md".bf9e8d32abdc]]
+why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
+verdict = "project"
+behavior = "what each project's long-form docs say"
+
+[[files."docs/benchmarks.md".c8e3e12203d6]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"
@@ -380,27 +380,27 @@ verdict = "project"
 behavior = "scripts/check runs canon's own lint, test and rule checks"
 [files."scripts/compared"]
 
-[[files."scripts/compared".00e510fd4504]]
-why = "Each project's comparison table names its own competitors, so the commands tried and the results expected differ."
-verdict = "project"
-behavior = "which tools and rows scripts/compared tries"
-
 [[files."scripts/compared".1699c25719e4]]
 why = "Each project's comparison table names its own competitors, so the commands tried and the results expected differ."
 verdict = "project"
 behavior = "which tools and rows scripts/compared tries"
 
-[[files."scripts/compared".50c878a4372c]]
+[[files."scripts/compared".3ff483a28c54]]
 why = "Each project's comparison table names its own competitors, so the commands tried and the results expected differ."
 verdict = "project"
 behavior = "which tools and rows scripts/compared tries"
 
-[[files."scripts/compared".64e29ecec48d]]
+[[files."scripts/compared".5003e6d12b66]]
 why = "Each project's comparison table names its own competitors, so the commands tried and the results expected differ."
 verdict = "project"
 behavior = "which tools and rows scripts/compared tries"
 
-[[files."scripts/compared".694e9137c23e]]
+[[files."scripts/compared".5a580879c96c]]
+why = "Each project's comparison table names its own competitors, so the commands tried and the results expected differ."
+verdict = "project"
+behavior = "which tools and rows scripts/compared tries"
+
+[[files."scripts/compared".64541442a008]]
 why = "Each project's comparison table names its own competitors, so the commands tried and the results expected differ."
 verdict = "project"
 behavior = "which tools and rows scripts/compared tries"
@@ -415,13 +415,18 @@ why = "Each project's comparison table names its own competitors, so the command
 verdict = "project"
 behavior = "which tools and rows scripts/compared tries"
 
-[[files."scripts/compared".ca1edc32c5e4]]
+[[files."scripts/compared".9ab3b1d1e693]]
+why = "Each project's comparison table names its own competitors, so the commands tried and the results expected differ."
+verdict = "project"
+behavior = "which tools and rows scripts/compared tries"
+
+[[files."scripts/compared".dc89f79bbc18]]
 why = "Each project's comparison table names its own competitors, so the commands tried and the results expected differ."
 verdict = "project"
 behavior = "which tools and rows scripts/compared tries"
 [files."scripts/loc.sh"]
 
-[[files."scripts/loc.sh".29da492aca79]]
+[[files."scripts/loc.sh".462675c587b1]]
 why = "Line 3 names each project's own code and the tools it is compared with."
 verdict = "project"
 behavior = "which code each project's size chart counts"

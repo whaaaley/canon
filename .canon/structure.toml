@@ -617,9 +617,10 @@ A new markdown file joins this list on purpose, so notes do not pile up beside t
 title = "README.md holds its sections"
 paths = ["README.md"]
 claims = [
+  { op = "contains", value = "\n## Quick start\n" },
+  { op = "contains", value = "\n### Install\n" },
+  { op = "contains", value = "\n### First run\n" },
   { op = "contains", value = "\n## Background\n" },
-  { op = "contains", value = "\n## Install\n" },
-  { op = "contains", value = "\n## A first run\n" },
   { op = "contains", value = "\n## Usage\n" },
   { op = "contains", value = "\n## What it does\n" },
   { op = "contains", value = "\n## Performance\n" },
