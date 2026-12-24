@@ -301,6 +301,7 @@ misses = ["func f() { recover() }"]
 - Comments in governed files are skipped.
 - A governed file that holds the pattern's longest literal but does not parse is reported with the pattern's language, as `lib/a.go: does not parse as go` or `lib/a.py: does not parse as python`.
   A valid file is reported too when it uses syntax newer than its language's grammar: tree-sitter-go v0.25.0 knows neither `new(1)`, a `new` given a value, nor a method with type parameters, as `func (t T) M[P any]()`.
+  Leave such a file out of the rule with a `!` pattern in its `paths`, or hold it with a `regex` pattern.
 - Two code claims clash when the forbidden pattern covers the required one, as `$PKG.Fatal($$$A)` covers `log.Fatal($$$A)`.
   Otherwise canon searches every tree the language's grammar allows for a file that holds the required pattern and lacks the forbidden one.
   When no such tree exists they clash, as `$$$A + 1` clashes with a ban on `$X + 1` in Go, since a sum always has a left side.
