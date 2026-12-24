@@ -230,19 +230,19 @@ Canon's code holds no comments but upstream URLs, so the Go facts that shape it 
 
 alint and ast-grep differ from canon in what they check and offer, and `scripts/compared` tries each row of the table on all three:
 
-| <sub>Feature</sub> | <sub>canon</sub> | <sub>[alint](https://github.com/asamarts/alint)</sub> | <sub>[ast-grep](https://ast-grep.github.io)</sub> |
+| Feature | canon | [alint](https://github.com/asamarts/alint) | [ast-grep](https://ast-grep.github.io) |
 | --- | --- | --- | --- |
-| <sub>Rules written in</sub> | <sub>TOML</sub> | <sub>YAML</sub> | <sub>YAML</sub> |
-| <sub>Forbidden text</sub> | <sub>yes</sub> | <sub>yes</sub> | <sub>yes</sub> |
-| <sub>Required text in every file</sub> | <sub>yes</sub> | <sub>yes</sub> | <sub>as a rule matching a file that lacks it</sub> |
-| <sub>File and folder presence</sub> | <sub>yes</sub> | <sub>yes</sub> | <sub>no</sub> |
-| <sub>Patterns over syntax trees</sub> | <sub>11 languages</sub> | <sub>no</sub> | <sub>yes</sub> |
-| <sub>Clashes between rules, found from the rules alone</sub> | <sub>yes, in text and in values</sub> | <sub>no</sub> | <sub>no</sub> |
-| <sub>Rules tested by samples</sub> | <sub>every regular expression and code pattern, on each check</sub> | <sub>optional, with `alint test`</sub> | <sub>optional, with `ast-grep test`</sub> |
-| <sub>Settings in config files</sub> | <sub>single values in JSON and TOML</sub> | <sub>JSON, TOML and YAML</sub> | <sub>JSON and YAML</sub> |
-| <sub>Fixes files</sub> | <sub>no</sub> | <sub>yes</sub> | <sub>yes</sub> |
-| <sub>Bundled rulesets</sub> | <sub>no</sub> | <sub>yes</sub> | <sub>no</sub> |
-| <sub>Output formats</sub> | <sub>text</sub> | <sub>eight, including JSON and SARIF</sub> | <sub>text, JSON, GitHub and SARIF</sub> |
+| Rules written in | TOML | YAML | YAML |
+| Forbidden text | yes | yes | yes |
+| Required text in every file | yes | yes | as a rule matching a file that lacks it |
+| File and folder presence | yes | yes | no |
+| Patterns over syntax trees | 11 languages | no | yes |
+| Clashes between rules, found from the rules alone | yes, in text and in values | no | no |
+| Rules tested by samples | every regular expression and code pattern, on each check | optional, with `alint test` | optional, with `ast-grep test` |
+| Settings in config files | single values in JSON and TOML | JSON, TOML and YAML | JSON and YAML |
+| Fixes files | no | yes | yes |
+| Bundled rulesets | no | yes | no |
+| Output formats | text | eight, including JSON and SARIF | text, JSON, GitHub and SARIF |
 
 ## Prior art
 
