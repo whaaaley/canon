@@ -73,21 +73,16 @@ Canon checks `canon.toml` as written, so review edits to `canon.toml` to make su
 
 ### Install
 
-Canon is a single Go program that builds and runs on Linux, macOS and Windows.
-It opens each governed file relative to its folder with symlinks refused: through `openat` on Linux, macOS and the BSDs, and through `NtCreateFile` on Windows, where a symlink or junction is refused too.
+With [Go](https://go.dev/dl/) 1.21 or later and a C compiler, run:
 
-1. Install canon with the Go version `go.mod` names, or later, and a C compiler, which cgo uses to build tree-sitter for code patterns:
+```sh
+go install github.com/whaaaley/canon@latest
+canon --version
+```
 
-   ```sh
-   go install github.com/whaaaley/canon@latest
-   ```
+If the second line says `command not found`, add Go's bin folder, usually `~/go/bin`, to your `PATH`.
 
-   This build parses code patterns in bash, c, css, go, html, json, python, rust, tsx, typescript and yaml.
-   Built with `CGO_ENABLED=0`, canon runs every check but code patterns, which it refuses.
-
-2. `go install` puts `canon` in Go's bin folder, usually `~/go/bin` or `%USERPROFILE%\go\bin` on Windows, which needs to be on your `PATH`.
-   To check, run `canon check` in a folder with no `canon.toml`.
-   Canon prints `canon: canon.toml not found`, which means canon is installed.
+Without Go, download canon for Linux, macOS or Windows from the [latest release](https://github.com/whaaaley/canon/releases/latest).
 
 ### First run
 
@@ -376,13 +371,16 @@ How the code is kept:
 
 These features were proposed and decided against:
 
-- **Import checks, and languages canon does not parse.** Canon matches code patterns on syntax trees in its eleven languages, and checks plain text, paths and values in any file type.
+- **Import checks, and languages canon does not parse.** Canon matches code patterns on syntax trees in eleven languages, bash, c, css, go, html, json, python, rust, tsx, typescript and yaml, and checks plain text, paths and values in any file type.
   Import graphs and other languages' syntax belong in tools that parse them, such as [ast-grep](https://ast-grep.github.io/) or [Semgrep](https://semgrep.dev/).
 
 ## Common issues
 
 **`go install github.com/whaaaley/canon@latest` installs an older version.** The Go module proxy can take a while to learn about a new release.
 Install the version by name, such as `go install github.com/whaaaley/canon@v0.7.8`, or try again later.
+
+**canon refuses code patterns.** It was built without a C compiler, or with `CGO_ENABLED=0`. Every other check still runs.
+Install a C compiler and run `go install` again.
 
 **`canon check` says `does not parse as go` of a file that compiles.** The file uses syntax newer than its language's tree-sitter grammar.
 The newest Go grammar, v0.25.0, knows neither `new(1)`, a `new` given a value, nor a method with type parameters, as `func (t T) M[P any]()`.

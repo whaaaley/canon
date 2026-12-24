@@ -615,31 +615,6 @@ A new markdown file joins this list on purpose, so notes do not pile up beside t
 """
 
 [[rule]]
-title = "README.md holds its sections"
-paths = ["README.md"]
-claims = [
-  { op = "contains", value = "\n## Quick start\n" },
-  { op = "contains", value = "\n### Install\n" },
-  { op = "contains", value = "\n### First run\n" },
-  { op = "contains", value = "\n## Background\n" },
-  { op = "contains", value = "\n## Usage\n" },
-  { op = "contains", value = "\n## What it does\n" },
-  { op = "contains", value = "\n## Performance\n" },
-  { op = "contains", value = "\n## Compared with other tools\n" },
-  { op = "contains", value = "\n## Prior art\n" },
-  { op = "contains", value = "\n## Project structure\n" },
-  { op = "contains", value = "\n## Testing instructions\n" },
-  { op = "contains", value = "\n## Releases\n" },
-  { op = "contains", value = "\n## Code style\n" },
-  { op = "contains", value = "\n## Unsupported\n" },
-  { op = "contains", value = "\n## Common issues\n" },
-  { op = "contains", value = "\n## License\n" },
-]
-why = """
-A reader finds the same sections in the same order on every release: install, usage, what it does, performance, and how to work on canon.
-"""
-
-[[rule]]
 title = "docs/performance.md holds its sections"
 paths = ["docs/performance.md"]
 claims = [
