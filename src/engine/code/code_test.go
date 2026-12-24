@@ -1,6 +1,7 @@
 package code
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 )
@@ -92,6 +93,17 @@ func TestMatchDeeplyNested(t *testing.T) {
 	source := "package p\nvar x = " + strings.Repeat("(", depth) + "1" + strings.Repeat(")", depth) + "\nfunc f() { panic(1) }\n"
 	if hit, parsed := mustCompile(t, "panic($$$A)").Match([]byte(source)); !hit || !parsed {
 		t.Fatalf("hit %v, parsed %v", hit, parsed)
+	}
+}
+
+func TestMatchInsideItsOwnKind(t *testing.T) {
+	const depth = 20_000
+	deep := strings.Repeat("g(", depth) + "%s" + strings.Repeat(")", depth)
+	for call, want := range map[string]bool{"f(1)": true, "f(2)": false} {
+		source := "package p\nvar x = " + fmt.Sprintf(deep, call) + "\n"
+		if hit, parsed := mustCompile(t, "f(1)").Match([]byte(source)); hit != want || !parsed {
+			t.Fatalf("%s: hit %v, parsed %v, want %v", call, hit, parsed, want)
+		}
 	}
 }
 

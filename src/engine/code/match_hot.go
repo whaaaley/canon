@@ -16,7 +16,10 @@ func (p *Parser) FindEach(source []byte, ps []*Pattern, found []bool) bool {
 		return false
 	}
 	f := file{lang: languages[p.language].language(), nodes: nodes, source: source}
-	for at := 0; at < len(nodes); at = int(nodes[at].Next) {
+	for at := range nodes {
+		if !p.roots[nodes[at].Symbol] {
+			continue
+		}
 		for i, pattern := range ps {
 			if !found[i] && pattern.roots[nodes[at].Symbol] && pattern.root.matches(at, f, p.start(pattern)) {
 				found[i] = true
