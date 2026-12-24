@@ -14,7 +14,7 @@ require (
 	github.com/tree-sitter/tree-sitter-python v0.25.0
 	github.com/tree-sitter/tree-sitter-rust v0.24.2
 	github.com/tree-sitter/tree-sitter-typescript v0.23.2
-	github.com/whaaaley/treescan v0.3.33
+	github.com/whaaaley/treescan v0.3.34
 	golang.org/x/sys v0.51.0
 )
 

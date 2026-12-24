@@ -24,7 +24,7 @@ github.com/tree-sitter/tree-sitter-rust v0.24.2 h1:NL4nF67ib21RMzzfvkmXlVwe45vvh
 github.com/tree-sitter/tree-sitter-rust v0.24.2/go.mod h1:hfeGWic9BAfgTrc7Xf6FaOAguCFJRo3RBbs7QJ6D7MI=
 github.com/tree-sitter/tree-sitter-typescript v0.23.2 h1:/Odvphn18PniVixb9e97X0DbNVsU6Qocv9mfkyzdXwU=
 github.com/tree-sitter/tree-sitter-typescript v0.23.2/go.mod h1:zjzMXT/Ulffel2xfOcAkQQkiAkmgnbtPGlFQw/5X4xA=
-github.com/whaaaley/treescan v0.3.33 h1:Jume/6fro4FUGOiVP/mRItxC2ZtYpq02rVgEVMHdQsc=
-github.com/whaaaley/treescan v0.3.33/go.mod h1:TznCzc6CX1Pycb0nmfBKTYrmDfAlmM1/Wu4rJd9Ywno=
+github.com/whaaaley/treescan v0.3.34 h1:06xPDXnBJ8BMLmTZlKGC9cgoncbtbd3WdUn24F8RGq8=
+github.com/whaaaley/treescan v0.3.34/go.mod h1:TznCzc6CX1Pycb0nmfBKTYrmDfAlmM1/Wu4rJd9Ywno=
 golang.org/x/sys v0.51.0 h1:GiQbI5SIsPK6ijvHbEJTccHfVpu1NeUOzk2I0ojkU/s=
 golang.org/x/sys v0.51.0/go.mod h1:hNLxWAXmnKAxqDtdwIYC4bM9oQPEecfsnNMuSxOs3og=
