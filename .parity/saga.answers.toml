@@ -29,6 +29,10 @@ why = "saga's CI sets up Rust and its window's libraries, where canon's sets up 
 verdict = "project"
 behavior = "which language and checks canon's CI runs"
 
+[[files.".github/workflows/check.yaml".a71776fd9e70]]
+why = "Every project runs motto and cadence v0.2.23, and saga has yet to move its pins."
+verdict = "align"
+
 [[files.".github/workflows/check.yaml".b3bf48c11e56]]
 why = "canon is a Go module that runs on three platforms, so its CI sets up Go, runs its coverage, rules and chart checks, and tests on Linux, macOS and Windows."
 verdict = "project"
@@ -70,6 +74,10 @@ why = "canon ships a Go binary built on each platform by cgo; saga ships one Lin
 verdict = "project"
 behavior = "canon releases binaries for five platforms"
 
+[[files.".github/workflows/release.yaml".67a062a37006]]
+why = "Every project runs motto and cadence v0.2.23, and saga has yet to move its pins."
+verdict = "align"
+
 [[files.".github/workflows/release.yaml".91c6b9405419]]
 why = "canon ships a Go binary built on each platform by cgo; saga ships one Linux archive for saga update."
 verdict = "project"
@@ -95,6 +103,11 @@ behavior = "canon releases binaries for five platforms"
 why = "Each project ignores the shared local files plus the folders only it makes."
 verdict = "project"
 behavior = "which local files git leaves out, and which scripts the project runs"
+[files.".hooks/commit-msg"]
+
+[[files.".hooks/commit-msg".46995e67c89b]]
+why = "Every project runs motto and cadence v0.2.23, and saga has yet to move its pins."
+verdict = "align"
 [files.".parity/_shared.toml"]
 
 [[files.".parity/_shared.toml".e8f78234e7ea]]
