@@ -28,11 +28,7 @@ src/engine/code/match_hot.go 31"
 }
 
 test() {
-  # src/compare builds canon with go build, and Go does not track what that reads, so its tests always run again.
-  failed=0
-  go test $(go list ./... | grep -v '/src/compare$') || failed=1
-  go test -count=1 ./src/compare || failed=1
-  [ $failed = 0 ]
+  go test ./...
 }
 
 coverage() {

@@ -9,9 +9,36 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/whaaaley/canon/src/cli"
 )
 
+func TestMain(m *testing.M) {
+	if filepath.Base(os.Args[0]) == "canon" {
+		dir, err := os.Getwd()
+		if err != nil {
+			os.Exit(2)
+		}
+		os.Exit(cli.Run(os.Args[1:], dir, os.Stdout))
+	}
+	os.Exit(m.Run())
+}
+
+func useThisCanon(t *testing.T) {
+	t.Helper()
+	program, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	bin := t.TempDir()
+	if err := os.Symlink(program, filepath.Join(bin, "canon")); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+}
+
 func TestToolsAgreeOnSharedChecks(t *testing.T) {
+	useThisCanon(t)
 	for _, program := range []string{"canon", "alint", "ast-grep"} {
 		if _, err := exec.LookPath(program); err != nil {
 			t.Skipf("agreement requires %s on PATH", program)
@@ -125,11 +152,7 @@ func astGrepPairs(t *testing.T, dir string) []string {
 }
 
 func TestToolsAgreeOnCodeChecks(t *testing.T) {
-	bin := t.TempDir()
-	if out, err := exec.Command("go", "build", "-o", filepath.Join(bin, "canon"), "../..").CombinedOutput(); err != nil {
-		t.Fatalf("building canon: %v\n%s", err, out)
-	}
-	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+	useThisCanon(t)
 	for _, program := range []string{"canon", "ast-grep"} {
 		if _, err := exec.LookPath(program); err != nil {
 			t.Skipf("agreement requires %s on PATH", program)
