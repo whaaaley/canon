@@ -321,7 +321,7 @@ why = """
 A matches or not matches claim names an entry in [patterns], which holds the regex once with hits it must match and misses it must not.
 canon check runs every sample, so a regex that is wrong fails before any file is read, in every project, not only this one.
 A regex written inline in a claim is a schema error, since a rule that can silently be wrong enforces nothing.
-Decided by Dustin on 2026-12-17.
+Decided on 2026-12-17.
 """
 
 [[rule.rejected]]

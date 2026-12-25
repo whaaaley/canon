@@ -479,7 +479,7 @@ forbidden = true
 why = """
 The repository root holds only canon's thirteen allowed files, beside ignored local files.
 Stray root files such as compiled binaries or notes are caught immediately.
-countersign.toml beside them lists the files only Dustin may change.
+countersign.toml beside them lists the files only the owner may change.
 """
 
 [[rule.rejected]]
