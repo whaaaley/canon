@@ -111,6 +111,11 @@ jobs:
       - name: Vet
         run: go vet ./...
 
+      # The comparison's own test times small programs with it, and skips itself on a runner without it.
+      - name: Install hyperfine
+        if: ${{ !cancelled() && runner.os == 'Linux' }}
+        run: sudo apt-get install --yes hyperfine
+
       - name: Test
         if: ${{ !cancelled() }}
         shell: bash

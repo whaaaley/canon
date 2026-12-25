@@ -12,7 +12,7 @@ import (
 )
 
 func TestRunReportsAllToolsAndLoad(t *testing.T) {
-	for _, program := range []string{"git", "rsync"} {
+	for _, program := range []string{"git", "hyperfine", "rsync"} {
 		if _, err := exec.LookPath(program); err != nil {
 			t.Skipf("comparison requires %s", program)
 		}
