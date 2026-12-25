@@ -40,8 +40,10 @@ func useThisCanon(t *testing.T, beside ...string) {
 	if runtime.GOOS == "windows" {
 		name += ".exe"
 	}
-	if err := os.Symlink(program, filepath.Join(bin, name)); err != nil {
-		t.Fatal(err)
+	if os.Link(program, filepath.Join(bin, name)) != nil {
+		if err := os.Symlink(program, filepath.Join(bin, name)); err != nil {
+			t.Fatal(err)
+		}
 	}
 	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
 }
