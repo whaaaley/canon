@@ -11,7 +11,22 @@ why = "Each project's CI runs its own checks and builds; via, canon, treescan an
 verdict = "project"
 behavior = "which checks each project's CI runs"
 
-[[files.".github/workflows/check.yaml".ff536aeb5af9]]
+[[files.".github/workflows/check.yaml".6b022acae01a]]
+why = "Each project's CI runs its own checks and builds; via, canon, treescan and countersign test on Linux, macOS and Windows in a job of their own."
+verdict = "project"
+behavior = "which checks each project's CI runs"
+
+[[files.".github/workflows/check.yaml".85fa16452f4a]]
+why = "Each project's CI runs its own checks and builds; via, canon, treescan and countersign test on Linux, macOS and Windows in a job of their own."
+verdict = "project"
+behavior = "which checks each project's CI runs"
+
+[[files.".github/workflows/check.yaml".ab08e42310bb]]
+why = "Each project's CI runs its own checks and builds; via, canon, treescan and countersign test on Linux, macOS and Windows in a job of their own."
+verdict = "project"
+behavior = "which checks each project's CI runs"
+
+[[files.".github/workflows/check.yaml".c5aff5994aca]]
 why = "Each project's CI runs its own checks and builds; via, canon, treescan and countersign test on Linux, macOS and Windows in a job of their own."
 verdict = "project"
 behavior = "which checks each project's CI runs"
