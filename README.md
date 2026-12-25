@@ -293,6 +293,7 @@ main.go                       entry point, passes arguments to cli.Run
 .canon/                       canon's own rules, split by topic, its folder layout included
 .hooks/                       the maintainer's Git hooks
 .parity/                      which files canon keeps in step with its sibling projects
+countersign.toml              the checks, hooks, workflows and rules only the maintainer may approve changes to
 .gitattributes                checks every text file out with LF line endings, on every platform
 docs/
   reference.md                full rule syntax, semantics, and diagnostics
