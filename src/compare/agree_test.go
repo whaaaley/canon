@@ -6,6 +6,7 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -14,7 +15,7 @@ import (
 )
 
 func TestMain(m *testing.M) {
-	if filepath.Base(os.Args[0]) == "canon" {
+	if strings.TrimSuffix(filepath.Base(os.Args[0]), ".exe") == "canon" {
 		dir, err := os.Getwd()
 		if err != nil {
 			os.Exit(2)
@@ -24,26 +25,29 @@ func TestMain(m *testing.M) {
 	os.Exit(m.Run())
 }
 
-func useThisCanon(t *testing.T) {
+func useThisCanon(t *testing.T, beside ...string) {
 	t.Helper()
+	for _, program := range beside {
+		if _, err := exec.LookPath(program); err != nil {
+			t.Skipf("agreement requires %s on PATH", program)
+		}
+	}
 	program, err := os.Executable()
 	if err != nil {
 		t.Fatal(err)
 	}
-	bin := t.TempDir()
-	if err := os.Symlink(program, filepath.Join(bin, "canon")); err != nil {
+	bin, name := t.TempDir(), "canon"
+	if runtime.GOOS == "windows" {
+		name += ".exe"
+	}
+	if err := os.Symlink(program, filepath.Join(bin, name)); err != nil {
 		t.Fatal(err)
 	}
 	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
 }
 
 func TestToolsAgreeOnSharedChecks(t *testing.T) {
-	useThisCanon(t)
-	for _, program := range []string{"canon", "alint", "ast-grep"} {
-		if _, err := exec.LookPath(program); err != nil {
-			t.Skipf("agreement requires %s on PATH", program)
-		}
-	}
+	useThisCanon(t, "alint", "ast-grep")
 	dir := t.TempDir()
 	files := map[string]string{
 		"a.go":     "package main\n",
@@ -152,12 +156,7 @@ func astGrepPairs(t *testing.T, dir string) []string {
 }
 
 func TestToolsAgreeOnCodeChecks(t *testing.T) {
-	useThisCanon(t)
-	for _, program := range []string{"canon", "ast-grep"} {
-		if _, err := exec.LookPath(program); err != nil {
-			t.Skipf("agreement requires %s on PATH", program)
-		}
-	}
+	useThisCanon(t, "ast-grep")
 	dir := t.TempDir()
 	files := map[string]string{
 		"panic.go":   "package main\nfunc f() { panic(\"x\") }\n",
