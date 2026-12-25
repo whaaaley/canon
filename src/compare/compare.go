@@ -4,6 +4,7 @@ import (
 	"debug/buildinfo"
 	"encoding/json"
 	"fmt"
+	"math"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -12,7 +13,6 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"time"
 )
 
 type check struct {
@@ -221,17 +221,18 @@ func measure(name, dir, scratch string, runs int, tools []tool, checks []check) 
 			fail(fmt.Sprintf("compare: %s exited %d in %s:\n%s", t.name, code, name, text))
 		}
 	}
-	seconds := make([][]float64, len(tools))
-	mib := make([][]float64, len(tools))
-	for range runs + 1 {
-		for i, t := range tools {
-			seconds[i] = append(seconds[i], timeWall(dir, t.run)*1000)
-			mib[i] = append(mib[i], measureRSS(dir, scratch, t.run))
-		}
-	}
+	commands := make([][]string, len(tools))
 	for i, t := range tools {
+		commands[i] = t.run
+	}
+	times := hyperfine(dir, scratch, runs, commands)
+	for i, t := range tools {
+		mib := make([]float64, runs)
+		for n := range mib {
+			mib[n] = measureRSS(dir, scratch, t.run)
+		}
 		version, commit := versionOf(t)
-		r := row{t.name, version, commit, spreadOf(seconds[i][1:]), spreadOf(mib[i][1:])}
+		r := row{t.name, version, commit, spreadOf(times[i]), spreadOf(mib)}
 		w.Rows = append(w.Rows, r)
 		fmt.Fprintf(os.Stderr, "%s: %s %.1f ms %.1f MiB\n", name, t.name, r.Time.Median, r.Memory.Median)
 	}
@@ -286,12 +287,53 @@ func cleanConfigs(dir string) {
 	_ = os.RemoveAll(filepath.Join(dir, "sgrules"))
 }
 
-func timeWall(dir string, args []string) float64 {
-	cmd := exec.Command(args[0], args[1:]...)
-	cmd.Dir = dir
-	start := time.Now()
-	runMeasured(cmd, args[0])
-	return time.Since(start).Seconds()
+func hyperfine(dir, scratch string, runs int, commands [][]string) [][]float64 {
+	file := filepath.Join(scratch, "times.json")
+	args := []string{"--shell=none", "--output=pipe", "--ignore-failure", "--style=basic", "--warmup=1", "--runs", strconv.Itoa(runs), "--export-json", file}
+	for _, command := range commands {
+		args = append(args, quoted(command))
+	}
+	cmd := exec.Command("hyperfine", args...)
+	cmd.Dir, cmd.Stdout, cmd.Stderr = dir, os.Stderr, os.Stderr
+	must(cmd.Run())
+	text, err := os.ReadFile(file)
+	must(err)
+	times, err := milliseconds(text)
+	must(err)
+	return times
+}
+
+func milliseconds(text []byte) ([][]float64, error) {
+	var timed struct {
+		Results []struct {
+			Command string    `json:"command"`
+			Times   []float64 `json:"times"`
+			Codes   []int     `json:"exit_codes"`
+		} `json:"results"`
+	}
+	if err := json.Unmarshal(text, &timed); err != nil {
+		return nil, err
+	}
+	var all [][]float64
+	for _, r := range timed.Results {
+		if slices.ContainsFunc(r.Codes, func(code int) bool { return code != r.Codes[0] }) {
+			return nil, fmt.Errorf("%s did not end the same way each time: %v", r.Command, r.Codes)
+		}
+		ms := make([]float64, len(r.Times))
+		for i, seconds := range r.Times {
+			ms[i] = math.Round(seconds*1e6) / 1e3
+		}
+		all = append(all, ms)
+	}
+	return all, nil
+}
+
+func quoted(command []string) string {
+	words := make([]string, len(command))
+	for i, word := range command {
+		words[i] = "'" + strings.ReplaceAll(word, "'", `'\''`) + "'"
+	}
+	return strings.Join(words, " ")
 }
 
 func measureRSS(dir, scratch string, args []string) float64 {

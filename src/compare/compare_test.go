@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -248,5 +249,24 @@ func TestSpreadOfTakesTheMiddle(t *testing.T) {
 		if got := spreadOf(c.values); got != c.want {
 			t.Errorf("spreadOf(%v) is %v, want %v", c.values, got, c.want)
 		}
+	}
+}
+
+func TestMillisecondsReadsEachRunOfEachCommand(t *testing.T) {
+	got, err := milliseconds([]byte(`{"results":[{"command":"a","times":[0.0015,0.0020004],"exit_codes":[1,1]},{"command":"b","times":[1],"exit_codes":[0]}]}`))
+	if want := "[[1.5 2] [1000]]"; err != nil || fmt.Sprint(got) != want {
+		t.Fatalf("milliseconds gives %v and %v, want %s", got, err, want)
+	}
+}
+
+func TestMillisecondsRefusesACommandThatEndsDifferently(t *testing.T) {
+	if got, err := milliseconds([]byte(`{"results":[{"command":"a","times":[1,1],"exit_codes":[0,2]}]}`)); err == nil {
+		t.Fatalf("milliseconds gives %v for a command that failed once", got)
+	}
+}
+
+func TestQuotedKeepsEachWordWhole(t *testing.T) {
+	if got, want := quoted([]string{"a b", "it's"}), `'a b' 'it'\''s'`; got != want {
+		t.Fatalf("quoted gives %s, want %s", got, want)
 	}
 }

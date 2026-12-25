@@ -90,10 +90,10 @@ scripts/bench-compare.sh "$(command -v alint)" "$(command -v ast-grep)"
 It then rewrites `results.json` and its two charts: `results-time.svg` and `results-memory.svg`, each showing the nine text checks all three tools run, then the code patterns only canon and ast-grep run.
 `go run ./src/compare --draw` draws both charts again from `results.json` without measuring.
 `scripts/loc.sh` rewrites `results-size.svg`, counting the lines of code of canon and of alint and ast-grep at the tags its settings line names; pass a folder to write the chart there instead.
-`scripts/bench-compare.sh` needs `rsync` and GNU time: `/usr/bin/time` on Linux, or `gtime` from Homebrew's `gnu-time` on macOS.
-`src/compare` copies tracked files, generates the large tree, writes each tool's rules into the copy, warms the file cache with one untimed run, and times `BENCH_RUNS` runs (15 by default).
+`scripts/bench-compare.sh` needs `rsync`, [hyperfine](https://github.com/sharkdp/hyperfine) and GNU time: `/usr/bin/time` on Linux, or `gtime` from Homebrew's `gnu-time` on macOS.
+`src/compare` copies tracked files, generates the large tree, writes each tool's rules into the copy, and has hyperfine time `BENCH_RUNS` runs of each tool (15 by default), after one that warms the file cache.
 Each run is its own process, so memory is the whole peak, including each tool's runtime.
-Memory is read through GNU time, because a process Linux forks inherits its parent's peak memory, which would add `src/compare`'s own Go heap to every tool.
+Memory is read through GNU time over as many runs, because a process Linux forks inherits its parent's peak memory, which would add `src/compare`'s own Go heap to every tool.
 On Linux, `src/compare` turns off transparent huge pages for the tools it runs, since whether a process is given one 2 MiB page more or less would otherwise move its peak memory by 2 MiB from run to run.
 
 When the charts change, commit `results.json` and the three `results-*.svg` files first.
