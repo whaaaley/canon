@@ -1,12 +1,12 @@
 [files]
 [files.".github/workflows/check.yaml"]
 
-[[files.".github/workflows/check.yaml".9dab0108fdf0]]
+[[files.".github/workflows/check.yaml".67dd57de9c22]]
 why = "These jobs check canon alone: its cgo build, library coverage, rules, charts and tests on three systems."
 verdict = "project"
 behavior = "canon's CI checks its cgo build, coverage, rules and charts on three systems"
 
-[[files.".github/workflows/check.yaml".b4b795f9fbd3]]
+[[files.".github/workflows/check.yaml".9dab0108fdf0]]
 why = "These jobs check canon alone: its cgo build, library coverage, rules, charts and tests on three systems."
 verdict = "project"
 behavior = "canon's CI checks its cgo build, coverage, rules and charts on three systems"
@@ -104,7 +104,7 @@ why = "Each project's checks differ by what it builds and tests; the github func
 verdict = "project"
 behavior = "scripts/check runs canon's own lint, test and rule checks"
 
-[[files."scripts/check".0eed8ede8f04]]
+[[files."scripts/check".1c038be24101]]
 why = "Each project's checks differ by what it builds and tests; the github function is the same in every project."
 verdict = "project"
 behavior = "scripts/check runs canon's own lint, test and rule checks"

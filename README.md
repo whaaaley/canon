@@ -246,7 +246,7 @@ Parsing every file for the code patterns, it peaks at 10.9 MiB against ast-grep'
 
 ### Size
 
-<img src="results-size.svg?v=fe1a0d7" width="100%" alt="Lines of code of canon, alint and ast-grep">
+<img src="results-size.svg?v=e422d0f" width="100%" alt="Lines of code of canon, alint and ast-grep">
 
 `scripts/loc.sh` counts each project's lines of code, tests included, without blanks, comments or generated code, at the versions the other charts time.
 canon covers most of what the other two check, and adds clash detection, as [Compared with other tools](#compared-with-other-tools) sets out, yet it is under a twentieth of alint's size and under a third of ast-grep's.
@@ -293,7 +293,7 @@ main.go                       entry point, passes arguments to cli.Run
 .canon/                       canon's own rules, split by topic, its folder layout included
 .hooks/                       the maintainer's Git hooks
 .parity/                      which files canon keeps in step with its sibling projects
-countersign.toml              the checks, hooks, workflows and rules only the maintainer may approve changes to
+countersign.toml              the checks and hooks only the maintainer may approve changes to
 .gitattributes                checks every text file out with LF line endings, on every platform
 docs/
   reference.md                full rule syntax, semantics, and diagnostics
@@ -324,9 +324,7 @@ results-memory.svg            the peak memory chart, drawn from results.json
 results-size.svg              the lines-of-code chart, written by scripts/loc.sh
 assets/                       README header graphic
 scripts/                      check, bench-compare.sh, compared and loc.sh
-.github/
-  actions/go/                 sets up Go in a workflow, and keeps its build and test results between runs
-  workflows/                  check.yaml and release.yaml
+.github/workflows/            check.yaml runs the checks, and release.yaml releases main once they pass
 ```
 
 ## Testing instructions
