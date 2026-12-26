@@ -21,6 +21,12 @@ For any other pair, canon first tries the shortest text the required claim allow
 A file lacking the literal every match of a pattern needs is never run through the pattern.
 A `sync` pattern that starts a line with a literal is tried only at lines starting with it, and one that never spans lines runs only on the lines holding its literal.
 
+## A case-insensitive pattern skipped in the same way
+
+A case-insensitive pattern passes over a file that holds none of the texts one of which every match needs, compared without case.
+For `(?i)pancake|waffle` those are `pancake` and `waffle`.
+The letters `s` and `k` also match the long s (U+017F) and the Kelvin sign (U+212A), so a needed text with either letter never skips a file that holds one of those two.
+
 ## A claim run only on lines that could match
 
 A `matches` claim that never spans lines runs only on the lines holding a text every match needs.

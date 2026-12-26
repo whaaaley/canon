@@ -8,8 +8,8 @@ func (r *Regexp) Match(b []byte) bool {
 		return bytes.Contains(b, r.literal)
 	case r.lineNeeds() != nil:
 		return r.matchLines(b)
-	case r.fold:
-		if !containsFold(b, r.need, r.skips) {
+	case r.folds != nil:
+		if !r.holdsFold(b) {
 			return false
 		}
 	case !bytes.Contains(b, r.search):
@@ -19,7 +19,6 @@ func (r *Regexp) Match(b []byte) bool {
 }
 
 func (r *Regexp) matchLines(text []byte) bool {
-	re := r.regexp()
 	var next [maxNeeds]int
 	for i := range r.lines {
 		next[i] = -2
@@ -51,7 +50,7 @@ func (r *Regexp) matchLines(text []byte) bool {
 		if j := bytes.IndexByte(text[found:], '\n'); j >= 0 {
 			lineEnd = found + j
 		}
-		if re.Match(text[lineStart:lineEnd]) {
+		if r.regexp().Match(text[lineStart:lineEnd]) {
 			return true
 		}
 		if lineEnd == len(text) {
@@ -59,6 +58,15 @@ func (r *Regexp) matchLines(text []byte) bool {
 		}
 		start = lineEnd + 1
 	}
+}
+
+func (r *Regexp) holdsFold(text []byte) bool {
+	for _, need := range r.folds {
+		if containsFold(text, need.text, need.skips) {
+			return true
+		}
+	}
+	return r.odd && (bytes.Contains(text, longS) || bytes.Contains(text, kelvin))
 }
 
 func containsFold(text []byte, need string, skips []int) bool {

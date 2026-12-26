@@ -198,6 +198,8 @@ func FuzzMatchesRegexp(f *testing.F) {
 	for _, seed := range [][2]string{
 		{"(?m)^func (\\w+)\\(", "func a(\nfunc b("},
 		{"(?i)pastry", "PAſTRY"},
+		{"(?i)pancake|waffle", "PANCAKE"},
+		{"(?i)[İi]cd|xyz", "İcd"},
 		{"(?m)(Kind|kind) ?== ?\"", "kind == \"x\""},
 		{"(?ms)^a(.*?)^b$", "a\nx\nb"},
 		{"\\Afoo", "foo\nfoo"},
@@ -304,4 +306,56 @@ func mustCompile(pattern string) *Regexp {
 		panic(err)
 	}
 	return r
+}
+
+func TestFoldedSkipsWithoutMatching(t *testing.T) {
+	for pattern, text := range map[string]string{
+		"(?i)pastry":                       "past, stry and try",
+		"(?i)kitchen":                      "itchen",
+		"(?i)pancake|waffle":               "a plain page",
+		"(?i)\\bpan ?cakes?|waffle":        "pan, cake and waf",
+		"(?i)(?:^|\\s+)(?:pan|pot)\\s+lid": "a lid",
+		"(?i)[ab]cd|xyz":                   "cd, ac and xy",
+		"(?i)older[ ](sheet|page)":         "an old page",
+		"ABC(?i:kitchen)":                  "kitchen",
+		"(?i)crème brûlée":                 "a br and a cr",
+		"(?i)\u017fide|x[k]y|[s]un":        "ide and xy",
+	} {
+		re := mustCompile("(?m)" + pattern)
+		if re.Match([]byte(text)) {
+			t.Errorf("%q matches %q", pattern, text)
+		}
+		if re.plain.Load() != nil {
+			t.Errorf("%q ran on %q, which holds no text it needs", pattern, text)
+		}
+	}
+}
+
+func TestFoldedSetsMatchRegexp(t *testing.T) {
+	inputs := []string{"PANCAKE", "pan cakes", "WAFFLE", "pan\ncake", "PANCA\u212aE", "WAFFLES", "pan\n\nlid", "POT LID", "acd", "BCD", "xYz", "x\u212ay", "\u017fide", "side", "\u017fun", "pa\u017ftry", "older page", "OLDER SHEET", "Crème BRÛLÉE", "Écd", "èCD", "İcd", "Waffle", "waffle", "no match", ""}
+	for _, pattern := range []string{"(?i)pancake|waffle", "(?i)\\bpan ?cakes?|waffle", "(?i)(?:^|\\s+)(?:pan|pot)\\s+lid", "(?i)[ab]cd|xyz", "(?i)[éè]cd|xyz", "(?i)[İi]cd|xyz", "(?i)older[ ](sheet|page)", "(?i)crème brûlée", "(?i)\u017fide|x[k]y|[s]un", "(?i)pastry|é", "Waffle|(?i)pancake"} {
+		rx, re := regexp.MustCompile("(?m)"+pattern), mustCompile("(?m)"+pattern)
+		for _, input := range inputs {
+			if got, want := re.Match([]byte(input)), rx.MatchString(input); got != want {
+				t.Errorf("%q on %q: got %v, want %v", pattern, input, got, want)
+			}
+		}
+	}
+}
+
+func TestFoldedRunsOnLettersBeyondASCII(t *testing.T) {
+	for pattern, text := range map[string]string{
+		"(?i)pastry":        "a \u017f alone",
+		"(?i)kitchen":       "a \u212a alone",
+		"(?i)pancake|sauce": "a \u212a alone",
+		"(?i)sauce|waffle":  "a \u017f alone",
+	} {
+		re := mustCompile("(?m)" + pattern)
+		if re.Match([]byte(text)) {
+			t.Errorf("%q matches %q", pattern, text)
+		}
+		if re.plain.Load() == nil {
+			t.Errorf("%q never ran on %q", pattern, text)
+		}
+	}
 }

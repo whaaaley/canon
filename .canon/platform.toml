@@ -142,7 +142,7 @@ A scan of more than 512 files raises the processors to the machine's count, up t
 On 10,000 files every check must parse, ten workers took 0.33 s and 14.3 MB against eight's 0.37 s and 14.1 MB, and ast-grep's 0.36 s and 14.4 MB; twelve were no faster and used more memory than ast-grep.
 Compile parses each pattern, which refuses every pattern regexp.Compile refuses, and builds the regexp and the search machine only once a file or a search needs them, since the shortest-text prefilter leaves many regexps unrun.
 The regexp is stored with a compare-and-swap, so workers that need it at once build it safely and all keep the first.
-The case-folded prefilter searches with a KMP table built once per pattern, so it neither copies a file's text nor retries the literal at every byte.
+The case-folded prefilter searches with a KMP table built once per needed text, so it neither copies a file's text nor retries the literal at every byte.
 """
 
 [[rule.rejected]]

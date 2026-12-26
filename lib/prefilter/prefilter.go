@@ -17,8 +17,8 @@ type Regexp struct {
 	literal   []byte
 	need      string
 	search    []byte
-	fold      bool
-	skips     []int
+	folds     []folded
+	odd       bool
 	tree      *syntax.Regexp
 	once      sync.Once
 	lines     [][]byte
@@ -28,6 +28,11 @@ type Regexp struct {
 	lineNeed  []byte
 	plain     atomic.Pointer[regexp.Regexp]
 	anchored  atomic.Pointer[regexp.Regexp]
+}
+
+type folded struct {
+	text  string
+	skips []int
 }
 
 func Compile(pattern string) (*Regexp, error) {
@@ -44,24 +49,50 @@ func Compile(pattern string) (*Regexp, error) {
 		}
 		return r, nil
 	}
-	r.need, r.fold = needed(simplified)
+	r.need = needed(simplified)
 	r.search = []byte(r.need)
-	if r.fold {
-		r.skips = failures(r.need)
+	newline := holdsNewline(simplified)
+	if foldsCase(simplified) {
+		r.findFolds(simplified, newline)
 	}
 	if usesText(simplified) {
 		return r, nil
 	}
-	newline := holdsNewline(simplified)
 	if prefix, ok := linePrefix(simplified); ok {
 		r.prefix, r.multiline = []byte(prefix), newline
-	} else if r.need != "" && !r.fold && !newline {
+	} else if r.need != "" && !newline {
 		r.lineNeed = []byte(r.need)
 	}
-	if !r.fold && !newline {
+	if r.folds == nil && !newline {
 		r.tree = simplified
 	}
 	return r, nil
+}
+
+const rareNeed = 3
+
+var (
+	longS  = []byte("ſ")
+	kelvin = []byte("\u212a")
+)
+
+func (r *Regexp) findFolds(re *syntax.Regexp, newline bool) {
+	plain := len(r.need)
+	if !newline {
+		plain = max(plain, shortest(neededSet(re, false)))
+	}
+	set := neededSet(re, true)
+	if plain >= rareNeed || shortest(set) <= plain {
+		return
+	}
+	for _, text := range set {
+		r.folds = append(r.folds, folded{text, failures(text)})
+		r.odd = r.odd || strings.ContainsAny(text, "ks")
+	}
+}
+
+func foldsCase(re *syntax.Regexp) bool {
+	return re.Op == syntax.OpLiteral && re.Flags&syntax.FoldCase != 0 || slices.ContainsFunc(re.Sub, foldsCase)
 }
 
 func (r *Regexp) lineNeeds() [][]byte {
@@ -73,7 +104,7 @@ func (r *Regexp) lineNeeds() [][]byte {
 
 func (r *Regexp) findLineNeeds() {
 	needs := []string{r.need}
-	if set := neededSet(r.tree); shortest(set) > len(r.need) {
+	if set := neededSet(r.tree, false); shortest(set) > len(r.need) {
 		needs = set
 	}
 	if shortest(needs) > 0 {
@@ -185,12 +216,15 @@ func (r *Regexp) onLines(b []byte, n int) [][]int {
 
 const maxNeeds = 16
 
-func exactSet(re *syntax.Regexp) ([]string, bool) {
+func exactSet(re *syntax.Regexp, fold bool) ([]string, bool) {
 	switch re.Op {
 	case syntax.OpEmptyMatch:
 		return []string{""}, true
 	case syntax.OpLiteral:
 		text := string(re.Rune)
+		if fold {
+			return []string{strings.ToLower(text)}, !strings.ContainsFunc(text, notASCII)
+		}
 		if re.Flags&syntax.FoldCase != 0 || strings.ContainsRune(text, utf8.RuneError) {
 			return nil, false
 		}
@@ -202,14 +236,23 @@ func exactSet(re *syntax.Regexp) ([]string, bool) {
 				if len(out) == maxNeeds || r == '\n' || r == utf8.RuneError {
 					return nil, false
 				}
-				out = append(out, string(r))
+				one := r
+				if fold {
+					one = lowest(r)
+				}
+				if fold && notASCII(one) {
+					return nil, false
+				}
+				if text := string(one); !slices.Contains(out, text) {
+					out = append(out, text)
+				}
 			}
 		}
 		return out, len(out) > 0
 	case syntax.OpCapture:
-		return exactSet(re.Sub[0])
+		return exactSet(re.Sub[0], fold)
 	case syntax.OpQuest:
-		sub, ok := exactSet(re.Sub[0])
+		sub, ok := exactSet(re.Sub[0], fold)
 		if !ok || len(sub) == maxNeeds {
 			return nil, false
 		}
@@ -217,7 +260,7 @@ func exactSet(re *syntax.Regexp) ([]string, bool) {
 	case syntax.OpAlternate:
 		var out []string
 		for _, sub := range re.Sub {
-			set, ok := exactSet(sub)
+			set, ok := exactSet(sub, fold)
 			if !ok || len(out)+len(set) > maxNeeds {
 				return nil, false
 			}
@@ -227,7 +270,7 @@ func exactSet(re *syntax.Regexp) ([]string, bool) {
 	case syntax.OpConcat:
 		out := []string{""}
 		for _, sub := range re.Sub {
-			set, ok := exactSet(sub)
+			set, ok := exactSet(sub, fold)
 			if !ok {
 				return nil, false
 			}
@@ -253,17 +296,21 @@ func product(a, b []string) []string {
 	return out
 }
 
-func neededSet(re *syntax.Regexp) []string {
-	if set, ok := exactSet(re); ok {
+func neededSet(re *syntax.Regexp, fold bool) []string {
+	if set, ok := exactSet(re, fold); ok {
 		return withoutEmpty(set)
 	}
 	switch re.Op {
+	case syntax.OpLiteral:
+		if fold {
+			return longestRun(re.Rune)
+		}
 	case syntax.OpCapture, syntax.OpPlus:
-		return neededSet(re.Sub[0])
+		return neededSet(re.Sub[0], fold)
 	case syntax.OpAlternate:
 		var out []string
 		for _, sub := range re.Sub {
-			set := neededSet(sub)
+			set := neededSet(sub, fold)
 			if set == nil || len(out)+len(set) > maxNeeds {
 				return nil
 			}
@@ -279,7 +326,7 @@ func neededSet(re *syntax.Regexp) []string {
 		}
 		run := []string{""}
 		for _, sub := range re.Sub {
-			if set, ok := exactSet(sub); ok {
+			if set, ok := exactSet(sub, fold); ok {
 				if joined := product(run, set); joined != nil {
 					run = joined
 					continue
@@ -289,7 +336,7 @@ func neededSet(re *syntax.Regexp) []string {
 				continue
 			}
 			consider(run)
-			consider(neededSet(sub))
+			consider(neededSet(sub, fold))
 			run = []string{""}
 		}
 		consider(run)
@@ -364,42 +411,51 @@ func shift(m []int, by int) []int {
 	return m
 }
 
-func needed(re *syntax.Regexp) (string, bool) {
+func needed(re *syntax.Regexp) string {
 	switch re.Op {
 	case syntax.OpLiteral:
 		text := string(re.Rune)
-		if strings.ContainsRune(text, utf8.RuneError) {
-			return "", false
+		if re.Flags&syntax.FoldCase != 0 || strings.ContainsRune(text, utf8.RuneError) {
+			return ""
 		}
-		if re.Flags&syntax.FoldCase == 0 {
-			return text, false
-		}
-		var longest []rune
-		start := 0
-		for i, r := range re.Rune {
-			if r >= utf8.RuneSelf || strings.ContainsRune("kKsS", r) {
-				if i-start > len(longest) {
-					longest = re.Rune[start:i]
-				}
-				start = i + 1
-			}
-		}
-		if len(re.Rune)-start > len(longest) {
-			longest = re.Rune[start:]
-		}
-		return strings.ToLower(string(longest)), len(longest) != 0
+		return text
 	case syntax.OpCapture:
 		return needed(re.Sub[0])
 	case syntax.OpConcat:
-		best, fold := "", false
+		best := ""
 		for _, sub := range re.Sub {
-			if text, f := needed(sub); len(text) > len(best) {
-				best, fold = text, f
+			if text := needed(sub); len(text) > len(best) {
+				best = text
 			}
 		}
-		return best, fold
+		return best
 	}
-	return "", false
+	return ""
+}
+
+func notASCII(r rune) bool { return r >= utf8.RuneSelf }
+
+func lowest(r rune) rune {
+	switch r {
+	case 'ſ':
+		return 's'
+	case '\u212a':
+		return 'k'
+	}
+	if 'A' <= r && r <= 'Z' {
+		return r + 'a' - 'A'
+	}
+	return r
+}
+
+func longestRun(runes []rune) []string {
+	longest := ""
+	for _, run := range strings.FieldsFunc(string(runes), notASCII) {
+		if len(run) > len(longest) {
+			longest = run
+		}
+	}
+	return withoutEmpty([]string{strings.ToLower(longest)})
 }
 
 func failures(need string) []int {
