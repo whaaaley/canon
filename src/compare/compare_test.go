@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"runtime/debug"
 	"strings"
 	"testing"
@@ -189,8 +190,9 @@ func TestKeep(t *testing.T) {
 }
 
 func TestRefusesWhenBusy(t *testing.T) {
+	load := maxLoad(runtime.GOOS, runtime.NumCPU()) + 1
 	if os.Getenv("COMPARE_BUSY_CHILD") == "1" {
-		readLoad = func() float64 { return 3.0 }
+		readLoad = func() float64 { return load }
 		os.Args = []string{"compare", "x", "a", "b", "c", "d"}
 		main()
 		return
@@ -206,7 +208,7 @@ func TestRefusesWhenBusy(t *testing.T) {
 		return cmd.ProcessState.ExitCode(), string(out), err == nil
 	}
 	code, out, wrote := run("BENCH_ANY_LOAD=")
-	if code != 2 || !strings.Contains(out, "load is 3.00") || wrote {
+	if code != 2 || !strings.Contains(out, fmt.Sprintf("load is %.2f", load)) || wrote {
 		t.Fatalf("busy: exit %d, wrote results %v, output %q", code, wrote, out)
 	}
 	code, out, _ = run("BENCH_ANY_LOAD=1")
