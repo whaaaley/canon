@@ -192,7 +192,7 @@ FILES
     .canon/
         The rules split across .toml files, read in name order, in
         place of canon.toml; .canon/canon.toml holds version, ignore
-        and uses. canon refuses when both exist.
+        and uses. Canon refuses when both exist.
 
     <path>.toml
         A shared rules file that uses names by its path inside the
@@ -243,7 +243,7 @@ They were measured on Linux with 12 processors while other work kept the machine
 
 <img src="results-memory.svg?v=9bb2005" width="100%" alt="Peak memory of canon, alint and ast-grep on each workload">
 
-canon peaks at 11.7 MiB running the text checks on the generated files, against alint's 19.4 MiB and ast-grep's 17.4 MiB.
+Canon peaks at 11.7 MiB running the text checks on the generated files, against alint's 19.4 MiB and ast-grep's 17.4 MiB.
 Parsing every file for the code patterns, it peaks at 10.9 MiB against ast-grep's 14.1 MiB.
 
 ### Size
@@ -251,8 +251,8 @@ Parsing every file for the code patterns, it peaks at 10.9 MiB against ast-grep'
 <img src="results-size.svg?v=b172c62" width="100%" alt="Lines of code of canon, alint and ast-grep">
 
 `scripts/loc.sh` counts each project's lines of code, tests included, without blanks, comments or generated code, at the versions the other charts time.
-canon covers most of what the other two check, and adds clash detection, as [Compared with other tools](#compared-with-other-tools) sets out, yet it is under a twentieth of alint's size and under a third of ast-grep's.
-canon stays small enough for one person to read through and review in full.
+Canon covers most of what the other two check, and adds clash detection, as [Compared with other tools](#compared-with-other-tools) sets out, yet it is under a twentieth of alint's size and under a third of ast-grep's.
+Canon stays small enough for one person to read through and review in full.
 
 ### Limits the code works around
 
@@ -267,7 +267,7 @@ Canon's code holds no comments but upstream URLs, so the Go facts that shape it 
 
 alint and ast-grep differ from canon in what they check and offer, and `scripts/compared` tries each row of the table on all three:
 
-| Feature | canon | [alint](https://github.com/asamarts/alint) | [ast-grep](https://ast-grep.github.io) |
+| Feature | Canon | [alint](https://github.com/asamarts/alint) | [ast-grep](https://ast-grep.github.io) |
 | --- | --- | --- | --- |
 | Rules written in | TOML | YAML | YAML |
 | Forbidden text | yes | yes | yes |
@@ -293,6 +293,7 @@ alint and ast-grep differ from canon in what they check and offer, and `scripts/
 ```
 main.go                       entry point, passes arguments to cli.Run
 .canon/                       canon's own rules, split by topic, its folder layout included
+.canon-shared/                the canon rules shared word for word with the sibling projects
 .hooks/                       the maintainer's Git hooks
 .parity/                      which files canon keeps in step with its sibling projects
 countersign.toml              the checks and hooks only the maintainer may approve changes to
@@ -347,7 +348,7 @@ Run each check from the repository's root:
 
 `.github/workflows/release.yaml` runs [cadence](https://github.com/whaaaley/cadence), at the version it pins, once the checks pass:
 
-- cadence numbers the release from the Conventional Commits since the newest one: before 1.0.0 a `feat` or a breaking change raises the minor version, and anything else the patch.
+- Cadence numbers the release from the Conventional Commits since the newest one: before 1.0.0 a `feat` or a breaking change raises the minor version, and anything else the patch.
 - It tags the commit the checks ran on, and never moves or reuses a tag, because the Go module proxy caches each version for good.
 - The checks include `scripts/check chart`, which stops the release when `results.json` names no release, or another commit than its tag's, or when a README chart link is out of date.
   It cannot ask for the newest release there, since CI never reruns the benchmark: the charts are remeasured on a machine after a release, where the check does ask for the newest.

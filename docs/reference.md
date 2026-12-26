@@ -134,7 +134,7 @@ Edit a rule in place when it changes, update its `why`, and record turned-down a
 #### One file or a folder
 
 A project may split its rules across a `.canon/` folder in place of `canon.toml`, never both.
-canon reads every `.toml` file in `.canon/` in name order, `.canon/canon.toml` first, and enforces all of them as one rule set:
+Canon reads every `.toml` file in `.canon/` in name order, `.canon/canon.toml` first, and enforces all of them as one rule set:
 
 - every file starts with the same `version`;
 - `ignore`, `gitignore` and `uses` live only in `.canon/canon.toml`;
@@ -251,7 +251,7 @@ title = "No legacy handling"
 paths = ["src/**"]
 claims = [{ op = "not matches", pattern = "legacy" }]
 why = """
-canon reads only the current format.
+Canon reads only the current format.
 """
 ```
 
@@ -292,7 +292,7 @@ misses = ["func f() { recover() }"]
   | `html` | html, htm, xhtml | `yaml` | yaml, yml |
   | `json` | json | | |
 
-- canon built by a plain `go install` parses all eleven; a code pattern in any other language is refused.
+- Canon built by a plain `go install` parses all eleven; a code pattern in any other language is refused.
 - `$NAME` stands for one named node, `$$$NAME` for any run of nodes, and `$_` and `$$$` for either without a name; the same `$NAME` used twice must match the same text.
   Placeholders outside quotes and comments become names the grammar accepts, as ast-grep's `expando_char` makes them: `µ` in go, python and rust, `𐀀` in c, `_` in css, and `$` itself elsewhere.
   So `code` must not hold `µ` or `𐀀` where they stand for `$`, and in css `code` must not name what a placeholder becomes, as `_X` for `$X`; other names that start with `_`, such as the selector `._card`, stay literal.
@@ -408,7 +408,7 @@ Core packages hold business logic that regressions hit hardest.
 ```
 
 `path` is a `.json` or `.toml` file inside the project, written with `/`, and `at` lists the table keys leading to the value, outermost first.
-canon parses the file and compares the value with each rule on the key:
+Canon parses the file and compares the value with each rule on the key:
 
 ```
 "High coverage": test.coverage is 70 in package.json, and the rule allows >= 80
@@ -419,7 +419,7 @@ A whole JSON number that fits a signed 64-bit integer is compared digit for digi
 Any other JSON number is compared as a 64-bit float, the way a decimal in a rule is.
 It must equal the shortest decimal that names that float: `0.1` does, while `79.999999999999999` would become `80`, so it is a problem.
 A number with more digits than Go's rational parser takes, about a million after the point, is a problem too.
-canon names the number, or its first 40 characters when it is longer:
+Canon names the number, or its first 40 characters when it is longer:
 
 ```
 keys test.coverage: package.json holds 79.999999999999999 at jest > coverageThreshold > global > lines, which cannot be compared exactly
@@ -433,7 +433,7 @@ These are problems too, each starting with `keys <key>:`:
 - the file holds nothing at `at`, or holds something other than text, a number canon can compare, or a bool;
 - the key lists `values` and the file's value is not one of them.
 
-canon reads the value and never the tool's default, so a setting the file leaves out is reported.
+Canon reads the value and never the tool's default, so a setting the file leaves out is reported.
 A key no rule uses is not read, and neither is one used only by rules that a `[[skip]]`, an `if` or `unless`, or being shared leaves with no file to govern.
 YAML, JSON with comments and config files written as code are not read.
 

@@ -463,11 +463,11 @@ canon checks its own folder layout in canon.toml using Path checks, without a se
 
 [[rule]]
 title = "Root holds only canon's allowed folders"
-paths = ["*", "!.canon", "!.github", "!assets", "!docs", "!lib", "!scripts", "!src", "!fixtures", "!.hooks", "!.parity"]
+paths = ["*", "!.canon", "!.github", "!assets", "!docs", "!lib", "!scripts", "!src", "!fixtures", "!.hooks", "!.parity", "!.canon-shared"]
 kind = "dir"
 forbidden = true
 why = """
-The repository root holds only the ten tracked folders (.canon, .github, .hooks, .parity, assets, docs, lib, scripts, src and fixtures), .hooks holding the git hooks core.hooksPath points at and .parity what canon compares with its sibling repositories, beside ignored local tool state.
+The repository root holds only the eleven tracked folders (.canon, .canon-shared, .github, .hooks, .parity, assets, docs, lib, scripts, src and fixtures), .hooks holding the git hooks core.hooksPath points at and .parity what canon compares with its sibling repositories and .canon-shared the canon rules shared word for word with the sibling projects, beside ignored local tool state.
 Code from other projects arrives through go.mod, never copied in.
 """
 

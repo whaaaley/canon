@@ -49,7 +49,7 @@ FILES
     .canon/
         The rules split across .toml files, read in name order, in
         place of canon.toml; .canon/canon.toml holds version, ignore
-        and uses. canon refuses when both exist.
+        and uses. Canon refuses when both exist.
 
     <path>.toml
         A shared rules file that uses names by its path inside the

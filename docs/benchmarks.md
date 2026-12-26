@@ -47,7 +47,7 @@ A test in `src/compare` runs all three tools on one small tree and checks that t
 
 The text checks run on two trees: a copy of this repository, and 10,000 generated Go files in 20 folders, the same shape as `BenchmarkCheck/Wide`.
 
-canon and ast-grep also run three code patterns, which alint cannot match: calls to `panic(`, `$P.Fatal(` and `fmt.Print(`, where `$P` stands for any name.
+Canon and ast-grep also run three code patterns, which alint cannot match: calls to `panic(`, `$P.Fatal(` and `fmt.Print(`, where `$P` stands for any name.
 They run on two more trees of 10,000 generated Go files, neither of which breaks a rule:
 
 - files that lack the patterns' words, which canon skips without parsing;
@@ -65,7 +65,7 @@ The charts are measured on Linux, on an amd64 Intel Core i7-8700K with 12 thread
 
 | Tool | Platforms |
 | --- | --- |
-| canon | built from source with `go install` on any Unix Go supports or Windows; tested on Linux, macOS and Windows |
+| Canon | built from source with `go install` on any Unix Go supports or Windows; tested on Linux, macOS and Windows |
 | alint (v0.24.0) | release binaries for Linux, macOS and Windows, each on x86_64 and arm64 |
 | ast-grep (v0.51.4) | installed with Cargo, npm, pip or Homebrew, on Linux, macOS and Windows |
 
