@@ -6,6 +6,8 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="License: MIT"></a>
 </p>
 
+**Write down how your project works, and your coding agent is told when it breaks a rule.**
+
 Canon is a rule checker for coding agents.
 Canon checks a project's rules against each other from the rules alone, and against the files.
 An agent that breaks a rule the project wrote down is told which rule and why, and most pairs of rules that cannot both hold are caught before any file is read.
