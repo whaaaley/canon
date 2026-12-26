@@ -32,7 +32,7 @@ verdict = "project"
 behavior = "canon's CI checks its cgo build, coverage, rules and charts on three systems"
 [files.".github/workflows/release.yaml"]
 
-[[files.".github/workflows/release.yaml".be7cfe5b1c23]]
+[[files.".github/workflows/release.yaml".db8da1d921b5]]
 why = "Only canon ships a binary for each platform; the others are installed with go install."
 verdict = "project"
 behavior = "canon's release carries a binary for each platform"
@@ -140,7 +140,7 @@ why = "Each project's comparison table names its own competitors, so the command
 verdict = "project"
 behavior = "which tools and rows scripts/compared tries"
 
-[[files."scripts/compared".a5e3ac98908f]]
+[[files."scripts/compared".7db565d6dfb4]]
 why = "Each project's comparison table names its own competitors, so the commands tried and the results expected differ."
 verdict = "project"
 behavior = "which tools and rows scripts/compared tries"

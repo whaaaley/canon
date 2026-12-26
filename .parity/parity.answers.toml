@@ -47,7 +47,7 @@ verdict = "project"
 behavior = "canon's CI runs canon's own checks"
 [files.".github/workflows/release.yaml"]
 
-[[files.".github/workflows/release.yaml".be7cfe5b1c23]]
+[[files.".github/workflows/release.yaml".db8da1d921b5]]
 why = "Only canon ships a binary for each platform, and only saga a Linux archive; the others are installed with go install."
 verdict = "project"
 behavior = "canon's release carries no files"
@@ -58,6 +58,11 @@ why = "Each project ignores the shared local files plus the folders only it make
 verdict = "project"
 behavior = "which local files git leaves out, and which scripts the project runs"
 [files."docs/benchmarks.md"]
+
+[[files."docs/benchmarks.md".014ece19a26a]]
+why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
+verdict = "project"
+behavior = "what each project's long-form docs say"
 
 [[files."docs/benchmarks.md".0369821d0c45]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
@@ -90,11 +95,6 @@ verdict = "project"
 behavior = "what each project's long-form docs say"
 
 [[files."docs/benchmarks.md".4e66ff40dd4b]]
-why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
-verdict = "project"
-behavior = "what each project's long-form docs say"
-
-[[files."docs/benchmarks.md".80831fce7586]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"
@@ -516,11 +516,6 @@ why = "Each project's comparison table names its own competitors, so the command
 verdict = "project"
 behavior = "which tools and rows scripts/compared tries"
 
-[[files."scripts/compared".2d4219059634]]
-why = "Each project's comparison table names its own competitors, so the commands tried and the results expected differ."
-verdict = "project"
-behavior = "which tools and rows scripts/compared tries"
-
 [[files."scripts/compared".3b249751ed01]]
 why = "Each project's comparison table names its own competitors, so the commands tried and the results expected differ."
 verdict = "project"
@@ -546,7 +541,12 @@ why = "Each project's comparison table names its own competitors, so the command
 verdict = "project"
 behavior = "which tools and rows scripts/compared tries"
 
-[[files."scripts/compared".7f9fcbb0a93f]]
+[[files."scripts/compared".96de74d8a3b0]]
+why = "Each project's comparison table names its own competitors, so the commands tried and the results expected differ."
+verdict = "project"
+behavior = "which tools and rows scripts/compared tries"
+
+[[files."scripts/compared".a16125aa7272]]
 why = "Each project's comparison table names its own competitors, so the commands tried and the results expected differ."
 verdict = "project"
 behavior = "which tools and rows scripts/compared tries"

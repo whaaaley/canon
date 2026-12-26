@@ -265,7 +265,7 @@ Canon's code holds no comments but upstream URLs, so the Go facts that shape it 
 
 ## Compared with other tools
 
-alint and ast-grep differ from canon in what they check and offer, and `scripts/compared` tries each row of the table on all three:
+Both alint and ast-grep differ from canon in what they check and offer, and `scripts/compared` tries each row of the table on all three:
 
 | Feature | Canon | [alint](https://github.com/asamarts/alint) | [ast-grep](https://ast-grep.github.io) |
 | --- | --- | --- | --- |
@@ -283,9 +283,9 @@ alint and ast-grep differ from canon in what they check and offer, and `scripts/
 
 ## Prior art
 
-- [konsistent](https://github.com/vercel-labs/konsistent) states a repository's layout as conventions over path patterns with captures, such as "every component has a test beside it".
+- [Konsistent](https://github.com/vercel-labs/konsistent) states a repository's layout as conventions over path patterns with captures, such as "every component has a test beside it".
   Canon's Path checks cover its layout features, including captures, file and folder constraints, and gates based on path presence, while adding text checks, value checks, and static clash detection.
-- [minimatch](https://github.com/isaacs/minimatch) and [picomatch](https://github.com/micromatch/picomatch) set what a glob means.
+- [Minimatch](https://github.com/isaacs/minimatch) and [picomatch](https://github.com/micromatch/picomatch) set what a glob means.
   Canon's [glob test vectors](lib/glob/testdata/vectors.tsv) are cases both agree on, including `src/**` matching `src` itself.
 
 ## Project structure
@@ -381,7 +381,7 @@ These features were proposed and decided against:
 **`go install github.com/whaaaley/canon@latest` installs an older version.** The Go module proxy can take a while to learn about a new release.
 Install the version by name, such as `go install github.com/whaaaley/canon@v0.7.8`, or try again later.
 
-**canon refuses code patterns.** It was built without a C compiler, or with `CGO_ENABLED=0`. Every other check still runs.
+**Canon refuses code patterns.** It was built without a C compiler, or with `CGO_ENABLED=0`. Every other check still runs.
 Install a C compiler and run `go install` again.
 
 **`canon check` says `does not parse as go` of a file that compiles.** The file uses syntax newer than its language's tree-sitter grammar.

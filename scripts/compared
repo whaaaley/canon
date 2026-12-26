@@ -149,7 +149,7 @@ try 4 '0 passed; 1 failed' "$astgrep" test --skip-snapshot-tests
 
 row "Settings in config files"
 for file in c.json c.toml c.yaml; do
-  case $file in c.toml) echo 'a = 1' ;; *) echo '{"a": 1}' ;; esac >$file
+  if [ "$file" = c.toml ]; then echo 'a = 1'; else echo '{"a": 1}'; fi >$file
   kind=${file#c.}
   canon_rules "k = { scope = \"project\", source = { path = \"$file\", at = [\"a\"] } }" "$(canon_rule R '*.go' 'rules = [{ key = "k", op = ">=", value = 2 }]')"
   if [ "$kind" = yaml ]; then try 1 'must be a .json or .toml file' "$canon" check; else try 1 "k is 1 in $file" "$canon" check; fi

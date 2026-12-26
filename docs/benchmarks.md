@@ -41,7 +41,7 @@ All three run the same nine text checks on Go and Markdown files:
 - two forbidden-pattern checks, taken from canon's own rule that a closed set of values gets its own type;
 - two required-text checks that every governed file must hold.
 
-ast-grep reports only matches inside the files it reads, so it cannot state that a file exists, and the charts leave out canon's and alint's file-existence checks.
+Since ast-grep reports only matches inside the files it reads, it cannot state that a file exists, and the charts leave out canon's and alint's file-existence checks.
 ast-grep also skips a file of zero bytes, so it cannot report an empty file that lacks a required text; the trees in the charts hold no empty Go or Markdown file.
 A test in `src/compare` runs all three tools on one small tree and checks that they report the same problems in the same files, apart from that empty file.
 
@@ -75,7 +75,7 @@ These tools were tried or considered and left out:
 
 - [Semgrep](https://semgrep.dev) ran all nine text checks with the same results as canon and alint, but one run over the 10,000-file tree took about 50 seconds, against about 60 ms for canon; it is built for deep code analysis, not fast checks.
 - [Archgate](https://cli.archgate.dev) states rules as decision records with TypeScript checks run by its own runtime, and is far less used than the tools in the charts.
-- [konsistent](https://github.com/vercel-labs/konsistent) checks repository layout rather than file text and does not target low latency; see [Prior art](../README.md#prior-art) for how canon's Path checks relate to it.
+- [Konsistent](https://github.com/vercel-labs/konsistent) checks repository layout rather than file text and does not target low latency; see [Prior art](../README.md#prior-art) for how canon's Path checks relate to it.
 
 The charts cover the nine text checks and three code patterns above.
 They leave out canon's Value checks, `sync` comparisons and rule clash analysis, which the other tools do not have.

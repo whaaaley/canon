@@ -32,15 +32,15 @@ verdict = "project"
 behavior = "canon's CI checks its cgo build, coverage, rules and charts on three systems"
 [files.".github/workflows/release.yaml"]
 
-[[files.".github/workflows/release.yaml".be7cfe5b1c23]]
-why = "Only canon ships a binary for each platform; the others are installed with go install."
-verdict = "project"
-behavior = "canon's release carries a binary for each platform"
-
 [[files.".github/workflows/release.yaml".d6927e320e9b]]
 why = "cadence releases itself from its own source, where the others run the release they pin."
 verdict = "project"
 behavior = "canon releases through the cadence release it pins"
+
+[[files.".github/workflows/release.yaml".db8da1d921b5]]
+why = "Only canon ships a binary for each platform; the others are installed with go install."
+verdict = "project"
+behavior = "canon's release carries a binary for each platform"
 [files.".gitignore"]
 
 [[files.".gitignore".3d94446e6fc3]]
@@ -155,12 +155,12 @@ why = "Each project's comparison table names its own competitors, so the command
 verdict = "project"
 behavior = "which tools and rows scripts/compared tries"
 
-[[files."scripts/compared".3f185166c7f3]]
+[[files."scripts/compared".34739ad4a738]]
 why = "Each project's comparison table names its own competitors, so the commands tried and the results expected differ."
 verdict = "project"
 behavior = "which tools and rows scripts/compared tries"
 
-[[files."scripts/compared".68a458e40ce8]]
+[[files."scripts/compared".3f185166c7f3]]
 why = "Each project's comparison table names its own competitors, so the commands tried and the results expected differ."
 verdict = "project"
 behavior = "which tools and rows scripts/compared tries"
@@ -180,7 +180,7 @@ why = "Each project's comparison table names its own competitors, so the command
 verdict = "project"
 behavior = "which tools and rows scripts/compared tries"
 
-[[files."scripts/compared".fb1669410dca]]
+[[files."scripts/compared".fe5fb0064b70]]
 why = "Each project's comparison table names its own competitors, so the commands tried and the results expected differ."
 verdict = "project"
 behavior = "which tools and rows scripts/compared tries"
