@@ -160,6 +160,8 @@ func (e *Exact) Meets(other *Exact) (witness string, meets, decided bool) {
 
 func (c *Claim) Literal() bool { return c.literal }
 
+func (c *Claim) TextOnly() bool { return !c.Op.literal() }
+
 func Coexist(a, b *Claim) Verdict {
 	if a.tree != nil || b.tree != nil {
 		return treeCoexist(a, b)

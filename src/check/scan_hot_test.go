@@ -24,7 +24,7 @@ func cleanScanner(tb testing.TB) (scanner, *scan, []string) {
 	}
 	content := []byte("package f\n\nfunc F() int {\n\treturn 1\n}\n")
 	r := planReads([][]*text.Claim{claims}, [][]string{order}, order)
-	s := &scan{reads: r, holds: make([]bool, len(r.claims))}
+	s := &scan{reads: r, holds: make([]bool, len(r.claims)), binary: make([]bool, len(order))}
 	w := scanner{s, ReadFunc(func(string) ([]byte, error) { return content, nil }), &codeScratch{parsers: map[string]*code.Parser{}}}
 	return w, s, order
 }
@@ -52,6 +52,8 @@ func TestScanFilesDoesNotAllocate(t *testing.T) {
 type ReadFunc func(path string) ([]byte, error)
 
 func (f ReadFunc) Read(path string) ([]byte, error) { return f(path) }
+
+func (f ReadFunc) ReadText(path string) ([]byte, error) { return f(path) }
 
 func (ReadFunc) Close() {}
 

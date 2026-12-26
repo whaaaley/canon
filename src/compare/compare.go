@@ -373,7 +373,7 @@ func runMeasured(cmd *exec.Cmd, tool string) {
 
 func countFiles(dir string) int {
 	count := 0
-	_ = filepath.WalkDir(dir, func(p string, d os.DirEntry, err error) error {
+	must(filepath.WalkDir(dir, func(p string, d os.DirEntry, err error) error {
 		if err != nil {
 			return err
 		}
@@ -384,7 +384,7 @@ func countFiles(dir string) int {
 			count++
 		}
 		return nil
-	})
+	}))
 	return count
 }
 

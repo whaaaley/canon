@@ -4,12 +4,16 @@ import (
 	"errors"
 	"slices"
 	"strings"
+
+	"github.com/whaaaley/canon/src/check"
 )
 
 var (
 	errNotRegular = errors.New("not a regular file")
 	errTooLarge   = errors.New("larger than the file limit")
 )
+
+const peekOver = 64 << 10
 
 type governedReader struct {
 	root   fileHandle
@@ -43,6 +47,14 @@ func (r *governedReader) closeDir() {
 }
 
 func (r *governedReader) Read(path string) ([]byte, error) {
+	return r.read(path, false)
+}
+
+func (r *governedReader) ReadText(path string) ([]byte, error) {
+	return r.read(path, true)
+}
+
+func (r *governedReader) read(path string, text bool) ([]byte, error) {
 	parent, name := r.root, path
 	if slash := strings.LastIndexByte(path, '/'); slash >= 0 {
 		dir := path[:slash]
@@ -69,30 +81,44 @@ func (r *governedReader) Read(path string) ([]byte, error) {
 	if !regular {
 		return nil, errNotRegular
 	}
-	want := int(min(size, fileLimit)) + 1
-	if cap(r.buffer) < want {
-		r.buffer = slices.Grow(r.buffer[:0], want)
-	}
-	buf := r.buffer[:cap(r.buffer)]
-	n := 0
-	for n <= fileLimit {
-		if n == len(buf) {
-			r.buffer = slices.Grow(buf, len(buf))
-			buf = r.buffer[:cap(r.buffer)]
-		}
-		m, err := readHandle(h, buf[n:min(len(buf), fileLimit+1)])
-		if err != nil {
+	r.buffer = r.buffer[:0]
+	if text && size > peekOver {
+		if err := r.fill(h, check.BinaryPrefix, check.BinaryPrefix); err != nil {
 			return nil, err
+		}
+		if check.Binary(r.buffer) {
+			return r.buffer, nil
+		}
+	}
+	if err := r.fill(h, int(min(size, fileLimit))+1, fileLimit+1); err != nil {
+		return nil, err
+	}
+	if len(r.buffer) > fileLimit {
+		return nil, errTooLarge
+	}
+	return r.buffer, nil
+}
+
+func (r *governedReader) fill(h fileHandle, want, limit int) error {
+	buf := r.buffer
+	for len(buf) < limit {
+		if cap(buf) < want {
+			buf = slices.Grow(buf, want-len(buf))
+		}
+		m, err := readHandle(h, buf[len(buf):min(cap(buf), limit)])
+		if err != nil {
+			return err
 		}
 		if m == 0 {
 			break
 		}
-		n += m
+		buf = buf[:len(buf)+m]
+		if len(buf) == cap(buf) {
+			want = 2 * len(buf)
+		}
 	}
-	if n > fileLimit {
-		return nil, errTooLarge
-	}
-	return buf[:n], nil
+	r.buffer = buf
+	return nil
 }
 
 func openDirNoFollow(root fileHandle, dir string) (fileHandle, error) {

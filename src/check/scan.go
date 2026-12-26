@@ -95,9 +95,9 @@ func (r *reads) schedule(p string) {
 	r.order = append(r.order, at)
 }
 
-func scanFiles(reads *reads, syncReads map[string][]syncRead, open func() (Reader, error), held map[result]bool, failures map[string]error, unparsed map[string]string) error {
+func scanFiles(reads *reads, syncReads map[string][]syncRead, open func() (Reader, error), held map[result]bool, failures map[string]error, unparsed map[string]string, binary map[string]bool) error {
 	order := reads.order
-	s := &scan{reads: reads, syncReads: syncReads, holds: make([]bool, len(reads.claims)), broken: make([]bool, len(reads.files))}
+	s := &scan{reads: reads, syncReads: syncReads, holds: make([]bool, len(reads.claims)), broken: make([]bool, len(reads.files)), binary: make([]bool, len(reads.files))}
 	if len(order) > filesPerWorker {
 		raiseProcs()
 		defer restoreProcs()
@@ -115,6 +115,9 @@ func scanFiles(reads *reads, syncReads map[string][]syncRead, open func() (Reade
 		if errs[i] != nil {
 			failures[p] = errs[i]
 			continue
+		}
+		if s.binary[at] {
+			binary[p] = true
 		}
 		for j, claim := range s.claims[s.first[at]:s.first[at+1]] {
 			if s.broken[at] && claim.Tree() {

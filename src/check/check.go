@@ -264,7 +264,8 @@ func fileProblems(active []rules.Rule, compiled [][]*text.Claim, governed [][]st
 	held := map[result]bool{}
 	failures := map[string]error{}
 	unparsed := map[string]string{}
-	if err := scanFiles(reads, syncReads, open, held, failures, unparsed); err != nil {
+	binary := map[string]bool{}
+	if err := scanFiles(reads, syncReads, open, held, failures, unparsed, binary); err != nil {
 		return nil, err
 	}
 
@@ -283,7 +284,7 @@ func fileProblems(active []rules.Rule, compiled [][]*text.Claim, governed [][]st
 	}
 	for i, r := range active {
 		for _, claim := range compiled[i] {
-			var holders, lacking []string
+			var holders, lacking, passed []string
 			for _, p := range governed[i] {
 				if !claim.Accepts(p) || unreadable(p) {
 					continue
@@ -291,17 +292,28 @@ func fileProblems(active []rules.Rule, compiled [][]*text.Claim, governed [][]st
 				switch {
 				case held[result{claim, p}]:
 					holders = append(holders, p)
+				case binary[p] && claim.TextOnly():
+					passed = append(passed, p)
 				case claim.Each:
 					lacking = append(lacking, p)
 				}
 			}
 			idle := (r.Shared || len(r.Skips) > 0 || len(r.If) > 0 || len(r.Unless) > 0) && len(governed[i]) == 0
-			if claim.Each && len(lacking) > 0 {
-				problems = append(problems, fmt.Sprintf("%s: each %s %s is not held by %s", r.Name, claim.Op, claim.ShownValue(), shown.Paths(lacking)))
+			if claim.Each && len(lacking)+len(passed) > 0 {
+				if len(lacking) > 0 {
+					problems = append(problems, fmt.Sprintf("%s: each %s %s is not held by %s", r.Name, claim.Op, claim.ShownValue(), shown.Paths(lacking)))
+				}
+				if len(passed) > 0 {
+					problems = append(problems, fmt.Sprintf("%s: each %s %s reads only text, and a file is binary: %s", r.Name, claim.Op, claim.ShownValue(), shown.Paths(passed)))
+				}
 				continue
 			}
 			if claim.Required() && len(holders) == 0 && !idle {
-				problems = append(problems, fmt.Sprintf("%s: %s %s is held by no governed file", r.Name, claim.Op, claim.ShownValue()))
+				problem := fmt.Sprintf("%s: %s %s is held by no governed file", r.Name, claim.Op, claim.ShownValue())
+				if len(passed) > 0 {
+					problem += ", and a file is binary: " + shown.Paths(passed)
+				}
+				problems = append(problems, problem)
 			}
 			if !claim.Required() && len(holders) > 0 {
 				problems = append(problems, fmt.Sprintf("%s: %s %s is held by %s", r.Name, claim.Op, claim.ShownValue(), shown.Paths(holders)))

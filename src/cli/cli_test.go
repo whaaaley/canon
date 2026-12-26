@@ -744,6 +744,29 @@ func TestUncoveredRefusesRulesWithSchemaProblems(t *testing.T) {
 	expect(t, code, out, 2, `canon: "Rule one": claim 1 op has is not a claim operator`, "uncovered needs a rules file with no schema problems")
 }
 
+func TestCheckPassesOverABinaryFileOverTheLimit(t *testing.T) {
+	big := "\x89PNG\x00" + strings.Repeat("x", fileLimit)
+	for _, c := range []struct {
+		name   string
+		claims string
+		code   int
+		want   []string
+	}{
+		{"a forbidding pattern passes over it", `[{ op = "not matches", pattern = "word" }]`, 0, nil},
+		{"a required pattern says it is binary", `[{ op = "matches", pattern = "word" }]`, 1, []string{"and a file is binary: src/big.png"}},
+		{"a literal beside the pattern needs the whole file", `[{ op = "not matches", pattern = "word" }, { op = "not contains", value = "other" }]`, 1, []string{"src/big.png: cannot read: larger than the file limit"}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			files := rulesWith(rule("Rule one", `["src/**"]`, "claims = "+c.claims), patternTable("word", "word", "a word", "none"))
+			files["src/big.png"] = big
+
+			code, out := project(t, files).run(t, "check")
+
+			expect(t, code, out, c.code, c.want...)
+		})
+	}
+}
+
 func TestCheckRefusesAFileOverTheLimit(t *testing.T) {
 	for size, want := range map[int]int{fileLimit: 0, fileLimit + 1: 1} {
 		files := rulesWith(rule("Rule one", `["src/**"]`, `claims = [{ op = "not contains", value = "panic(" }]`))

@@ -215,6 +215,20 @@ func TestRefusesWhenBusy(t *testing.T) {
 	}
 }
 
+func TestCountFilesStopsAtAFolderItCannotRead(t *testing.T) {
+	if folder := os.Getenv("COMPARE_COUNT_CHILD"); folder != "" {
+		countFiles(folder)
+		return
+	}
+	absent := filepath.Join(t.TempDir(), "absent")
+	cmd := exec.Command(os.Args[0], "-test.run=^TestCountFilesStopsAtAFolderItCannotRead$")
+	cmd.Env = append(os.Environ(), "COMPARE_COUNT_CHILD="+absent)
+	out, _ := cmd.CombinedOutput()
+	if cmd.ProcessState.ExitCode() != 2 || !strings.Contains(string(out), "compare: ") || !strings.Contains(string(out), absent) {
+		t.Fatalf("exit %d, output %q", cmd.ProcessState.ExitCode(), out)
+	}
+}
+
 func TestReadLoadFallsBackToSysctlMacLoad(t *testing.T) {
 	originalPath, originalSysctl := loadavgPath, sysctlLoad
 	t.Cleanup(func() { loadavgPath, sysctlLoad = originalPath, originalSysctl })

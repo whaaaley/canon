@@ -6,6 +6,11 @@ why = "saga's CI sets up Rust and its window's libraries, where canon's sets up 
 verdict = "project"
 behavior = "which language and checks canon's CI runs"
 
+[[files.".github/workflows/check.yaml".566b1b2ac411]]
+why = "saga's CI sets up Rust and its window's libraries, where canon's sets up Go and runs canon's own checks."
+verdict = "project"
+behavior = "which language and checks canon's CI runs"
+
 [[files.".github/workflows/check.yaml".5882cec56386]]
 why = "saga's CI sets up Rust and its window's libraries, where canon's sets up Go and runs canon's own checks."
 verdict = "project"
@@ -16,17 +21,47 @@ why = "saga's CI sets up Rust and its window's libraries, where canon's sets up 
 verdict = "project"
 behavior = "which language and checks canon's CI runs"
 
-[[files.".github/workflows/check.yaml".9ae4bef15f06]]
+[[files.".github/workflows/check.yaml".7d72936a05b7]]
 why = "saga's CI sets up Rust and its window's libraries, where canon's sets up Go and runs canon's own checks."
 verdict = "project"
 behavior = "which language and checks canon's CI runs"
 
-[[files.".github/workflows/check.yaml".b3bf48c11e56]]
-why = "canon is a Go module that runs on three platforms, so its CI sets up Go, runs its coverage, rules and chart checks, and tests on Linux, macOS and Windows."
+[[files.".github/workflows/check.yaml".7e6adc345acb]]
+why = "saga's CI sets up Rust and its window's libraries, where canon's sets up Go and runs canon's own checks."
 verdict = "project"
-behavior = "canon's CI runs Go's checks on three platforms"
+behavior = "which language and checks canon's CI runs"
+
+[[files.".github/workflows/check.yaml".85fa16452f4a]]
+why = "saga's CI sets up Rust and its window's libraries, where canon's sets up Go and runs canon's own checks."
+verdict = "project"
+behavior = "which language and checks canon's CI runs"
+
+[[files.".github/workflows/check.yaml".8e678e578591]]
+why = "saga's CI sets up Rust and its window's libraries, where canon's sets up Go and runs canon's own checks."
+verdict = "project"
+behavior = "which language and checks canon's CI runs"
+
+[[files.".github/workflows/check.yaml".9af785008cd4]]
+why = "saga's CI sets up Rust and its window's libraries, where canon's sets up Go and runs canon's own checks."
+verdict = "project"
+behavior = "which language and checks canon's CI runs"
+
+[[files.".github/workflows/check.yaml".a449cd09fd38]]
+why = "saga's CI sets up Rust and its window's libraries, where canon's sets up Go and runs canon's own checks."
+verdict = "project"
+behavior = "which language and checks canon's CI runs"
+
+[[files.".github/workflows/check.yaml".b09b518cd0c3]]
+why = "saga's CI sets up Rust and its window's libraries, where canon's sets up Go and runs canon's own checks."
+verdict = "project"
+behavior = "which language and checks canon's CI runs"
 
 [[files.".github/workflows/check.yaml".d82d79e16b3c]]
+why = "saga's CI sets up Rust and its window's libraries, where canon's sets up Go and runs canon's own checks."
+verdict = "project"
+behavior = "which language and checks canon's CI runs"
+
+[[files.".github/workflows/check.yaml".e3bbafaa044c]]
 why = "saga's CI sets up Rust and its window's libraries, where canon's sets up Go and runs canon's own checks."
 verdict = "project"
 behavior = "which language and checks canon's CI runs"
@@ -42,15 +77,10 @@ why = "canon ships a Go binary built on each platform by cgo; saga ships one Lin
 verdict = "project"
 behavior = "canon releases binaries for five platforms"
 
-[[files.".github/workflows/release.yaml".354631d9bda4]]
+[[files.".github/workflows/release.yaml".402289df6fc7]]
 why = "canon uploads one binary per platform, named by the matrix, where saga uploads its Linux archive and its Windows window apart."
 verdict = "project"
 behavior = "canon's upload skips the binary its platform already has"
-
-[[files.".github/workflows/release.yaml".4ee3246e1c65]]
-why = "saga is written in Rust and has no go.mod, so it sets up the newest Go for cadence alone."
-verdict = "project"
-behavior = "canon builds with the Go version its go.mod names"
 
 [[files.".github/workflows/release.yaml".5b8f79a951aa]]
 why = "canon ships a Go binary built on each platform by cgo; saga ships one Linux archive for saga update."
@@ -58,6 +88,16 @@ verdict = "project"
 behavior = "canon releases binaries for five platforms"
 
 [[files.".github/workflows/release.yaml".62afdcb4a67b]]
+why = "canon uploads one binary per platform, named by the matrix, where saga uploads its Linux archive and its Windows window apart."
+verdict = "project"
+behavior = "canon's upload skips the binary its platform already has"
+
+[[files.".github/workflows/release.yaml".88cd30f2b7af]]
+why = "canon uploads one binary per platform, named by the matrix, where saga uploads its Linux archive and its Windows window apart."
+verdict = "project"
+behavior = "canon's upload skips the binary its platform already has"
+
+[[files.".github/workflows/release.yaml".8a44d7331705]]
 why = "canon uploads one binary per platform, named by the matrix, where saga uploads its Linux archive and its Windows window apart."
 verdict = "project"
 behavior = "canon's upload skips the binary its platform already has"
@@ -77,7 +117,7 @@ why = "canon ships a Go binary built on each platform by cgo; saga ships one Lin
 verdict = "project"
 behavior = "canon releases binaries for five platforms"
 
-[[files.".github/workflows/release.yaml".c4043cdadbc5]]
+[[files.".github/workflows/release.yaml".ff67fbc22152]]
 why = "canon uploads one binary per platform, named by the matrix, where saga uploads its Linux archive and its Windows window apart."
 verdict = "project"
 behavior = "canon's upload skips the binary its platform already has"

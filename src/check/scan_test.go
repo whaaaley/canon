@@ -33,7 +33,7 @@ func TestOverlappingScansRestoreGOMAXPROCS(t *testing.T) {
 		done := make(chan struct{})
 		go func() {
 			defer close(done)
-			scanFiles(&reads{files: files, order: order, first: make([]int32, len(files)+1)}, nil, open, map[result]bool{}, map[string]error{}, map[string]string{})
+			scanFiles(&reads{files: files, order: order, first: make([]int32, len(files)+1)}, nil, open, map[result]bool{}, map[string]error{}, map[string]string{}, map[string]bool{})
 		}()
 		return done
 	}

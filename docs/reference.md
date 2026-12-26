@@ -262,6 +262,9 @@ Canon reads only the current format.
   Each sample is tested as if it were a whole file's contents.
 - `matches` and `not matches` take `pattern` and never `value`.
   `contains` and `not contains` take `value` and never `pattern`.
+- `matches` and `not matches` read only text, a code pattern as well as a regular expression.
+  A file with a zero byte in its first 8,000 bytes is binary, as git has it: `not matches` passes over it, and a `matches` claim that fails says which files are binary.
+  `contains` and `not contains` read every file.
 - A pattern no claim names is reported as `patterns.<name>: no claim uses it`.
 - A problem names the pattern and shows its regex: `"No legacy handling": not matches legacy ('(?i)legacy') is held by src/a.go`.
 
@@ -299,7 +302,7 @@ misses = ["func f() { recover() }"]
 - A node whose whole text is a placeholder is the placeholder, so `$X` in bash, which bash parses as an expansion, stands for one node too.
 - `code` must parse as one declaration, statement or expression of the language, and so must each sample; Go code is parsed after a `package` line, and every other language as a whole file, as ast-grep parses it.
 - Comments in governed files are skipped.
-- A governed file that holds the pattern's longest literal but does not parse is reported with the pattern's language, as `lib/a.go: does not parse as go` or `lib/a.py: does not parse as python`.
+- A governed text file that holds the pattern's longest literal but does not parse is reported with the pattern's language, as `lib/a.go: does not parse as go` or `lib/a.py: does not parse as python`.
   A valid file is reported too when it uses syntax newer than its language's grammar: tree-sitter-go v0.25.0 knows neither `new(1)`, a `new` given a value, nor a method with type parameters, as `func (t T) M[P any]()`.
   Leave such a file out of the rule with a `!` pattern in its `paths`, or hold it with a `regex` pattern.
 - Two code claims clash when the forbidden pattern covers the required one, as `$PKG.Fatal($$$A)` covers `log.Fatal($$$A)`.
@@ -517,6 +520,7 @@ Paths matching `ignore` never count, so a project lists `.git/**` there to skip 
 Canon never follows a symlink, so a symlink is governed by no rule, whatever its target.
 Canon opens each folder of a governed path from the one before without following a link, and keeps the last folder it opened for the next file in it, so a folder moved or replaced while a check runs is read as it was when canon opened it.
 `canon check` reads each file a claim tests, and reports a file larger than `fileLimit` in `src/cli/cli.go` as `<path>: cannot read: larger than the file limit` instead of reading it.
+No binary file is too large when only `matches` and `not matches` claims govern it and no [cross-file check](#cross-file-text) reads it, since canon then reads just its first bytes.
 When a path holds invalid UTF-8 or a non-printable character, canon prints it written in Go's quoted form, as `"a\nb.go"`, so each problem stays on one line.
 Canon needs no version control.
 
@@ -537,6 +541,7 @@ A gate that is off on the tree makes every rule under it pass, so gated rules ar
   A required claim with `each = true` must hold in every governed file, so it clashes once the two rules' paths overlap: a path both patterns match, such as `lib/pool/pool_test.go` for `lib/*/*_test.go` and `lib/pool/**`, would have to hold and not hold the text.
   The paths are compared as patterns, without the files: two rules on `src/**` and `src/*.go` clash even in a project holding no `.go` file yet.
   For example, `contains "foo"` and `not matches "f.o"` clash, while `contains "foo"` and `not contains "bar"` do not.
+  Clashes are worked out for text files, so those two clash although a [binary file](#text) holding `foo` would pass both: a rule meant for binary files names their paths, and the other leaves them out with a `!` pattern.
 - **Two forbidden claims** never clash, since a file holding neither meets both.
 - **Two required claims** clash when one file must hold both and no text holds both, such as `matches '\Apackage main'` and `matches '\Apackage lib'`, which both fix how a file starts.
   One file must hold both when both claims have `each = true` and their paths overlap, when a plain claim's paths lie inside an `each` claim's, or when both are plain claims on the same single literal path.

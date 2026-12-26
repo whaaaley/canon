@@ -502,6 +502,62 @@ func TestEachClaim(t *testing.T) {
 	}
 }
 
+func TestBinaryFiles(t *testing.T) {
+	last := "word " + strings.Repeat("a", 7994) + "\x00"
+	late := strings.Repeat("a", 8000) + "\x00 word"
+	contents := map[string]string{"art/a.png": "\x89PNG\x00 word", "art/b.txt": "word", "art/late.txt": late, "art/last.txt": last, "art/c.go": "package c\nfunc F( { panic(1)\x00\n"}
+	for _, c := range []struct {
+		name  string
+		paths []string
+		claim rules.Claim
+		want  []string
+	}{
+		{"a forbidding pattern passes over it", []string{"art/a.png"}, rules.Claim{Op: "not matches", Value: "word"}, nil},
+		{"a forbidding pattern still reads the text beside it", []string{"art/a.png", "art/b.txt"}, rules.Claim{Op: "not matches", Value: "word"}, []string{`r: not matches "word" is held by art/b.txt`}},
+		{"a zero byte as the last of the first 8000 bytes makes it binary", []string{"art/last.txt"}, rules.Claim{Op: "not matches", Value: "word"}, nil},
+		{"a zero byte after the first 8000 bytes leaves it text", []string{"art/late.txt"}, rules.Claim{Op: "not matches", Value: "word"}, []string{`r: not matches "word" is held by art/late.txt`}},
+		{"a required pattern says it is binary", []string{"art/a.png"}, rules.Claim{Op: "matches", Value: "word"}, []string{`r: matches "word" is held by no governed file, and a file is binary: art/a.png`}},
+		{"a required pattern one text file holds passes", []string{"art/a.png", "art/b.txt"}, rules.Claim{Op: "matches", Value: "word"}, nil},
+		{"an each pattern says it is binary", []string{"art/a.png", "art/b.txt"}, rules.Claim{Op: "matches", Value: "word", Each: true}, []string{`r: each matches "word" reads only text, and a file is binary: art/a.png`}},
+		{"an each pattern names the text file that lacks it too", []string{"art/a.png", "art/b.txt"}, rules.Claim{Op: "matches", Value: "other", Each: true}, []string{`r: each matches "other" is not held by art/b.txt`, `r: each matches "other" reads only text, and a file is binary: art/a.png`}},
+		{"a forbidding code pattern neither reads nor parses it", []string{"art/c.go"}, codeClaim("not matches", "panic-call", "panic($$$A)"), nil},
+		{"a required code pattern says it is binary", []string{"art/c.go"}, codeClaim("matches", "panic-call", "panic($$$A)"), []string{`r: matches panic-call ('panic($$$A)') is held by no governed file, and a file is binary: art/c.go`}},
+		{"contains reads it", []string{"art/a.png"}, rules.Claim{Op: "contains", Value: "PNG"}, nil},
+		{"not contains reads it", []string{"art/a.png"}, rules.Claim{Op: "not contains", Value: "PNG"}, []string{`r: not contains "PNG" is held by art/a.png`}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			problems, _, err := Run(rules.File{Rules: []rules.Rule{{Name: "r", Paths: []string{"art/*"}, Claims: []rules.Claim{c.claim}}}}, c.paths, holding(contents))
+			if err != nil {
+				t.Fatal(err)
+			}
+			same(t, problems, c.want...)
+		})
+	}
+}
+
+func TestAPatternAndALiteralOnOneBinaryFile(t *testing.T) {
+	forbidden := rules.Rule{Name: "r", Paths: []string{"art/*"}, Claims: []rules.Claim{{Op: "not matches", Value: "word"}, {Op: "not contains", Value: "word"}}}
+	problems, _, err := Run(rules.File{Rules: []rules.Rule{forbidden}}, []string{"art/a.png"}, holding(map[string]string{"art/a.png": "\x89PNG\x00 word"}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	same(t, problems, `r: not contains "word" is held by art/a.png`)
+}
+
+func TestARequiredTextAndAForbiddenPatternClashOnABinaryFileToo(t *testing.T) {
+	file := rules.File{Rules: []rules.Rule{
+		{Name: "needs", Paths: []string{"art/*"}, Claims: []rules.Claim{{Op: "contains", Value: "word"}}},
+		{Name: "forbids", Paths: []string{"art/*"}, Claims: []rules.Claim{{Op: "not matches", Value: "w.rd"}}},
+	}}
+	problems, _, err := Run(file, []string{"art/a.png"}, holding(map[string]string{"art/a.png": "\x89PNG\x00 word"}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(problems) != 1 || !strings.HasPrefix(problems[0], "Conflict: needs and forbids cannot both hold on art/a.png") {
+		t.Fatalf("got %q, want the one clash", problems)
+	}
+}
+
 func TestRequiredPairs(t *testing.T) {
 	claim := func(op, value string, each bool) []rules.Claim {
 		return []rules.Claim{{Op: text.Op(op), Value: value, Each: each}}
