@@ -1,6 +1,6 @@
 version = 4
 ignore = [".git/**", ".saga/**", ".proposals/**", ".prototypes/**", "PLAN.md", "TODO.md"]
-uses = [".canon-shared/owner.toml", ".canon-shared/go.toml", ".canon-shared/shell.toml", ".canon-shared/workflow.toml", ".canon-shared/docs.toml"]
+uses = [".canon-shared/owner.toml", ".canon-shared/go.toml", ".canon-shared/edge-go.toml", ".canon-shared/hot-go.toml", ".canon-shared/endings.toml", ".canon-shared/shell.toml", ".canon-shared/workflow.toml", ".canon-shared/docs.toml"]
 gitignore = true
 
 [keys]
@@ -340,4 +340,32 @@ Samples on every claim lengthened the rules they were meant to clarify, a regex 
 option = "A separate canon.patterns file"
 why = """
 Every setting canon reads lives in canon.toml, so [patterns] is a section of it.
+"""
+
+# The files that still mix edges with logic
+
+[[skip]]
+rule = "Only an edge file reaches outside the program"
+paths = [
+  "src/cli/cli.go",
+  "src/cli/read_hot_unix.go",
+  "src/cli/read_hot_windows.go",
+  "src/compare/compare.go",
+  "src/compare/pages_linux.go",
+  "src/files/files.go",
+  "src/rules/rules.go",
+  "src/testtree/symlink_windows.go",
+  "src/testtree/testtree.go",
+]
+why = """
+Each still reaches outside next to the logic that decides, until it is split.
+"""
+
+[[skip]]
+rule = "Logic is handed plain values, never the system's own"
+paths = [
+  "src/files/files.go",
+]
+why = """
+It still takes a type of the file system, until it is split.
 """
