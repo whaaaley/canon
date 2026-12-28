@@ -611,6 +611,17 @@ func TestUncovered(t *testing.T) {
 		}
 	})
 
+	t.Run("names no file above when every file is governed", func(t *testing.T) {
+		files := rulesWith(rule("Rule one", `["**"]`, `claims = [{ op = "contains", value = "package" }]`))
+
+		code, out := project(t, files).run(t, "uncovered")
+
+		want := "0 files no rule governs\nhint: a rule governs every file\nnext: run canon uncovered again once files are added or rules change\n"
+		if code != 0 || out != want {
+			t.Fatalf("exit %d, output %q, want %q", code, out, want)
+		}
+	})
+
 	t.Run("refuses when the rules cannot be read", func(t *testing.T) {
 		code, _ := project(t, map[string]string{"src/a.go": "package a\n"}).run(t, "uncovered")
 

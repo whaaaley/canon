@@ -361,5 +361,8 @@ func runUncovered(dir string, stdout io.Writer) int {
 		}
 	}
 	fmt.Fprintln(stdout, guide.Count(count, "file", "files")+" no rule governs")
+	if count == 0 {
+		return guide.Block{Hint: "a rule governs every file", Next: "run canon uncovered again once files are added or rules change"}.Exit(stdout, guide.OK)
+	}
 	return guide.Block{Hint: "each file above is one to cover with a rule or delete", Next: "add a rule for each file that belongs, delete the rest, then run canon uncovered again"}.Exit(stdout, guide.OK)
 }
