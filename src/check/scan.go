@@ -98,7 +98,7 @@ func (r *reads) schedule(p string) {
 func scanFiles(reads *reads, syncReads map[string][]syncRead, open func() (Reader, error), held map[result]bool, failures map[string]error, unparsed map[string]string, binary map[string]bool) error {
 	order := reads.order
 	s := &scan{reads: reads, syncReads: syncReads, holds: make([]bool, len(reads.claims)), broken: make([]bool, len(reads.files)), binary: make([]bool, len(reads.files))}
-	if len(order) > filesPerWorker {
+	if len(order) >= 2*filesPerWorker {
 		raiseProcs()
 		defer restoreProcs()
 	}

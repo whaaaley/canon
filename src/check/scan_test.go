@@ -16,7 +16,7 @@ func TestOverlappingScansRestoreGOMAXPROCS(t *testing.T) {
 	}
 	previous := runtime.GOMAXPROCS(1)
 	defer runtime.GOMAXPROCS(previous)
-	order, files := make([]int, filesPerWorker+1), make([]string, filesPerWorker+1)
+	order, files := make([]int, 2*filesPerWorker), make([]string, 2*filesPerWorker)
 	for i := range order {
 		order[i], files[i] = i, fmt.Sprintf("f%d", i)
 	}
@@ -49,6 +49,34 @@ func TestOverlappingScansRestoreGOMAXPROCS(t *testing.T) {
 	<-secondDone
 	if got := runtime.GOMAXPROCS(0); got != 1 {
 		t.Fatalf("GOMAXPROCS = %d after both scans, want 1", got)
+	}
+}
+
+func TestScanRaisesProcessorsOnlyForASecondWorker(t *testing.T) {
+	if runtime.NumCPU() < 2 {
+		t.Skip("needs two processors to raise GOMAXPROCS")
+	}
+	previous := runtime.GOMAXPROCS(1)
+	defer runtime.GOMAXPROCS(previous)
+	empty := ReadFunc(func(string) ([]byte, error) { return nil, nil })
+	for _, test := range []struct {
+		files, workers int
+		raised         bool
+	}{{255, 1, false}, {256, 2, true}} {
+		order, files := make([]int, test.files), make([]string, test.files)
+		for i := range order {
+			order[i], files[i] = i, fmt.Sprintf("f%d", i)
+		}
+		workers, raised := 0, false
+		open := func() (Reader, error) {
+			workers++
+			raised = runtime.GOMAXPROCS(0) > 1
+			return empty, nil
+		}
+		scanFiles(&reads{files: files, order: order, first: make([]int32, len(files)+1)}, nil, open, map[result]bool{}, map[string]error{}, map[string]string{}, map[string]bool{})
+		if workers != test.workers || raised != test.raised {
+			t.Errorf("%d files: %d workers, raised %v, want %d, %v", test.files, workers, raised, test.workers, test.raised)
+		}
 	}
 }
 

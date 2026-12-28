@@ -77,7 +77,7 @@ Most that remain index tree-sitter's node tables, which the compiler cannot prov
 ## A small runtime
 
 Canon runs once and exits, so `main.go` triggers garbage collection sooner than Go's default.
-It starts on two processors, and a project over 512 governed files is read and tested by a pool of up to ten workers, one per processor, each with its own reader and buffer.
+It starts on two processors, and a check that has 256 files or more to read shares them among up to ten workers, one for every 128 files and at most one per processor, each with its own reader and buffer.
 
 ## Rejected experiments
 

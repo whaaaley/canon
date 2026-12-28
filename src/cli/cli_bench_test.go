@@ -67,6 +67,24 @@ func BenchmarkCheck(b *testing.B) {
 
 		benchmarkCheck(b, testtree.With(b, files))
 	})
+
+	for _, count := range []int{500, 1000} {
+		b.Run(fmt.Sprintf("Project%d", count), func(b *testing.B) {
+			files := make(map[string]string, count+1)
+			line := "// Example text on the open work that the next reader finds here.\n"
+			body := "package sample\n\nimport \"fmt\"\n\n" + strings.Repeat(line, 40) + "\nfunc F(x int) int {\n\tif x > 0 {\n\t\tfmt.Println(\"panic(\", x)\n\t}\n\treturn x + 1\n}\n"
+			for i := range count {
+				files[fmt.Sprintf("src/pkg%02d/file%04d.go", i%20, i)] = body
+			}
+			files["canon.toml"] = header +
+				"\n[patterns.panic-call]\nlanguage = \"go\"\ncode = \"panic($X)\"\nhits = [\"func f() { panic(1) }\"]\nmisses = [\"func f() { recover() }\"]\n" +
+				"\n[patterns.todo]\nregex = '(?i)\\btodo\\b'\nhits = [\"a TODO\"]\nmisses = [\"done\"]\n" +
+				rule("No panics", `["src/**/*.go"]`, `claims = [{op = "not matches", pattern = "panic-call"}]`) +
+				rule("No open work", `["src/**/*.go"]`, `claims = [{op = "not matches", pattern = "todo"}, {op = "not contains", value = "debug("}]`)
+
+			benchmarkCheck(b, testtree.With(b, files))
+		})
+	}
 }
 
 func benchmarkCheck(b *testing.B, root string) {

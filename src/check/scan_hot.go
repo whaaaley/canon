@@ -19,7 +19,7 @@ type Reader interface {
 }
 
 const (
-	filesPerWorker = 512
+	filesPerWorker = 128
 	BinaryPrefix   = 8000
 )
 
