@@ -402,6 +402,7 @@ Install a C compiler and run `go install` again.
 
 **`canon check` says `does not parse as go` of a file that compiles.** The file uses syntax newer than its language's tree-sitter grammar.
 The newest Go grammar, v0.25.0, knows neither `new(1)`, a `new` given a value, nor a method with type parameters, as `func (t T) M[P any]()`.
+The newest TypeScript grammar, v0.23.2, refuses a file that uses `using` as a value or a parameter, as in `f(using)`: rename the variable there.
 Until the grammar knows it, leave the file out with a `!` pattern in the rule's `paths`, or hold it with a `regex` pattern.
 
 ## License
