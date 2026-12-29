@@ -5,7 +5,7 @@ alint=$(realpath "$1")
 astgrep=$(realpath "$2")
 cd "$(dirname "$0")/.."
 
-# Tries each row of the README's Compared with other tools table on this checkout's canon and the alint and ast-grep programs given.
+# Tries each row of the README's Compared with others table on this checkout's canon and the alint and ast-grep programs given.
 # It prints each command that behaves another way than the table says, and exits 1 when there is one.
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT

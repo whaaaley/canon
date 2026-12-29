@@ -14,7 +14,7 @@ An agent that breaks a rule the project wrote down is told which rule and why, a
 
 Rules live in one file, `canon.toml`, or split across a `.canon/` folder of `.toml` files.
 Each rule targets a set of paths (such as `src/**`) and states checks across three domains: Text, Value, and Path.
-Because each check defines a set of allowed texts, values, or paths, canon proves most clashes from `canon.toml` alone, without reading any file (some rules also need the files, such as rules gated by `if` or `unless`, as [Fix two rules that clash](docs/fix-a-clash.md) explains):
+Because each check defines a set of allowed texts, values, or paths, canon proves most clashes from `canon.toml` alone, without reading any file ([some rules](docs/fix-a-clash.md) also need the files, such as those gated by `if` or `unless`):
 
 - Text: what the files say, such as `{ op = "not contains", value = "panic(" }`;
 - Value: a declared setting checked against other rules and, when its key names a `source`, against a JSON or TOML config file, such as `{ key = "test.coverage", op = ">=", value = 80 }`;
@@ -66,7 +66,7 @@ next: fix each problem printed above, then run canon check again
 - a stale rule, whose paths match nothing because the files were moved or deleted.
 
 Canon runs with no LLM.
-`canon check` evaluates rules deterministically, so the same rules and files always produce the same output.
+`canon check` is deterministic: the same rules and files give the same output.
 
 Canon is meant to be run by an AI agent in a loop.
 Canon checks `canon.toml` as written, so review edits to `canon.toml` to make sure an agent did not loosen a rule to pass.
@@ -219,21 +219,21 @@ Each part under `lib/` has a rule in `.canon/structure.toml` stating its goal an
 The charts time canon against alint and ast-grep at the versions they name.
 [Run the benchmarks](docs/run-the-benchmarks.md) explains how to time canon, find what takes the time, and draw the charts again.
 [What keeps canon fast](docs/about-speed.md) explains each technique behind it.
-[Compared with other tools](#compared-with-other-tools) sets out what each of the three tools checks beyond the nine shared checks.
+[Compared with others](#compared-with-others) sets out what each of them checks beyond that.
 
 ### Time
 
 <img src="results-time.svg?v=83f013e" width="100%" alt="Time of canon, alint and ast-grep on each workload">
 
-All three tools run the same nine shared text checks, such as forbidden and required text, on the first two workloads.
+All three tools run the same nine shared text checks on the first two workloads.
 Only canon and ast-grep match patterns over syntax trees, so alint has no row on the last two, which run three code patterns over 10,000 generated Go files.
-Time is the wall time of one whole run, from start to exit, and memory is that run's peak, each the median of the runs the chart names.
-They were measured on Linux with 12 processors, with little else running.
+Time is the wall time of one whole run and memory is that run's peak, each the median of the runs the chart names.
+They were measured on Linux with 12 processors and little else open.
 
 - Text checks: on 10,000 generated Go files, canon takes 47.5 ms, against alint's 152.9 ms and ast-grep's 377.4 ms.
   On the small copy of this repository, canon takes 10.6 ms and alint 14.0 ms.
 - Code patterns: when the files lack a pattern's words, canon skips them without parsing, in 31.4 ms against ast-grep's 354.9 ms.
-  When every file must be parsed, canon takes 321.2 ms against 335.7 ms, too close to call.
+  When every file must be parsed, it is too close to call: 321.2 against 335.7 ms.
 
 ### Memory
 
@@ -247,7 +247,7 @@ Parsing every file for the code patterns, it peaks at 10.8 MiB against ast-grep'
 <img src="results-size.svg?v=8e6c0e2" width="100%" alt="Lines of code of canon, alint and ast-grep">
 
 `scripts/loc.sh` counts each project's lines of code, tests included, without blanks, comments or generated code, at the versions the other charts time.
-Canon covers most of what the other two check, and adds clash detection, as [Compared with other tools](#compared-with-other-tools) sets out, yet it is under a twentieth of alint's size and under a third of ast-grep's.
+Canon covers most of what the other two check, and adds clash detection, as [Compared with others](#compared-with-others) sets out, yet it is under a twentieth of alint's size and under a third of ast-grep's.
 Canon stays small enough for one person to read through and review in full.
 
 ### Limits the code works around
@@ -259,9 +259,9 @@ Canon's code holds no comments but upstream URLs, so the Go facts that shape it 
 - Under `(?i)`, `k` and `s` also match the Kelvin sign and the long s, which are not ASCII, so a case-folded skip-ahead literal uses only an ASCII span without `k` or `s`.
 - `unix.Openat` copies each file name into a C string, and Windows' `NtCreateFile` into a UTF-16 string, the one allocation per file canon cannot avoid.
 
-## Compared with other tools
+## Compared with others
 
-[Alint](https://github.com/asamarts/alint) and [ast-grep](https://ast-grep.github.io) check and offer other things than canon, and `scripts/compared` tries each row on all three:
+[Alint](https://github.com/asamarts/alint) and [ast-grep](https://ast-grep.github.io) do other things than canon, and `scripts/compared` tries each row:
 
 ```
                              Canon                   alint                ast-grep
@@ -283,7 +283,7 @@ Canon finds a clash from the rules alone, before any file breaks one. Its sample
 ## Prior art
 
 - [Konsistent](https://github.com/vercel-labs/konsistent) states a repository's layout as conventions over path patterns with captures, such as "every component has a test beside it".
-  Canon's Path checks cover its layout features, including captures, file and folder constraints, and gates based on path presence, while adding text checks, value checks, and static clash detection.
+  Canon's Path checks cover its layout features, including captures, file and folder constraints and gates, and add text checks, value checks and static clash detection.
 - [Minimatch](https://github.com/isaacs/minimatch) and [picomatch](https://github.com/micromatch/picomatch) set what a glob means.
   Canon's [glob test vectors](lib/glob/testdata/vectors.tsv) are cases both agree on, including `src/**` matching `src` itself.
 
@@ -368,7 +368,7 @@ A GitHub page passes with a description of 115 to 140 characters, a website, at 
 - It tags the commit the checks ran on, and never moves or reuses a tag, because the Go module proxy caches each version for good.
 - The checks include `scripts/check chart`, which stops the release when `results.json` names no release, or another commit than its tag's, or when a README chart link is out of date.
   It cannot ask for the newest release there, since CI never reruns the benchmark: the charts are remeasured on a machine after a release, where the check does ask for the newest.
-- Each binary job skips a file the release already holds, so running the workflow again finishes a release without duplicating it.
+- Each binary job skips a file the release already holds, so a second run adds only those it lacks.
 
 ## Code style
 
@@ -377,25 +377,25 @@ Canon is written in Go with these dependencies:
 - `github.com/pelletier/go-toml/v2` reads the rules file.
 - `golang.org/x/sys` holds the Go project's own system calls for opening files on each platform.
 - `github.com/whaaaley/treescan` parses source with tree-sitter's C runtime, compiled in one file with its walk over each tree, and the tree-sitter grammar of each language code patterns parse comes through its own Go module.
-  Nothing is copied into the repository: a language joins when its grammar publishes a usable Go module.
+  Nothing is copied into the repository. A language joins when its grammar has a Go module.
 
 How the code is kept:
 
-- All system calls sit in files named for their platform, such as `src/cli/read_hot_unix.go` and `src/cli/read_hot_windows.go`.
+- All system calls sit in files named for their platform, such as `src/cli/read_hot_unix.go`.
 - `scripts/check lint` checks formatting with `gofmt` and runs `go vet` and exhaustive.
-- Each package's enum types live in its `types.go`, and `rules.Load` turns each string from `canon.toml` into one of them once.
+- Each package's enum types live in its `types.go`, and `rules.Load` reads each from `canon.toml` once.
 
 ## Unsupported
 
 These features were proposed and decided against:
 
 - **Import checks, and languages canon does not parse.** Canon matches code patterns on syntax trees in eleven languages, bash, c, css, go, html, json, python, rust, tsx, typescript and yaml, and checks plain text, paths and values in any file type.
-  Import graphs and other languages' syntax belong in tools that parse them, such as [ast-grep](https://ast-grep.github.io/) or [Semgrep](https://semgrep.dev/).
+  Leave import graphs and other languages to tools that parse them, such as [ast-grep](https://ast-grep.github.io/) or [Semgrep](https://semgrep.dev/).
 
 ## Common issues
 
 **`go install github.com/whaaaley/canon@latest` installs an older version.** The Go module proxy can take a while to learn about a new release.
-Install the version by name, such as `go install github.com/whaaaley/canon@v0.7.8`, or try again later.
+Name the version instead of `@latest`, such as `@v0.7.8`.
 
 **Canon refuses code patterns.** It was built without a C compiler, or with `CGO_ENABLED=0`. Every other check still runs.
 Install a C compiler and run `go install` again.
