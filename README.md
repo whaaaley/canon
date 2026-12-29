@@ -227,12 +227,12 @@ The charts time canon against alint and ast-grep at the versions they name.
 
 All three tools run the same nine shared text checks on the first two workloads.
 Only canon and ast-grep match patterns over syntax trees, so alint has no row on the last two, which run three code patterns over 10,000 generated Go files.
-Time is the wall time of one whole run and memory is that run's peak, each the median of the runs the chart names.
-They were measured on Linux with 12 processors and little else open.
+Time is the wall time of one whole run, from start to exit, and memory is that run's peak, each the median of the runs the chart names.
+They were measured on Linux, with 12 processors and few other programs open.
 
 - Text checks: on 10,000 generated Go files, canon takes 47.5 ms, against alint's 152.9 ms and ast-grep's 377.4 ms.
   On the small copy of this repository, canon takes 10.6 ms and alint 14.0 ms.
-- Code patterns: when the files lack a pattern's words, canon skips them without parsing, in 31.4 ms against ast-grep's 354.9 ms.
+- Code patterns: canon skips files that lack a pattern's words without parsing them, in 31.4 ms against 354.9 ms for ast-grep.
   When every file must be parsed, it is too close to call: 321.2 against 335.7 ms.
 
 ### Memory
@@ -283,7 +283,7 @@ Canon finds a clash from the rules alone, before any file breaks one. Its sample
 ## Prior art
 
 - [Konsistent](https://github.com/vercel-labs/konsistent) states a repository's layout as conventions over path patterns with captures, such as "every component has a test beside it".
-  Canon's Path checks cover its layout features, including captures, file and folder constraints and gates, and add text checks, value checks and static clash detection.
+  Canon's Path checks cover its layout features, including captures, file and folder constraints and gates on which paths exist, and add text and value checks and static clash detection.
 - [Minimatch](https://github.com/isaacs/minimatch) and [picomatch](https://github.com/micromatch/picomatch) set what a glob means.
   Canon's [glob test vectors](lib/glob/testdata/vectors.tsv) are cases both agree on, including `src/**` matching `src` itself.
 
@@ -376,7 +376,7 @@ Canon is written in Go with these dependencies:
 
 - `github.com/pelletier/go-toml/v2` reads the rules file.
 - `golang.org/x/sys` holds the Go project's own system calls for opening files on each platform.
-- `github.com/whaaaley/treescan` parses source with tree-sitter's C runtime, compiled in one file with its walk over each tree, and the tree-sitter grammar of each language code patterns parse comes through its own Go module.
+- `github.com/whaaaley/treescan` parses source with tree-sitter's C runtime, compiled in one file with its walk over each tree. Each language's tree-sitter grammar comes through its own Go module.
   Nothing is copied into the repository. A language joins when its grammar has a Go module.
 
 How the code is kept:
@@ -389,8 +389,8 @@ How the code is kept:
 
 These features were proposed and decided against:
 
-- **Import checks, and languages canon does not parse.** Canon matches code patterns on syntax trees in eleven languages, bash, c, css, go, html, json, python, rust, tsx, typescript and yaml, and checks plain text, paths and values in any file type.
-  Leave import graphs and other languages to tools that parse them, such as [ast-grep](https://ast-grep.github.io/) or [Semgrep](https://semgrep.dev/).
+- **Import checks, and languages canon does not parse.** Canon matches code patterns on syntax trees in eleven languages, bash, c, css, go, html, json, python, rust, tsx, typescript and yaml, and plain text, paths and values in any file.
+  Leave import graphs and other languages to [ast-grep](https://ast-grep.github.io/) or [Semgrep](https://semgrep.dev/).
 
 ## Common issues
 
