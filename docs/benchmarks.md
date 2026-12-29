@@ -73,7 +73,7 @@ The charts are measured on Linux, on an amd64 Intel Core i7-8700K with 12 thread
 
 These tools were tried or considered and left out:
 
-- [Semgrep](https://semgrep.dev) ran all nine text checks with the same results as canon and alint, but one run over the 10,000-file tree took about 50 seconds, against about 60 ms for canon; it is built for deep code analysis, not fast checks.
+- [Semgrep](https://semgrep.dev) ran all nine text checks with the same results as canon and alint, but one run over the 10,000-file tree took about 50 seconds, against about 50 ms for canon; it is built for deep code analysis, not fast checks.
 - [Archgate](https://cli.archgate.dev) states rules as decision records with TypeScript checks run by its own runtime, and is far less used than the tools in the charts.
 - [Konsistent](https://github.com/vercel-labs/konsistent) checks repository layout rather than file text and does not target low latency; see [Prior art](../README.md#prior-art) for how canon's Path checks relate to it.
 
