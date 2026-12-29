@@ -1,4 +1,10 @@
 [files]
+[files.".canon-shared/docs-lengths.toml"]
+
+[[files.".canon-shared/docs-lengths.toml".file]]
+why = "The rule on the three lengths comes to each project together with its docs in the new form, canon's first."
+verdict = "project"
+behavior = "which lengths canon check holds a project's docs to"
 [files.".github/workflows/check.yaml"]
 
 [[files.".github/workflows/check.yaml".07278ef06bbd]]
@@ -42,319 +48,307 @@ behavior = "canon's release carries no files"
 why = "Each project ignores the shared local files plus the folders only it makes."
 verdict = "project"
 behavior = "which local files git leaves out, and which scripts the project runs"
+[files."docs/about-speed.md"]
+
+[[files."docs/about-speed.md".file]]
+why = "Only a project whose reference, benchmarks or techniques outgrow its README keeps this page in docs/."
+verdict = "project"
+behavior = "which pages a project's docs have"
 [files."docs/benchmarks.md"]
 
-[[files."docs/benchmarks.md".0e70a84933aa]]
-why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
+[[files."docs/benchmarks.md".file]]
+why = "Only a project whose reference, benchmarks or techniques outgrow its README keeps this page in docs/."
 verdict = "project"
-behavior = "what each project's long-form docs say"
+behavior = "which pages a project's docs have"
+[files."docs/check-files.md"]
 
-[[files."docs/benchmarks.md".23eae8b3d794]]
-why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
+[[files."docs/check-files.md".file]]
+why = "Only a project whose reference, benchmarks or techniques outgrow its README keeps this page in docs/."
 verdict = "project"
-behavior = "what each project's long-form docs say"
+behavior = "which pages a project's docs have"
+[files."docs/check-settings.md"]
 
-[[files."docs/benchmarks.md".3ce90642a901]]
-why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
+[[files."docs/check-settings.md".file]]
+why = "Only a project whose reference, benchmarks or techniques outgrow its README keeps this page in docs/."
 verdict = "project"
-behavior = "what each project's long-form docs say"
+behavior = "which pages a project's docs have"
+[files."docs/check-text.md"]
 
-[[files."docs/benchmarks.md".43d67b648ff6]]
-why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
+[[files."docs/check-text.md".file]]
+why = "Only a project whose reference, benchmarks or techniques outgrow its README keeps this page in docs/."
 verdict = "project"
-behavior = "what each project's long-form docs say"
+behavior = "which pages a project's docs have"
+[files."docs/fix-a-clash.md"]
 
-[[files."docs/benchmarks.md".a0eded035d82]]
-why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
+[[files."docs/fix-a-clash.md".file]]
+why = "Only a project whose reference, benchmarks or techniques outgrow its README keeps this page in docs/."
 verdict = "project"
-behavior = "what each project's long-form docs say"
+behavior = "which pages a project's docs have"
+[files."docs/organize-rules.md"]
 
-[[files."docs/benchmarks.md".baabea65c6f5]]
-why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
+[[files."docs/organize-rules.md".file]]
+why = "Only a project whose reference, benchmarks or techniques outgrow its README keeps this page in docs/."
 verdict = "project"
-behavior = "what each project's long-form docs say"
-
-[[files."docs/benchmarks.md".bf9e8d32abdc]]
-why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
-verdict = "project"
-behavior = "what each project's long-form docs say"
-
-[[files."docs/benchmarks.md".c8e3e12203d6]]
-why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
-verdict = "project"
-behavior = "what each project's long-form docs say"
-
-[[files."docs/benchmarks.md".e85105a77ae5]]
-why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
-verdict = "project"
-behavior = "what each project's long-form docs say"
-
-[[files."docs/benchmarks.md".efa0f49321ce]]
-why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
-verdict = "project"
-behavior = "what each project's long-form docs say"
+behavior = "which pages a project's docs have"
 [files."docs/performance.md"]
 
-[[files."docs/performance.md".17a6b3bb43b4]]
-why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
+[[files."docs/performance.md".file]]
+why = "Only a project whose reference, benchmarks or techniques outgrow its README keeps this page in docs/."
 verdict = "project"
-behavior = "what each project's long-form docs say"
-
-[[files."docs/performance.md".b1ae5016b4da]]
-why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
-verdict = "project"
-behavior = "what each project's long-form docs say"
+behavior = "which pages a project's docs have"
 [files."docs/reference.md"]
 
-[[files."docs/reference.md".01c2d011062a]]
+[[files."docs/reference.md".00e5af42895a]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"
 
-[[files."docs/reference.md".0548613398f1]]
+[[files."docs/reference.md".0bcf4b194552]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"
 
-[[files."docs/reference.md".0cd87614cd51]]
+[[files."docs/reference.md".14f92b5b070d]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"
 
-[[files."docs/reference.md".0ce0781296f4]]
+[[files."docs/reference.md".29000e9c0fc4]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"
 
-[[files."docs/reference.md".0ec8b6aa7bc9]]
+[[files."docs/reference.md".2cd654c5d07a]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"
 
-[[files."docs/reference.md".10ed4b38fcd4]]
+[[files."docs/reference.md".3485d5720e92]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"
 
-[[files."docs/reference.md".1313c27f198a]]
+[[files."docs/reference.md".34bdc72e3955]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"
 
-[[files."docs/reference.md".144c765354c8]]
+[[files."docs/reference.md".36ed38496b6b]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"
 
-[[files."docs/reference.md".18d0ad10ab34]]
+[[files."docs/reference.md".3800d1b97c05]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"
 
-[[files."docs/reference.md".19bb3074c816]]
+[[files."docs/reference.md".3c86467ffe10]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"
 
-[[files."docs/reference.md".1f8c41e550b5]]
+[[files."docs/reference.md".3cbb4c5c8523]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"
 
-[[files."docs/reference.md".2c4570af1054]]
+[[files."docs/reference.md".3db9c1b9838d]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"
 
-[[files."docs/reference.md".390ba4044c38]]
+[[files."docs/reference.md".3ed64b2e767d]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"
 
-[[files."docs/reference.md".3aada9842a1f]]
+[[files."docs/reference.md".412b5f07b0f2]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"
 
-[[files."docs/reference.md".3bd803da70eb]]
+[[files."docs/reference.md".41feb735b061]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"
 
-[[files."docs/reference.md".3db93d2483f5]]
+[[files."docs/reference.md".44d8ebd4d4ae]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"
 
-[[files."docs/reference.md".4a2430fe75b7]]
+[[files."docs/reference.md".4fbbb048abc9]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"
 
-[[files."docs/reference.md".51735ef7fbf3]]
+[[files."docs/reference.md".50a0765c7d20]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"
 
-[[files."docs/reference.md".52599d963869]]
+[[files."docs/reference.md".51628ea9b81e]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"
 
-[[files."docs/reference.md".52e3b6a60dda]]
+[[files."docs/reference.md".523a48550145]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"
 
-[[files."docs/reference.md".59f5b8a4be47]]
+[[files."docs/reference.md".575f838bdc45]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"
 
-[[files."docs/reference.md".5fbe58ef65b0]]
+[[files."docs/reference.md".60bc44a9cc72]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"
 
-[[files."docs/reference.md".63beed42633d]]
+[[files."docs/reference.md".636e5b08a926]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"
 
-[[files."docs/reference.md".6a0190d0040a]]
+[[files."docs/reference.md".6a3af76302ef]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"
 
-[[files."docs/reference.md".71c2277b606b]]
+[[files."docs/reference.md".730a327bc6c5]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"
 
-[[files."docs/reference.md".7bfc625af1d6]]
+[[files."docs/reference.md".746b614edf7b]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"
 
-[[files."docs/reference.md".7f3f4981497c]]
+[[files."docs/reference.md".8142eb6f2b0f]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"
 
-[[files."docs/reference.md".8465c8134143]]
+[[files."docs/reference.md".855e23ea136e]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"
 
-[[files."docs/reference.md".8ffc56d0b365]]
+[[files."docs/reference.md".8c314ca83b5d]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"
 
-[[files."docs/reference.md".9b12e13c6b80]]
+[[files."docs/reference.md".8f93e323dbfd]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"
 
-[[files."docs/reference.md".a5549d4d4a83]]
+[[files."docs/reference.md".944d35d2bddf]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"
 
-[[files."docs/reference.md".ab6044348f98]]
+[[files."docs/reference.md".95a97c0847e9]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"
 
-[[files."docs/reference.md".af5e40c85e0c]]
+[[files."docs/reference.md".a7072560481a]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"
 
-[[files."docs/reference.md".b4443eafcd22]]
+[[files."docs/reference.md".ac4575941b45]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"
 
-[[files."docs/reference.md".bd84f4a37bc9]]
+[[files."docs/reference.md".acad4213509f]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"
 
-[[files."docs/reference.md".c6f9ce3e8d22]]
+[[files."docs/reference.md".aea82a0cf798]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"
 
-[[files."docs/reference.md".ce4ab3698447]]
+[[files."docs/reference.md".b2f1f4497da0]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"
 
-[[files."docs/reference.md".d01ccbea515c]]
+[[files."docs/reference.md".b90084ab1908]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"
 
-[[files."docs/reference.md".d725f9b9c4bd]]
+[[files."docs/reference.md".bbb560f13cad]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"
 
-[[files."docs/reference.md".dbbd3b0d8068]]
+[[files."docs/reference.md".bfb6cd934e2c]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"
 
-[[files."docs/reference.md".dceb0512a9c9]]
+[[files."docs/reference.md".c0fb185f1b27]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"
 
-[[files."docs/reference.md".e5ade9b9e7d4]]
+[[files."docs/reference.md".ccddd13f2781]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"
 
-[[files."docs/reference.md".e72457e30db3]]
+[[files."docs/reference.md".cd071a3647e4]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"
 
-[[files."docs/reference.md".e84f1d31b7e3]]
+[[files."docs/reference.md".dadba16d8a5c]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"
 
-[[files."docs/reference.md".ec3050935182]]
+[[files."docs/reference.md".dbd321d0d799]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"
 
-[[files."docs/reference.md".f0acad4c761e]]
+[[files."docs/reference.md".ee6de758d5f8]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"
 
-[[files."docs/reference.md".f43f0c8d9f09]]
+[[files."docs/reference.md".f4bbc6aeb1b7]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"
 
-[[files."docs/reference.md".f6351881e216]]
+[[files."docs/reference.md".fcc2f5818332]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"
+[files."docs/run-the-benchmarks.md"]
 
-[[files."docs/reference.md".f8559d1fa331]]
-why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
+[[files."docs/run-the-benchmarks.md".file]]
+why = "Only a project whose reference, benchmarks or techniques outgrow its README keeps this page in docs/."
 verdict = "project"
-behavior = "what each project's long-form docs say"
+behavior = "which pages a project's docs have"
+[files."docs/start.md"]
 
-[[files."docs/reference.md".fecd3d078177]]
-why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
+[[files."docs/start.md".file]]
+why = "Only a project whose reference, benchmarks or techniques outgrow its README keeps this page in docs/."
 verdict = "project"
-behavior = "what each project's long-form docs say"
+behavior = "which pages a project's docs have"
 [files."scripts/bench"]
 
 [[files."scripts/bench".file]]

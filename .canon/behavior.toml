@@ -6,7 +6,7 @@ version = 4
 title = "check tests claims against the files"
 paths = ["docs/reference.md", "src/check/check.go"]
 claims = [
-  { op = "contains", value = "A rule's claims are tested against the regular files its `paths` match." },
+  { op = "contains", value = "`each = true` on `contains` or `matches` asks it of every file." },
   { op = "contains", value = "is held by no governed file" },
   { op = "contains", value = "is held by %s" },
 ]
@@ -18,9 +18,9 @@ canon check tests every rule's claims against the regular files its paths match:
 title = "check reads only regular files, within a size limit"
 paths = ["docs/reference.md", "src/cli/cli.go", "src/cli/read_hot.go", "src/cli/read_hot_unix.go", "src/cli/read_hot_windows.go"]
 claims = [
-  { op = "contains", value = "Canon never follows a symlink" },
-  { op = "contains", value = "larger than `fileLimit` in `src/cli/cli.go`" },
-  { op = "contains", value = "written in Go's quoted form, as `\"a\\nb.go\"`, so each problem stays on one line" },
+  { op = "contains", value = "Links to other files are never followed." },
+  { op = "contains", value = "the file is over 8 MiB" },
+  { op = "contains", value = "is shown in quotes, such as `\"a\\nb.go\"`" },
   { op = "contains", value = "const fileLimit = 8 << 20" },
   { op = "contains", value = "unix.O_NOFOLLOW" },
   { op = "contains", value = "windows.FILE_OPEN_REPARSE_POINT" },
@@ -54,10 +54,10 @@ Reading git tied canon to one version control system for no gain when ignore ski
 
 [[rule]]
 title = "Claim clashes are decided by containment"
-paths = ["docs/reference.md", "src/engine/engine.go"]
+paths = ["docs/fix-a-clash.md", "src/engine/engine.go"]
 claims = [
-  { op = "contains", value = "clash when every text the required claim accepts is one the forbidden claim bans" },
-  { op = "contains", value = "Every clash line names the rules and an example: a text, a path or the values each rule allows." },
+  { op = "contains", value = "A clash means that no text file could ever meet both rules." },
+  { op = "contains", value = "| why both can't hold | one needs" },
   { op = "contains", value = "text.Clash(required, forbidden)" },
 ]
 why = """
@@ -68,13 +68,13 @@ A search past its fixed limit is a warning, never a failure, and a required patt
 
 [[rule]]
 title = "Claim pairs settle by literals, then the shortest text, then a bounded search"
-paths = ["src/engine/text/text.go", "docs/reference.md"]
+paths = ["src/engine/text/text.go", "docs/about-speed.md", "docs/fix-a-clash.md"]
 claims = [
   { op = "contains", value = "if found && !forbidden.Holds(shortest) {" },
-  { op = "contains", value = "when the forbidden claim does not hold on it, the pair cannot clash" },
-  { op = "contains", value = "they clash exactly when the forbidden text is part of the required text" },
-  { op = "contains", value = "`workLimit` on the steps it takes" },
-  { op = "contains", value = "Only a pair that test leaves open" },
+  { op = "contains", value = "If the second rule allows that text, the two can't clash." },
+  { op = "contains", value = "Two `contains` claims are compared directly." },
+  { op = "contains", value = "were not decided within the search limit" },
+  { op = "contains", value = "Only the pairs left over are searched, up to a fixed limit." },
 ]
 why = """
 A contains claim and a not contains claim clash exactly when the forbidden text is a substring of the required one, so check decides such a pair by that test and runs no search.
@@ -103,9 +103,9 @@ It would make the same rules give different results on a slower machine.
 
 [[rule]]
 title = "Path clashes are reported only where sound"
-paths = ["docs/reference.md", "src/engine/engine.go"]
+paths = ["docs/fix-a-clash.md", "src/engine/engine.go"]
 claims = [
-  { op = "contains", value = "Each comparison is sound: canon never reports a clash files could satisfy." },
+  { op = "contains", value = "Canon never reports a clash that a text file could meet, but it can miss one." },
   { op = "contains", value = "if a.Gated || len(a.Exists) == 0 {" },
   { op = "contains", value = "if b.Gated || !b.Forbidden || b.Kind != path.KindAny {" },
   { op = "contains", value = "if !forbExact || forbLang == \"\" {" },
@@ -114,7 +114,7 @@ claims = [
 ]
 why = """
 An exists target clashes with a forbidden rule or an absent list only when every path the target can name is banned.
-Where an exact comparison is not built, canon compares less and lists each known miss in the reference, so no reported clash is one the files could satisfy.
+Where an exact comparison is not built, canon compares less and docs/fix-a-clash.md says that it can miss one, so no reported clash is one the files could satisfy.
 """
 
 [[rule.rejected]]

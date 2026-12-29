@@ -18,7 +18,7 @@ The chart URL uses a Git commit as its cache key. The chart revision check verif
 [[rule.rejected]]
 option = "Include konsistent in the benchmark chart"
 why = """
-konsistent does not check plain file text and does not target low latency, so it cannot run the shared text-and-path suite and skews the chart; docs/benchmarks.md explains the omission in prose instead.
+konsistent does not check plain file text and does not target low latency, so it cannot run the shared text-and-path suite and skews the chart; docs/run-the-benchmarks.md names the omission in prose instead.
 """
 
 [[rule.rejected]]

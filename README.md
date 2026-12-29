@@ -14,7 +14,7 @@ An agent that breaks a rule the project wrote down is told which rule and why, a
 
 Rules live in one file, `canon.toml`, or split across a `.canon/` folder of `.toml` files.
 Each rule targets a set of paths (such as `src/**`) and states checks across three domains: Text, Value, and Path.
-Because each check defines a set of allowed texts, values, or paths, canon proves most clashes from `canon.toml` alone, without reading any file (some rules also need the files, such as rules gated by `if` or `unless`, as [Clashes](docs/reference.md#clashes) explains):
+Because each check defines a set of allowed texts, values, or paths, canon proves most clashes from `canon.toml` alone, without reading any file (some rules also need the files, such as rules gated by `if` or `unless`, as [Fix two rules that clash](docs/fix-a-clash.md) explains):
 
 - Text: what the files say, such as `{ op = "not contains", value = "panic(" }`;
 - Value: a declared setting checked against other rules and, when its key names a `source`, against a JSON or TOML config file, such as `{ key = "test.coverage", op = ">=", value = 80 }`;
@@ -130,7 +130,7 @@ Without Go, download canon for Linux, macOS or Windows from the [latest release]
    canon check
    ```
 
-[The rules file](docs/reference.md#the-rules-file) shows everything else a rule can say.
+[Start here](docs/start.md) goes on from there, and leads to everything else a rule can say.
 
 ## Background
 
@@ -205,24 +205,20 @@ FILES
 Canon needs no version control.
 It checks the tree under the folder containing `canon.toml` or `.canon/`, skips ignored paths and symlinks, and reports invalid rules, conflicts, stale patterns, and file violations.
 
-- [Rules file](docs/reference.md#the-rules-file) covers required fields, project keys, and rejected alternatives.
-- [Text](docs/reference.md#text) checks file contents.
-  Required claims need a match in at least one governed file.
-  A `matches` or `not matches` claim names a [pattern](docs/reference.md#named-patterns) defined once with texts it must and must not match, and `canon check` tests those samples.
-  Add `each = true` to a `contains` or `matches` claim to require it in every governed file.
-  [Cross-file checks](docs/reference.md#cross-file-text) compare captured values.
-- [Value](docs/reference.md#value) checks whether declared constraints agree at project or file scope, and whether a tool's JSON or TOML config meets them too.
-- [Path](docs/reference.md#path) checks file and folder presence, gates, and targets derived from captures.
-- [Path matching](docs/reference.md#which-paths-a-pattern-matches) covers globs, exclusions, and stale rules.
-- [Clashes](docs/reference.md#clashes) explains when Canon can prove that rules conflict and when it warns instead.
-- Each part under `lib/` has a rule in `.canon/structure.toml` stating its goal and, as rejected options, what it leaves out on purpose; `canon show lib/<part>/<part>.go` prints it.
-- [Exit behavior](docs/reference.md#exit-codes-and-refusals), [example output](docs/reference.md#guidance-for-agents), and the [validation checklist](docs/reference.md#what-it-checks) explain how to read a check result.
+- [Text](docs/check-text.md): what files say, as plain text, a regular expression or code, and values that two files share.
+- [Files](docs/check-files.md): which files and folders must or must not exist, one beside another included.
+- [Settings](docs/check-settings.md): that rules on one setting agree, and that a JSON or TOML config file meets them.
+- [Clashes](docs/fix-a-clash.md): two rules that no text file could ever meet together, found from the rules alone.
+- [Organizing rules](docs/organize-rules.md): several rules files, rules shared between projects, skipped folders and exceptions.
+- [Reference](docs/reference.md): every command, key and operator, and what to do about the common problems.
+
+Each part under `lib/` has a rule in `.canon/structure.toml` stating its goal and, as rejected options, what it leaves out on purpose; `canon show lib/<part>/<part>.go` prints it.
 
 ## Performance
 
 The charts time canon against alint and ast-grep at the versions they name.
-[docs/benchmarks.md](docs/benchmarks.md) explains how to run canon's own Go benchmarks, profile a workload, and rerun the comparison.
-[docs/performance.md](docs/performance.md) explains each technique that keeps a check fast.
+[Run the benchmarks](docs/run-the-benchmarks.md) explains how to time canon, find what takes the time, and draw the charts again.
+[What keeps canon fast](docs/about-speed.md) explains each technique behind it.
 [Compared with other tools](#compared-with-other-tools) sets out what each of the three tools checks beyond the nine shared checks.
 
 ### Time
@@ -265,21 +261,24 @@ Canon's code holds no comments but upstream URLs, so the Go facts that shape it 
 
 ## Compared with other tools
 
-Both alint and ast-grep differ from canon in what they check and offer, and `scripts/compared` tries each row of the table on all three:
+[Alint](https://github.com/asamarts/alint) and [ast-grep](https://ast-grep.github.io) check and offer other things than canon, and `scripts/compared` tries each row on all three:
 
-| Feature | Canon | [alint](https://github.com/asamarts/alint) | [ast-grep](https://ast-grep.github.io) |
-| --- | --- | --- | --- |
-| Rules written in | TOML | YAML | YAML |
-| Forbidden text | yes | yes | yes |
-| Required text in every file | yes | yes | as a rule matching a file that lacks it |
-| File and folder presence | yes | yes | no |
-| Patterns over syntax trees | 11 languages | no | yes |
-| Clashes between rules, found from the rules alone | yes, in text and in values | no | no |
-| Rules tested by samples | every regular expression and code pattern, on each check | optional, with `alint test` | optional, with `ast-grep test` |
-| Settings in config files | single values in JSON and TOML | JSON, TOML and YAML | JSON and YAML |
-| Fixes files | no | yes | yes |
-| Bundled rulesets | no | yes | no |
-| Output formats | text | eight, including JSON and SARIF | text, JSON, GitHub and SARIF |
+```
+                             Canon                   alint                ast-grep
+Rules written in             TOML                    YAML                 YAML
+Forbidden text               yes                     yes                  yes
+Required text in every file  yes                     yes                  a rule for what lacks it
+File and folder presence     yes                     yes                  no
+Patterns over syntax trees   11 languages            no                   yes
+Finds rules that clash       yes, in text and value  no                   no
+Rules tested by samples      on each check           with alint test      with ast-grep test
+Settings in config files     JSON, TOML              JSON, TOML, YAML     JSON, YAML
+Fixes files                  no                      yes                  yes
+Bundled rulesets             no                      yes                  no
+Output formats               text                    eight, with SARIF    text, JSON, GitHub, SARIF
+```
+
+Canon finds a clash from the rules alone, before any file breaks one. Its samples cover every regular expression and code pattern, and it reads single values from settings files.
 
 ## Prior art
 
@@ -291,58 +290,75 @@ Both alint and ast-grep differ from canon in what they check and offer, and `scr
 ## Project structure
 
 ```
-main.go                       entry point, passes arguments to cli.Run
-.canon/                       canon's own rules, split by topic, its folder layout included
-.canon-shared/                the canon rules shared word for word with the sibling projects
-.hooks/                       the maintainer's Git hooks
-.parity/                      which files canon keeps in step with its sibling projects
-countersign.toml              the checks and hooks only the maintainer may approve changes to
-.gitattributes                checks every text file out with LF line endings, on every platform
-docs/
-  reference.md                full rule syntax, semantics, and diagnostics
-  benchmarks.md               running the benchmarks and the tool comparison
-  performance.md              what keeps a check fast
-SKILL.md                      agent skill for writing rules and running canon check
-AGENTS.md, CLAUDE.md          symlinks to README.md
+main.go                  entry point, passes arguments to cli.Run
 src/
-  engine/                     rule comparison across code/, text/, value/, and path/ (imports nothing outside itself and lib/)
-  rules/                      reads canon.toml or .canon/ and checks its schema
-  files/                      lists non-ignored files in the tree
-  check/                      evaluates rules against the tree
-  cli/                        check, show, uncovered and help commands
-  testtree/                   temporary-folder helpers for tests
-  compare/                    benchmark comparing canon against alint and ast-grep
+  engine/                compares rules over code, text, values and paths, importing only lib/
+  rules/                 reads canon.toml or .canon/ and checks its schema
+  files/                 lists non-ignored files in the tree
+  check/                 evaluates rules against the tree
+  cli/                   check, show, uncovered and help commands
+  testtree/              temporary-folder helpers for tests
+  compare/               benchmark comparing canon against alint and ast-grep
+lib/                     parts that know nothing of canon, each tested on its own
+  pool/                  worker pool: each worker owns its state, results keep input order
+  safe/                  Do: a panic comes back as an error
+  guide/                 hint, skill and next lines for agents, and exit codes 0, 1 and 2
+  glob/                  glob patterns with named captures, without regexp in common shapes
+  prefilter/             Go regexp run only where a text every match needs appears
+  shown/                 a path as a person should see it, quoted if a character doesn't print
 fixtures/
-  path/                       passing and breaking trees for Path checks
-lib/                          parts that know nothing of canon, each tested on its own, with its scope in .canon/structure.toml
-  pool/                       worker pool: each worker owns its state, results keep input order
-  safe/                       Do: a panic comes back as an error
-  guide/                      hint, skill and next lines for agents, and exit codes 0, 1 and 2
-  glob/                       glob patterns with named captures, matched without regexp in common shapes
-  prefilter/                  Go regexp run only where a text every match needs appears
-  shown/                      a path as a person should see it, quoted when it holds a character that does not print
-results.json                  benchmark measurements
-results-time.svg              the time chart, drawn from results.json
-results-memory.svg            the peak memory chart, drawn from results.json
-results-size.svg              the lines-of-code chart, written by scripts/loc.sh
-assets/                       README header graphic
-scripts/                      check, bench-compare.sh, compared and loc.sh
-.github/workflows/            check.yaml runs the checks, and release.yaml releases main once they pass
+  path/                  passing and breaking trees for Path checks
+docs/
+  start.md               a first rule, and where to read on
+  check-text.md          rules on what files say
+  check-files.md         rules on which files exist
+  check-settings.md      rules on settings
+  organize-rules.md      several files, shared rules, exceptions
+  fix-a-clash.md         what to do about two rules that clash
+  run-the-benchmarks.md  timing canon, and drawing the charts
+  reference.md           every command, key and operator, and the common problems
+  about-speed.md         what keeps a check fast
+SKILL.md                 agent skill for writing rules and running canon check
+AGENTS.md                links to this README, for coding agents
+CLAUDE.md                links to this README, for Claude Code
+.canon/                  canon's own rules, split by topic, its folder layout included
+.canon-shared/           the canon rules shared word for word with the sibling projects
+.hooks/                  the maintainer's Git hooks
+.parity/                 which files canon keeps in step with its sibling projects
+countersign.toml         the checks and hooks only the maintainer may approve changes to
+.gitattributes           checks every text file out with LF line endings, on every platform
+results.json             benchmark measurements
+results-time.svg         the time chart, drawn from results.json
+results-memory.svg       the peak memory chart, drawn from results.json
+results-size.svg         the lines-of-code chart, written by scripts/loc.sh
+assets/                  README header graphic
+scripts/
+  check                  runs the checks below
+  bench-compare.sh       times canon against alint and ast-grep
+  compared               tries each row of the comparison table
+  loc.sh                 draws results-size.svg
+.github/workflows/       the checks, and the release of main once they pass
 ```
 
 ## Testing instructions
 
 Run each check from the repository's root:
 
-- `scripts/check lint` checks formatting with `gofmt`, runs `go vet`, and runs [exhaustive](https://github.com/nishanths/exhaustive), which fails a `switch` on one of canon's enum types that leaves out a value.
-  It also fails when `results-size.svg` shows a different line count from the tracked files; run `scripts/loc.sh` to draw it again.
-- `scripts/check test` runs `go test` on every package, so every language's tests run. Go reuses the result of a package nothing changed in, except `src/compare`, which builds canon and always runs again.
-  Tests that need files build them in their own temporary folders, and the Path checks also run every case in `fixtures/path`, and `lib/glob` runs every vector in `lib/glob/testdata`.
-- `scripts/check coverage` runs the `lib/` tests with coverage and fails when any part is under 100% of statements.
-- `scripts/check decisions` runs `canon check` on canon's own rules.
-- `scripts/check github` checks the GitHub page with `gh`: a description of 115 to 140 characters, a website, at least five topics including `go`, and the README's badge block.
-- `scripts/check bce` builds with the bounds-check report and fails when any hot file has more bounds checks than the count it pins.
-- `scripts/check chart` fails unless `results.json` measures the newest release tag at the commit it points at, and each README chart URL names the latest commit that changed its SVG. It needs full Git history.
+```sh
+scripts/check lint       # gofmt, go vet, exhaustive, and the size chart
+scripts/check test       # go test on every package, so every language's tests run
+scripts/check coverage   # that every statement in lib/ is covered
+scripts/check decisions  # canon's own rules
+scripts/check github     # the page on GitHub, with gh
+scripts/check bce        # that no hot file has more bounds checks than it pins
+scripts/check chart      # that results.json and the README's charts are the newest
+```
+
+When `lint` names `results-size.svg`, the chart shows another line count than the files have: `scripts/loc.sh` draws it again.
+[Exhaustive](https://github.com/nishanths/exhaustive) fails a `switch` on one of canon's enum types that leaves out a value.
+Tests that need files build them in temporary folders. The Path checks also run every case in `fixtures/path`, and `lib/glob` every vector in `lib/glob/testdata`.
+`chart` fails unless `results.json` measures the newest release tag at the commit it points at, and each chart's address in the README names the latest commit that changed its SVG. It needs the full Git history.
+A GitHub page passes with a description of 115 to 140 characters, a website, at least five topics including `go`, and the README's badge block.
 
 ## Releases
 

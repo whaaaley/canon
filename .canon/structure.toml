@@ -574,7 +574,7 @@ Canon's checks and release workflow run without build or issue wrappers.
 
 [[rule]]
 title = "Docs use realistic examples"
-paths = ["README.md", "docs/reference.md"]
+paths = ["README.md", "docs/*.md"]
 claims = [
   { op = "contains", value = "db.engine" },
   { op = "not contains", value = "ui.background" },
@@ -595,7 +595,7 @@ claims = [
   { op = "matches", pattern = "ref-absent-row" },
   { op = "matches", pattern = "ref-if-row" },
   { op = "matches", pattern = "ref-unless-row" },
-  { op = "contains", value = "`${name:pascal}` for it in PascalCase" },
+  { op = "contains", value = "`${name:pascal}` for `UserCard` from `user-card`" },
 ]
 why = """
 Readers need the condition for each Path field and gate.
@@ -606,28 +606,30 @@ Captures bind path segments, and targets name them with ${name} or ${name:pascal
 
 [[rule]]
 title = "The project's markdown files are a fixed set"
-paths = ["**/*.md", "!README.md", "!docs/reference.md", "!docs/performance.md", "!docs/benchmarks.md", "!SKILL.md", "!src/**/README.md", "!lib/**/README.md"]
+paths = ["**/*.md", "!README.md", "!docs/start.md", "!docs/check-text.md", "!docs/check-files.md", "!docs/check-settings.md", "!docs/organize-rules.md", "!docs/fix-a-clash.md", "!docs/run-the-benchmarks.md", "!docs/reference.md", "!docs/about-speed.md", "!SKILL.md", "!src/**/README.md", "!lib/**/README.md"]
 kind = "file"
 forbidden = true
 why = """
-canon's markdown is README.md for users, docs/reference.md for the rules format, docs/performance.md and docs/benchmarks.md for speed, SKILL.md for agents, and one README.md per part folder under src/ and lib/.
+canon's markdown is README.md for users, docs/ by Conventional Docs, SKILL.md for agents, and one README.md per part folder under src/ and lib/.
+In docs/, start.md is for someone new, a page named for a task shows how to do it, reference.md is for looking things up, and about-speed.md says why canon is fast.
+What a reader would not miss stays in .notes/, which Git ignores.
 A new markdown file joins this list on purpose, so notes do not pile up beside the code.
 """
 
 [[rule]]
-title = "docs/performance.md holds its sections"
-paths = ["docs/performance.md"]
+title = "docs/about-speed.md holds its sections"
+paths = ["docs/about-speed.md"]
 claims = [
-  { op = "contains", value = "\n## Each step worked out once\n" },
-  { op = "contains", value = "\n## Small tables\n" },
-  { op = "contains", value = "\n## No search where none is needed\n" },
-  { op = "contains", value = "\n## A pattern skipped when it cannot match\n" },
-  { op = "contains", value = "\n## A claim run only on lines that could match\n" },
-  { op = "contains", value = "\n## Search machines built on first use\n" },
-  { op = "contains", value = "\n## Fast path matching and containment\n" },
-  { op = "contains", value = "\n## Each file read once\n" },
-  { op = "contains", value = "\n## At most one allocation per clean file\n" },
-  { op = "contains", value = "\n## A small runtime\n" },
+  { op = "contains", value = "\n### Each step worked out once\n" },
+  { op = "contains", value = "\n### Small tables\n" },
+  { op = "contains", value = "\n### No search where none is needed\n" },
+  { op = "contains", value = "\n### A pattern skipped when it cannot match\n" },
+  { op = "contains", value = "\n### A claim run only on lines that could match\n" },
+  { op = "contains", value = "\n### Search machines built on first use\n" },
+  { op = "contains", value = "\n### Fast path matching and containment\n" },
+  { op = "contains", value = "\n### Each file read once\n" },
+  { op = "contains", value = "\n### At most one allocation per clean file\n" },
+  { op = "contains", value = "\n### A small runtime\n" },
 ]
 why = """
 Each section names one technique canon's speed rests on, so a change that drops a technique drops its section on purpose.

@@ -1,6 +1,6 @@
 version = 4
 ignore = [".git/**", ".saga/**", ".proposals/**", ".prototypes/**", "PLAN.md", "TODO.md"]
-uses = [".canon-shared/owner.toml", ".canon-shared/go.toml", ".canon-shared/edge-go.toml", ".canon-shared/hot-go.toml", ".canon-shared/endings.toml", ".canon-shared/shell.toml", ".canon-shared/workflow.toml", ".canon-shared/docs.toml"]
+uses = [".canon-shared/owner.toml", ".canon-shared/go.toml", ".canon-shared/edge-go.toml", ".canon-shared/hot-go.toml", ".canon-shared/endings.toml", ".canon-shared/shell.toml", ".canon-shared/workflow.toml", ".canon-shared/docs.toml", ".canon-shared/docs-lengths.toml"]
 gitignore = true
 
 [keys]
@@ -20,9 +20,9 @@ hits = ["| `not in` | list | none of the listed values |\n"]
 misses = ["| `not in` | list | any listed value |\n"]
 
 [patterns.ref-not-matches-row]
-regex = '^\|[^|\n]*`not matches`[^|\n]*\|[^|\n]*\|[^\n]*no governed file matches it'
-hits = ["| `not matches` | regular expression | no governed file matches it |\n"]
-misses = ["| `matches` | regular expression | some governed file matches it |\n"]
+regex = '^\|[^|\n]*`not matches`[^|\n]*\|[^|\n]*\|[^\n]*no file matches'
+hits = ["| `not matches` | `pattern` | no file matches |\n"]
+misses = ["| `matches` | `pattern` | one file matches |\n"]
 
 [patterns.claims-table-array]
 regex = '^\[\[rule\.(claims|rules|sync)\]\]'
@@ -90,29 +90,29 @@ hits = ["value = \"blue\"\n", "value = \\\"blue\\\"\n"]
 misses = ["value = \"red\"\n"]
 
 [patterns.ref-forbidden-row]
-regex = '^\|[^|\n]*\bforbidden\b[^|\n]*\btrue\b[^|\n]*\|[^|\n]*\|[^\n]*no path.*matches exists'
-hits = ["| <code>forbidden&nbsp;=&nbsp;true</code> | bool | no path `paths` matches exists |\n"]
-misses = ["| <code>forbidden&nbsp;=&nbsp;false</code> | bool | no path `paths` matches exists |\n", "| `forbidden` | bool | no path exists |\n"]
+regex = '^\| `forbidden = true` \| nothing matches `paths` \|'
+hits = ["| `forbidden = true` | nothing matches `paths` |\n"]
+misses = ["| `forbidden = false` | nothing matches `paths` |\n"]
 
 [patterns.ref-exists-row]
-regex = '^\|[^|\n]*\bexists\b[^|\n]*\|[^|\n]*\|[^\n]*for each match, every target exists'
-hits = ["| `exists` | list | for each match, every target exists |\n"]
-misses = ["| `exists` | list | every target exists |\n"]
+regex = '^\| `exists` \| every listed path exists \|'
+hits = ["| `exists` | every listed path exists |\n"]
+misses = ["| `exists` | one listed path exists |\n"]
 
 [patterns.ref-absent-row]
-regex = '^\|[^|\n]*\babsent\b[^|\n]*\|[^|\n]*\|[^\n]*for each match, no target exists'
-hits = ["| `absent` | list | for each match, no target exists |\n"]
-misses = ["| `absent` | list | no target exists |\n"]
+regex = '^\| `absent` \| no listed path exists \|'
+hits = ["| `absent` | no listed path exists |\n"]
+misses = ["| `absent` | every listed path exists |\n"]
 
 [patterns.ref-if-row]
-regex = '^\|[^|\n]*\bif\b[^|\n]*\|[^|\n]*\|[^\n]*only when every target exists'
-hits = ["| `if` | list | applies only when every target exists |\n"]
-misses = ["| `if` | list | applies when any target exists |\n"]
+regex = '^\| `if` \| every listed path exists \|'
+hits = ["| `if` | every listed path exists |\n"]
+misses = ["| `if` | no listed path exists |\n"]
 
 [patterns.ref-unless-row]
-regex = '^\|[^|\n]*\bunless\b[^|\n]*\|[^|\n]*\|[^\n]*only when no target exists'
-hits = ["| `unless` | list | applies only when no target exists |\n"]
-misses = ["| `unless` | list | applies when a target exists |\n"]
+regex = '^\| `unless` \| no listed path exists \|'
+hits = ["| `unless` | no listed path exists |\n"]
+misses = ["| `unless` | every listed path exists |\n"]
 
 [patterns.chart-image-url]
 regex = '^<img src="results-(time|memory|size)\.svg\?v=[0-9a-f]{7,64}"'
@@ -155,7 +155,7 @@ paths = ["README.md", "docs/reference.md", "src/rules/rules.go", "src/check/chec
 claims = [
   { op = "contains", value = "canon.toml" },
   { op = "contains", value = "[[rule]]" },
-  { op = "contains", value = "unique in the file" },
+  { op = "contains", value = "a name no other rule has" },
   { op = "contains", value = "used by %d rules" },
 ]
 why = """
@@ -218,16 +218,16 @@ One file is the whole of what canon reads, so nothing about a project's rules hi
 title = "The reference documents the rule fields and operators"
 paths = ["docs/reference.md"]
 claims = [
-  { op = "contains", value = "`rules` is a list of Value checks, each `{ key, op, value }`" },
+  { op = "contains", value = "each `{ key, op, value }`" },
   { op = "matches", pattern = "ref-not-in-row" },
-  { op = "contains", value = "a pattern starting with `!` removes paths" },
-  { op = "contains", value = "`claims` is a list of Text checks, each `{ op, value }`" },
+  { op = "contains", value = "| takes these paths out again |" },
+  { op = "contains", value = "each `{ op, value }` or `{ op, pattern }`" },
   { op = "matches", pattern = "ref-not-matches-row" },
 ]
 sync = [
-  { path = "src/rules/rules.go", source_within = '(?s)var fields = map\[string\]bool\{(.*?)\n\}', source = '"([a-z][a-z0-9_]*)": true', target_within = '(?s)(\n- `title`.*?)\n\n', target = '(?:^- |, | and )`([a-z][a-z0-9_]*)`', relation = "equal" },
-  { path = "src/engine/text/types.go", source_within = '(?s)type Op string\n\nconst \((.*?)\n\)', source = '\bOp = "([^"\n]+)"', target_within = '(?ms)^### Text\n(.*?)^### Value\n', target = '^\|[ \t]*`([^`\n]+)`[ \t]*\|', relation = "equal" },
-  { path = "src/engine/value/types.go", source_within = '(?s)type Op string\n\nconst \((.*?)\n\)', source = '\bOp = "([^"\n]+)"', target_within = '(?ms)^### Value\n(.*?)^### Path\n', target = '^\|[ \t]*`([^`\n]+)`[ \t]*\|', relation = "equal" },
+  { path = "src/rules/rules.go", source_within = '(?s)var fields = map\[string\]bool\{(.*?)\n\}', source = '"([a-z][a-z0-9_]*)": true', target_within = '(?ms)^## A rule\n(.*?)^## Text checks\n', target = '^\| `(?:\[\[rule\.)?([a-z][a-z0-9_]*)(?:\]\])?` \|', relation = "equal" },
+  { path = "src/engine/text/types.go", source_within = '(?s)type Op string\n\nconst \((.*?)\n\)', source = '\bOp = "([^"\n]+)"', target_within = '(?s)\| `op` in `claims` [^\n]*\n(.*?)\n\n', target = '^\|[ \t]*`([^`\n]+)`[ \t]*\|', relation = "equal" },
+  { path = "src/engine/value/types.go", source_within = '(?s)type Op string\n\nconst \((.*?)\n\)', source = '\bOp = "([^"\n]+)"', target_within = '(?s)\| `op` in `rules` [^\n]*\n(.*?)\n\n', target = '^\|[ \t]*`([^`\n]+)`[ \t]*\|', relation = "equal" },
 ]
 why = """
 A rule states settings as rules, each a TOML table of key, op and value, and file contents as claims, each a table of op and value.

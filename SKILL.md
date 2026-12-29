@@ -7,7 +7,8 @@ description: Write, revise, or troubleshoot rules in canon.toml. Use for checkab
 
 Run commands from the project root, the folder holding `canon.toml` or `.canon/`, never from inside `.canon/`, where only part of a split config is seen.
 Before editing governed files, run `canon show <path>...` and read each matching rule's `why` and rejected alternatives.
-For syntax, see **The rules file**, **Text**, **Value**, **Path**, and **Clashes** in the [Canon reference](docs/reference.md).
+For syntax, see the [reference](docs/reference.md), whose sections are **Top of the file**, **A rule**, **Text checks**, **Patterns**, **Settings**, **File checks** and **Path patterns**.
+To do one thing, such as skipping a folder or fixing a clash, see the pages listed in [Start here](docs/start.md#what-next).
 
 ## Choose a check
 
