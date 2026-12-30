@@ -68,8 +68,9 @@ func drawnPaths(text string, there fileTree) []string {
 		if name == "" {
 			continue
 		}
-		depth := utf8.RuneCountInString(line[:len(line)-len(entry)])
-		if file >= 0 && depth > file {
+		before := line[:len(line)-len(entry)]
+		depth := utf8.RuneCountInString(before)
+		if file >= 0 && depth > file && !strings.ContainsAny(before, "├└") {
 			continue
 		}
 		file = -1
@@ -90,9 +91,8 @@ func drawnPaths(text string, there fileTree) []string {
 		} else {
 			drawn = append(drawn, full)
 		}
-		if folder || there.dirs[full] || strings.ContainsAny(name, "*<") {
-			above = append(above, level{full, depth})
-		} else {
+		above = append(above, level{full, depth})
+		if !folder && !there.dirs[full] && !strings.ContainsAny(name, "*<") {
 			file = depth
 		}
 	}

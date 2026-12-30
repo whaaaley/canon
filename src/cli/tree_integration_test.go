@@ -29,6 +29,11 @@ func TestTreeIsComparedWithTheFiles(t *testing.T) {
 			tree: []string{".", "├── docs", "├── main.go", "├── README.md", "└── src", "    ├── cli", "    │   └── cli.go", "    └── read.go"},
 		},
 		{
+			name:     "names all below a missing folder that tree drew",
+			tree:     []string{".", "├── docs", "├── main.go", "├── README.md", "├── old", "│   ├── cli", "│   │   └── cli.go", "│   └── read.go", "└── src"},
+			problems: []string{"README.md lists old, which isn't there", "README.md lists old/cli, which isn't there", "README.md lists old/cli/cli.go, which isn't there", "README.md lists old/read.go, which isn't there"},
+		},
+		{
 			name: "takes a path of several folders",
 			tree: []string{"main.go", "README.md", "src/cli/cli.go", "src/read.go", "docs/"},
 		},

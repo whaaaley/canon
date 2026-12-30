@@ -272,7 +272,7 @@ tree = { within = '(?s)<files>(.*?)</files>', omit = ["**/.*", "LICENSE"] }
 | --- | --- |
 | a line | one path, up to the first space. The rest describes it |
 | a line further in | something in the folder above it. Below a file, it goes on with the description |
-| `├──`, `└──` and `│` | the same as spaces, so the output of `tree` can stand there |
+| `├──`, `└──` and `│` | the same as spaces, so the output of `tree` can stand there. What follows `├──` or `└──` is always a name |
 | a folder with nothing below it | the folder and all in it |
 | a folder with something below it | the folder, and all in it has to be listed |
 | `*.svg`, `<name>/` | every path it matches, at least one. What stands below is what they have in common: it has to be in one of them, and what else they hold needn't be listed |
