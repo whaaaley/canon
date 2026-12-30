@@ -101,13 +101,14 @@ func drawnPaths(text string, there fileTree) []string {
 
 func compareTree(drawn []string, there fileTree, links []string, omit []*path.Template) (missing, left []string) {
 	listed, opened := map[string]bool{}, map[string]bool{".": true}
+	folder := func(p string) bool { return there.dirs[p] || slices.Contains(links, p) }
 	for _, name := range drawn {
 		general := placeholder.ReplaceAllString(strings.TrimSuffix(name, "/"), "*")
 		found := false
 		for _, p := range there.named(general) {
-			folder := there.dirs[p] || slices.Contains(links, p)
-			found = found || folder || !strings.HasSuffix(name, "/")
-			listed[p] = true
+			right := folder(p) || !strings.HasSuffix(name, "/")
+			found = found || right
+			listed[p] = listed[p] || right || p == general
 		}
 		if !found {
 			missing = append(missing, name)
@@ -118,7 +119,7 @@ func compareTree(drawn []string, there fileTree, links []string, omit []*path.Te
 				continue
 			}
 			for _, p := range there.named(part) {
-				listed[p] = true
+				listed[p] = listed[p] || folder(p)
 			}
 		}
 	}

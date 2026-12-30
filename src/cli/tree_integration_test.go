@@ -46,6 +46,16 @@ func TestTreeIsComparedWithTheFiles(t *testing.T) {
 			problems: []string{"README.md lists main.go/, which isn't there"},
 		},
 		{
+			name:     "takes a placeholder for folders alone",
+			tree:     []string{"main.go", "README.md", "src/<part>/", "  cli.go", "docs/"},
+			problems: []string{"README.md leaves out src/read.go"},
+		},
+		{
+			name:     "takes a placeholder on the way to a file for folders alone",
+			tree:     []string{"main.go", "README.md", "src/<part>/cli.go", "docs/"},
+			problems: []string{"README.md leaves out src/read.go"},
+		},
+		{
 			name: "asks for nothing more in the folders a placeholder stands for",
 			tree: []string{"main.go", "README.md", "<part>/", "  read.go", "docs/"},
 		},
