@@ -1,13 +1,19 @@
 package prefilter
 
 import (
+	_ "embed"
 	"math/rand/v2"
-	"os"
 	"regexp"
 	"slices"
 	"strings"
 	"testing"
 )
+
+//go:embed prefilter.go
+var program string
+
+//go:embed prefilter_test.go
+var tests string
 
 func TestFindMatchesRegexp(t *testing.T) {
 	patterns := []string{
@@ -34,14 +40,7 @@ func TestFindMatchesRegexp(t *testing.T) {
 		"^(�)",
 		`^()`,
 	}
-	inputs := []string{"", "abc", "abc\nabc\nxabc", "ab\nab", "a\na\n", "words word\nsword", "xyz xyz\nxyz", "foo\nbar foo\nbar", "AB\nab", "abccc\nabc", "�\n\xff", "\n\n", "ab\r\nab", "section: a\nsection: b\nEND\nsection: c", "section: a\nsection: b\n"}
-	for _, name := range []string{"prefilter.go", "prefilter_test.go"} {
-		raw, err := os.ReadFile(name)
-		if err != nil {
-			t.Fatal(err)
-		}
-		inputs = append(inputs, string(raw))
-	}
+	inputs := []string{"", "abc", "abc\nabc\nxabc", "ab\nab", "a\na\n", "words word\nsword", "xyz xyz\nxyz", "foo\nbar foo\nbar", "AB\nab", "abccc\nabc", "�\n\xff", "\n\n", "ab\r\nab", "section: a\nsection: b\nEND\nsection: c", "section: a\nsection: b\n", program, tests}
 	for _, pattern := range patterns {
 		re := regexp.MustCompile("(?m)" + pattern)
 		finder := mustCompile("(?m)" + pattern)

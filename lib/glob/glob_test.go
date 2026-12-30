@@ -1,9 +1,8 @@
 package glob
 
 import (
+	_ "embed"
 	"maps"
-	"os"
-	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -66,12 +65,11 @@ func TestPatternMatchesFastPaths(t *testing.T) {
 	}
 }
 
+//go:embed testdata/vectors.tsv
+var vectors string
+
 func TestGlobVectors(t *testing.T) {
-	raw, err := os.ReadFile(filepath.FromSlash("testdata/vectors.tsv"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	lines := strings.Split(strings.TrimSpace(string(raw)), "\n")
+	lines := strings.Split(strings.TrimSpace(vectors), "\n")
 	if len(lines) < 2 {
 		t.Fatalf("vectors.tsv has %d lines", len(lines))
 	}
