@@ -41,6 +41,20 @@ func TestTreeIsComparedWithTheFiles(t *testing.T) {
 			tree: []string{"main.go", "README.md", "src/<part>/", "  cli.go", "src/read.go", "docs/<page>.md"},
 		},
 		{
+			name:     "names a file that is drawn as a folder",
+			tree:     []string{"main.go/", "README.md", "src/", "docs/"},
+			problems: []string{"README.md lists main.go/, which isn't there"},
+		},
+		{
+			name: "asks for nothing more in the folders a placeholder stands for",
+			tree: []string{"main.go", "README.md", "<part>/", "  read.go", "docs/"},
+		},
+		{
+			name:     "names a missing folder below what it would hold",
+			tree:     []string{"main.go", "README.md", "src/", "docs/", "old/settings.toml", "old/"},
+			problems: []string{"README.md lists old/settings.toml, which isn't there", "README.md lists old/, which isn't there"},
+		},
+		{
 			name:     "names a placeholder that holds what no folder has",
 			tree:     []string{"main.go", "README.md", "src/<part>/", "  gone.go", "src/read.go", "docs/"},
 			problems: []string{"README.md lists src/<part>/gone.go, which isn't there"},
@@ -56,7 +70,7 @@ func TestTreeIsComparedWithTheFiles(t *testing.T) {
 		{
 			name:     "names what isn't there",
 			tree:     []string{"main.go", "README.md", "src/", "  cli/", "  read.go", "  gone.go", "docs/", "  old/", ".old/", "*.rs"},
-			problems: []string{"README.md lists src/gone.go, which isn't there", "README.md lists docs/old, which isn't there", "README.md lists .old, which isn't there", "README.md lists *.rs, which isn't there", "README.md leaves out docs/start.md"},
+			problems: []string{"README.md lists src/gone.go, which isn't there", "README.md lists docs/old/, which isn't there", "README.md lists .old/, which isn't there", "README.md lists *.rs, which isn't there", "README.md leaves out docs/start.md"},
 		},
 		{
 			name:     "names what the tree leaves out, a folder once",

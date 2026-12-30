@@ -275,7 +275,7 @@ tree = { within = '(?s)<files>(.*?)</files>', omit = ["**/.*", "LICENSE"] }
 | `├──`, `└──` and `│` | the same as spaces, so the output of `tree` can stand there |
 | a folder with nothing below it | the folder and all in it |
 | a folder with something below it | the folder, and all in it has to be listed |
-| `*.svg`, `<name>/` | every path it matches, at least one. What stands below has to be in one of them |
+| `*.svg`, `<name>/` | every path it matches, at least one. What stands below is what they have in common: it has to be in one of them, and what else they hold needn't be listed |
 
 It is compared with the files canon checks, so not with those that `ignore` and `gitignore` leave out. Links to other files count here, though canon doesn't follow them.
 
