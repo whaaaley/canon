@@ -569,16 +569,6 @@ verdict = "project"
 behavior = "which local files git leaves out, and which scripts the project runs"
 [files."scripts/loc.sh"]
 
-[[files."scripts/loc.sh".24fd9328f75e]]
-why = "Line 3 is each repo's own settings line: canon counts its Go and compares alint and ast-grep."
-verdict = "project"
-behavior = "canon charts itself against alint and ast-grep"
-
-[[files."scripts/loc.sh".455dca3e420a]]
-why = "Line 3 is each repo's own settings line: canon counts its Go and compares alint and ast-grep."
-verdict = "project"
-behavior = "canon charts itself against alint and ast-grep"
-
 [[files."scripts/loc.sh".a4cb9baac9b7]]
 why = "Line 3 is each repo's own settings line: canon counts its Go and compares alint and ast-grep."
 verdict = "project"
