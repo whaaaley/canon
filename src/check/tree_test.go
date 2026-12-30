@@ -32,7 +32,7 @@ func TestTreeClaims(t *testing.T) {
 		file := rules.File{Rules: []rules.Rule{
 			{Name: "r1", Paths: []string{"lib/**"}, Claims: []rules.Claim{codeClaim("not matches", "panic-call", "panic($$$A)")}},
 		}}
-		problems, _, _ := Run(file, paths, nil, holding(files))
+		problems, _, _ := Run(file, paths, nil, noFolder, holding(files))
 		want := []string{
 			"lib/b.go: does not parse as go",
 			"r1: not matches panic-call ('panic($$$A)') is held by lib/a.go",
@@ -47,7 +47,7 @@ func TestTreeClaims(t *testing.T) {
 		file := rules.File{Rules: []rules.Rule{
 			{Name: "r1", Paths: []string{"*"}, Claims: []rules.Claim{codeClaim("not matches", "panic-call", "panic($$$A)"), python}},
 		}}
-		problems, _, _ := Run(file, []string{"a.go", "b.py"}, nil, holding(broken))
+		problems, _, _ := Run(file, []string{"a.go", "b.py"}, nil, noFolder, holding(broken))
 		same(t, problems, "a.go: does not parse as go", "b.py: does not parse as python")
 	})
 
@@ -56,7 +56,7 @@ func TestTreeClaims(t *testing.T) {
 			{Name: "r1", Paths: []string{"cmd/*/main.go"}, Claims: []rules.Claim{codeClaim("matches", "log-fatal", "log.Fatal($$$A)")}},
 			{Name: "r2", Paths: []string{"cmd/**"}, Claims: []rules.Claim{codeClaim("not matches", "fatal-call", "$P.Fatal($$$A)")}},
 		}}
-		problems, _, _ := Run(file, paths, nil, holding(files))
+		problems, _, _ := Run(file, paths, nil, noFolder, holding(files))
 		if len(problems) == 0 || problems[0] != `Conflict: r1 and r2 cannot both hold on cmd/tool/main.go: r1 matches log-fatal ('log.Fatal($$$A)') requires "log.Fatal()", which r2 not matches fatal-call ('$P.Fatal($$$A)') forbids` {
 			t.Fatalf("problems = %v", problems)
 		}
@@ -69,7 +69,7 @@ func TestTreeClaims(t *testing.T) {
 			{Name: "r3", Paths: []string{"cmd/*/main.go"}, Claims: []rules.Claim{{Op: "contains", Value: "x", Each: true}}},
 			{Name: "r4", Paths: []string{"cmd/**"}, Forbidden: true},
 		}}
-		_, warnings, _ := Run(file, paths, nil, holding(files))
+		_, warnings, _ := Run(file, paths, nil, noFolder, holding(files))
 		want := []string{
 			"warning: r1 and r2 were not compared, since one states code and the other text",
 			"warning: r1 and r3 were not compared, since one states code and the other text",
@@ -90,7 +90,7 @@ func TestTreeClaims(t *testing.T) {
 			{Name: "r4", Paths: []string{"cmd/*/main.go"}, Claims: []rules.Claim{each(codeClaim("matches", "twice", "$Y + $Y"))}},
 			{Name: "r5", Paths: []string{"cmd/*/main.go"}, Claims: []rules.Claim{codeClaim("not matches", "zed", "zed($A)")}},
 		}}
-		_, warnings, _ := Run(file, paths, nil, holding(files))
+		_, warnings, _ := Run(file, paths, nil, noFolder, holding(files))
 		want := []string{
 			"warning: r1 and r3 were not compared, since same ('$X == $X') uses the same placeholder twice",
 			"warning: r1 and r3 were not compared, since same ('$X == $X') uses the same placeholder twice",
@@ -116,7 +116,7 @@ func TestCodePatternSamples(t *testing.T) {
 		Patterns: map[string]rules.Pattern{"p": {Language: "go", Code: "panic($$$A)", Hits: []string{"func f() { recover() }", "func ("}, Misses: []string{"func f() { panic(1) }"}}},
 		Rules:    []rules.Rule{{Name: "r1", Paths: []string{"a.go"}, Claims: []rules.Claim{codeClaim("not matches", "p", "panic($$$A)")}}},
 	}
-	problems, _, _ := Run(file, []string{"a.go"}, nil, holding(map[string]string{"a.go": "package a\n"}))
+	problems, _, _ := Run(file, []string{"a.go"}, nil, noFolder, holding(map[string]string{"a.go": "package a\n"}))
 	want := []string{
 		`patterns.p: code does not match its hits sample "func f() { recover() }"`,
 		`patterns.p: hits sample "func (" does not parse as go`,
@@ -138,7 +138,7 @@ func TestCodePairsWarnWhenOverlapIsUndecided(t *testing.T) {
 		{Name: "r4", Paths: []string{"cmd/{a}/x/{a}.go"}, Claims: []rules.Claim{{Op: "not contains", Value: "x"}}},
 		{Name: "r5", Paths: []string{"cmd/{a}/x/{a}.go"}, Claims: []rules.Claim{{Op: "contains", Value: "y", Each: true}}},
 	}}
-	_, warnings, _ := Run(file, nil, nil, holding(map[string]string{}))
+	_, warnings, _ := Run(file, nil, nil, noFolder, holding(map[string]string{}))
 	want := []string{
 		"warning: r1 and r2 were not compared, since canon could not tell whether their paths overlap",
 		"warning: r1 and r4 were not compared, since one states code and the other text",
@@ -159,7 +159,7 @@ func TestCodeWarnsWhenAPathBanOverlapIsUndecided(t *testing.T) {
 		{Name: "r1", Paths: []string{"cmd/{a}/main.go"}, Claims: []rules.Claim{c}},
 		{Name: "r2", Paths: []string{"cmd/{a}/x/{a}.go"}, Forbidden: true},
 	}}
-	_, warnings, _ := Run(file, nil, nil, holding(map[string]string{}))
+	_, warnings, _ := Run(file, nil, nil, noFolder, holding(map[string]string{}))
 	want := []string{"warning: r1 and r2 were not compared, since one states code and the other bans paths"}
 	if !slices.Equal(warnings, want) {
 		t.Fatalf("warnings = %q, want %q", warnings, want)

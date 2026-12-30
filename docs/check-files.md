@@ -91,6 +91,7 @@ docs/
 ```
 
 Here `src/` stands for all in it, while the tree has to name everything in `docs/`, since it names one thing there. `omit` lists what a tree may leave out.
+A Git submodule, or a folder that `ignore` covers, may stand in the tree as a folder, though canon reads nothing in it.
 
 ## Turn a folder's name into a component's
 

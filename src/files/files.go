@@ -1,8 +1,11 @@
 package files
 
 import (
+	"errors"
 	"fmt"
 	"io/fs"
+	"os"
+	gopath "path"
 	"path/filepath"
 	"strings"
 
@@ -73,4 +76,52 @@ func List(root string, ignore []string, git *GitIgnore) (paths, links []string, 
 		return nil
 	})
 	return paths, links, err
+}
+
+func HasFolder(root, pattern string, git *GitIgnore) (bool, error) {
+	if !fs.ValidPath(pattern) {
+		return false, nil
+	}
+	return hasFolder(root, "", strings.Split(pattern, "/"), git)
+}
+
+func hasFolder(root, parent string, names []string, git *GitIgnore) (bool, error) {
+	if len(names) == 0 {
+		return true, nil
+	}
+	enter := func(entry fs.DirEntry) (bool, error) {
+		p := gopath.Join(parent, entry.Name())
+		if !entry.IsDir() || git != nil && git.Ignored(p, true) {
+			return false, nil
+		}
+		return hasFolder(root, p, names[1:], git)
+	}
+	folder := filepath.Join(root, filepath.FromSlash(parent))
+	if !strings.Contains(names[0], "*") {
+		info, err := os.Lstat(filepath.Join(folder, names[0]))
+		if errors.Is(err, fs.ErrNotExist) {
+			return false, nil
+		}
+		if err != nil {
+			return false, err
+		}
+		return enter(fs.FileInfoToDirEntry(info))
+	}
+	pattern, err := path.Parse(names[0])
+	if err != nil {
+		return false, err
+	}
+	entries, err := os.ReadDir(folder)
+	if err != nil {
+		return false, err
+	}
+	for _, entry := range entries {
+		if !pattern.Matches(entry.Name()) {
+			continue
+		}
+		if found, err := enter(entry); found || err != nil {
+			return found, err
+		}
+	}
+	return false, nil
 }

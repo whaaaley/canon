@@ -14,7 +14,7 @@ import (
 
 var placeholder = regexp.MustCompile(`<[^<>/]+>`)
 
-func treeProblems(active []rules.Rule, governed [][]string, paths, links []string, open func() (Reader, error)) ([]string, error) {
+func treeProblems(active []rules.Rule, governed [][]string, paths, links []string, hasFolder func(string) (bool, error), open func() (Reader, error)) ([]string, error) {
 	var problems []string
 	var reader Reader
 	var there fileTree
@@ -42,7 +42,21 @@ func treeProblems(active []rules.Rule, governed [][]string, paths, links []strin
 				problems = append(problems, prefix+": within matched nothing")
 				continue
 			}
-			missing, left := compareTree(drawnPaths(string(content[found[0][2]:found[0][3]]), there), there, links, rule.Tree.Omit)
+			var unread error
+			folder := func(p string) bool {
+				if there.dirs[p] {
+					return true
+				}
+				found, err := hasFolder(p)
+				if err != nil {
+					unread = err
+				}
+				return found
+			}
+			missing, left := compareTree(drawnPaths(string(content[found[0][2]:found[0][3]]), folder), there, links, folder, rule.Tree.Omit)
+			if unread != nil {
+				problems = append(problems, prefix+": cannot read: "+unread.Error())
+			}
 			for _, name := range missing {
 				problems = append(problems, prefix+" lists "+shown.Path(name)+", which isn't there")
 			}
@@ -54,7 +68,7 @@ func treeProblems(active []rules.Rule, governed [][]string, paths, links []strin
 	return problems, nil
 }
 
-func drawnPaths(text string, there fileTree) []string {
+func drawnPaths(text string, folder func(string) bool) []string {
 	type level struct {
 		path  string
 		depth int
@@ -85,32 +99,32 @@ func drawnPaths(text string, there fileTree) []string {
 		if full == "." {
 			continue
 		}
-		folder := strings.HasSuffix(name, "/")
-		if folder {
+		slash := strings.HasSuffix(name, "/")
+		if slash {
 			drawn = append(drawn, full+"/")
 		} else {
 			drawn = append(drawn, full)
 		}
 		above = append(above, level{full, depth})
-		if !folder && !there.dirs[full] && !strings.ContainsAny(name, "*<") {
+		if !slash && !strings.ContainsAny(name, "*<") && !folder(full) {
 			file = depth
 		}
 	}
 	return drawn
 }
 
-func compareTree(drawn []string, there fileTree, links []string, omit []*path.Template) (missing, left []string) {
+func compareTree(drawn []string, there fileTree, links []string, folder func(string) bool, omit []*path.Template) (missing, left []string) {
 	listed, opened := map[string]bool{}, map[string]bool{".": true}
-	folder := func(p string) bool { return there.dirs[p] || slices.Contains(links, p) }
+	folderOrLink := func(p string) bool { return folder(p) || slices.Contains(links, p) }
 	for _, name := range drawn {
 		general := placeholder.ReplaceAllString(strings.TrimSuffix(name, "/"), "*")
 		found := false
 		for _, p := range there.named(general) {
-			right := folder(p) || !strings.HasSuffix(name, "/")
+			right := folderOrLink(p) || !strings.HasSuffix(name, "/")
 			found = found || right
 			listed[p] = listed[p] || right || p == general
 		}
-		if !found {
+		if !found && !folder(general) {
 			missing = append(missing, name)
 		}
 		for part := gopath.Dir(general); !opened[part]; part = gopath.Dir(part) {
@@ -119,7 +133,7 @@ func compareTree(drawn []string, there fileTree, links []string, omit []*path.Te
 				continue
 			}
 			for _, p := range there.named(part) {
-				listed[p] = listed[p] || folder(p)
+				listed[p] = listed[p] || folderOrLink(p)
 			}
 		}
 	}

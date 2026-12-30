@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -158,6 +159,59 @@ func TestTreeSchema(t *testing.T) {
 			files["README.md"], files["src/a.go"] = "a", ""
 			code, out := run(t, files, "check")
 			expect(t, code, out, 1, test.problem)
+		})
+	}
+}
+
+func TestTreeTakesAFolderCanonReadsNothingIn(t *testing.T) {
+	for _, test := range []struct {
+		name     string
+		tree     []string
+		problems []string
+	}{
+		{"an ignored folder", []string{"packages/", "vendor/"}, nil},
+		{"a submodule below an ignored folder", []string{"packages/", "  components/"}, nil},
+		{"a submodule by its whole path", []string{"packages/components/"}, nil},
+		{"a submodule that is not cloned", []string{"modules/shared/"}, nil},
+		{"folders without a slash", []string{"packages", "  components", "vendor"}, nil},
+		{"a placeholder for submodules", []string{"packages/", "  <name>/"}, nil},
+		{"a placeholder on the way to a submodule", []string{"<kind>/components/"}, nil},
+		{"a star for submodules", []string{"modules/*/"}, nil},
+		{"none of them", nil, nil},
+		{"a folder that is not there", []string{"packages/gone/"}, []string{"README.md lists packages/gone/, which isn't there"}},
+		{"a placeholder no folder stands for", []string{"packages/components/<name>/"}, []string{"README.md lists packages/components/<name>/, which isn't there"}},
+		{"a placeholder that only a folder Git ignores stands for", []string{"build/<name>/"}, []string{"README.md lists build/<name>/, which isn't there"}},
+		{"a file in an ignored folder", []string{"packages/components/index.ts"}, []string{"README.md lists packages/components/index.ts, which isn't there"}},
+		{"an ignored file drawn as a folder", []string{"packages/components/index.ts/"}, []string{"README.md lists packages/components/index.ts/, which isn't there"}},
+		{"a folder outside the project", []string{"../"}, []string{"README.md lists ../, which isn't there"}},
+		{"a folder Git ignores", []string{"build/"}, []string{"README.md lists build/, which isn't there"}},
+		{"a folder below one Git ignores", []string{"build/web/"}, []string{"README.md lists build/web/, which isn't there"}},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			files := rulesWith(rule("The tree is true", `["README.md"]`, treeEntry))
+			files["canon.toml"] = strings.Replace(files["canon.toml"], "ignore = [", "gitignore = true\nignore = [\"packages/**\", \"vendor/**\", ", 1)
+			files[".gitignore"] = "build/\n"
+			files["README.md"] = drawn(append([]string{"main.go", "README.md", "src/"}, test.tree...)...)
+			files["main.go"] = ""
+			files["packages/components/index.ts"] = ""
+			files["vendor/a.go"] = ""
+			files["build/web/index.html"] = ""
+			root := testtree.With(t, files)
+			if err := os.MkdirAll(filepath.Join(root, "modules", "shared"), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			want := 0
+			if len(test.problems) > 0 {
+				want = 1
+			}
+
+			var out strings.Builder
+			code := Run([]string{"check"}, root, &out)
+
+			expect(t, code, out.String(), want, test.problems...)
+			if got := strings.Count(out.String(), `"The tree is true": `); got != len(test.problems) {
+				t.Errorf("%d problems, want %d:\n%s", got, len(test.problems), out.String())
+			}
 		})
 	}
 }

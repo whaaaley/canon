@@ -87,7 +87,7 @@ func runCommand(args []string, dir string, stdout io.Writer) int {
 		if err != nil {
 			return refusal(stdout, "canon: "+err.Error(), "canon could not list the project's files", "fix what the line above names, then run canon check again")
 		}
-		problems, warnings, err = check.Run(file, paths, links, func() (check.Reader, error) {
+		problems, warnings, err = check.Run(file, paths, links, func(p string) (bool, error) { return files.HasFolder(dir, p, git) }, func() (check.Reader, error) {
 			return newGovernedReader(dir)
 		})
 		var crash *safe.Panic

@@ -277,7 +277,7 @@ tree = { within = '(?s)<files>(.*?)</files>', omit = ["**/.*", "LICENSE"] }
 | a folder with something below it | the folder, and all in it has to be listed |
 | `*.svg`, `<name>/` | every path it matches, at least one. What stands below is what they have in common: it has to be in one of them, and what else they hold needn't be listed |
 
-It is compared with the files canon checks, so not with those that `ignore` and `gitignore` leave out. Links to other files count here, though canon doesn't follow them.
+It is compared with the files canon checks, so it needn't list those that `ignore` and `gitignore` leave out. A folder that `ignore` covers, or a Git submodule, may be listed once the folder is there, also as `<name>/`. A file canon doesn't check may not. One that `gitignore` leaves out may not, since a fresh clone lacks it. Links to other files count here, though canon doesn't follow them.
 
 A rule with `tree` can't use `forbidden` or `kind = "dir"`.
 

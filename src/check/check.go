@@ -16,7 +16,7 @@ import (
 	"github.com/whaaaley/canon/src/rules"
 )
 
-func Run(file rules.File, paths, links []string, open func() (Reader, error)) ([]string, []string, error) {
+func Run(file rules.File, paths, links []string, hasFolder func(string) (bool, error), open func() (Reader, error)) ([]string, []string, error) {
 	problems := patternProblems(file)
 	tree := buildTree(paths)
 	governed, governedText := make([][]string, len(file.Rules)), make([][]string, len(file.Rules))
@@ -166,7 +166,7 @@ func Run(file rules.File, paths, links []string, open func() (Reader, error)) ([
 		return nil, nil, err
 	}
 	problems = append(problems, settings...)
-	trees, err := treeProblems(file.Rules, governed, paths, links, open)
+	trees, err := treeProblems(file.Rules, governed, paths, links, hasFolder, open)
 	if err != nil {
 		return nil, nil, err
 	}
