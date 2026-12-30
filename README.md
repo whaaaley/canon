@@ -370,6 +370,7 @@ A GitHub page passes with a description of 115 to 140 characters, a website, at 
 - The checks include `scripts/check chart`, which stops the release when `results.json` names no release, or another commit than its tag's, or when a README chart link is out of date.
   It cannot ask for the newest release there, since CI never reruns the benchmark: the charts are remeasured on a machine after a release, where the check does ask for the newest.
 - Each binary job skips a file the release already holds, so a second run adds only those it lacks.
+  Choose **Re-run failed jobs** for it, which works after a newer release too: **Re-run all jobs** asks cadence again, and it refuses a commit older than the newest release.
 
 ## Code style
 
