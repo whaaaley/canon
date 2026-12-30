@@ -494,7 +494,7 @@ func draw(out results, part chartPart) string {
 	y := 52
 	for _, w := range out.Workloads {
 		y += 26
-		lines = append(lines, fmt.Sprintf(`<text x="0" y="%d" class="section">%s, %d files</text>`, y, w.Name, w.Files))
+		lines = append(lines, fmt.Sprintf(`<text x="0" y="%d" class="section">%s</text>`, y, grouped(fmt.Sprintf("%s, %d files", w.Name, w.Files))))
 		y += 24
 		lines = append(lines, fmt.Sprintf(`<text x="0" y="%d" class="heading">%s</text>`, y, part.heading))
 		y += 8
@@ -512,7 +512,7 @@ func draw(out results, part chartPart) string {
 			lines = append(lines,
 				fmt.Sprintf(`<text x="0" y="%d" class="label">%s</text>`, y+11, r.Tool),
 				fmt.Sprintf(`<rect x="%d" y="%d" width="%.1f" height="%d" rx="3" class="%s"/>`, barX, y, bar, barH, cls),
-				fmt.Sprintf(`<text x="%d" y="%d" text-anchor="end" class="value">%.1f %s</text>`, width, y+11, val, part.unit))
+				fmt.Sprintf(`<text x="%d" y="%d" text-anchor="end" class="value">%s</text>`, width, y+11, grouped(fmt.Sprintf("%.1f %s", val, part.unit))))
 			y += rowStep
 		}
 	}
@@ -578,4 +578,15 @@ func busy(load float64, anyLoad bool) error {
 		return nil
 	}
 	return fmt.Errorf("compare: the one-minute load is %.2f, above %.1f, so other work would skew the timings; wait for a quiet machine, or set BENCH_ANY_LOAD=1 to run anyway", load, limit)
+}
+
+var long = regexp.MustCompile(`\d{4,}`)
+
+func grouped(text string) string {
+	return long.ReplaceAllStringFunc(text, func(n string) string {
+		for at := len(n) - 3; at > 0; at -= 3 {
+			n = n[:at] + "," + n[at:]
+		}
+		return n
+	})
 }

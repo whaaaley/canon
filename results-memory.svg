@@ -17,7 +17,7 @@
 <text x="0" y="165" class="label">ast-grep</text>
 <rect x="110" y="154" width="520.0" height="14" rx="3" class="theirs"/>
 <text x="720" y="165" text-anchor="end" class="value">54.5 MiB</text>
-<text x="0" y="202" class="section">10000 generated files, 10007 files</text>
+<text x="0" y="202" class="section">10,000 generated files, 10,007 files</text>
 <text x="0" y="226" class="heading">Peak memory per check, in MiB (shorter is less)</text>
 <text x="0" y="245" class="label">canon</text>
 <rect x="110" y="234" width="319.5" height="14" rx="3" class="ours"/>
@@ -28,7 +28,7 @@
 <text x="0" y="289" class="label">ast-grep</text>
 <rect x="110" y="278" width="463.9" height="14" rx="3" class="theirs"/>
 <text x="720" y="289" text-anchor="end" class="value">17.2 MiB</text>
-<text x="0" y="326" class="section">Code patterns, 10000 generated files lacking their words, 10004 files</text>
+<text x="0" y="326" class="section">Code patterns, 10,000 generated files lacking their words, 10,004 files</text>
 <text x="0" y="350" class="heading">Peak memory per check, in MiB (shorter is less)</text>
 <text x="0" y="369" class="label">canon</text>
 <rect x="110" y="358" width="372.3" height="14" rx="3" class="ours"/>
@@ -36,7 +36,7 @@
 <text x="0" y="391" class="label">ast-grep</text>
 <rect x="110" y="380" width="520.0" height="14" rx="3" class="theirs"/>
 <text x="720" y="391" text-anchor="end" class="value">14.0 MiB</text>
-<text x="0" y="428" class="section">Code patterns, 10000 generated files parsed, 10004 files</text>
+<text x="0" y="428" class="section">Code patterns, 10,000 generated files parsed, 10,004 files</text>
 <text x="0" y="452" class="heading">Peak memory per check, in MiB (shorter is less)</text>
 <text x="0" y="471" class="label">canon</text>
 <rect x="110" y="460" width="401.3" height="14" rx="3" class="ours"/>

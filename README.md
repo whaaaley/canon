@@ -245,8 +245,8 @@ Parsing every file for the code patterns, it peaks at 10.8 MiB against ast-grep'
 
 <img src="results-size.svg?v=b0d7ba0" width="100%" alt="Lines of code of canon, alint and ast-grep">
 
-`scripts/loc.sh` counts each project's lines of code, program and tests apart, without blanks, comments or generated code, at the versions the other charts time.
-Canon covers most of what the other two check, and adds clash detection, as [Compared with others](#compared-with-others) sets out, yet it is under a twentieth of alint's size and under a third of ast-grep's.
+`scripts/loc.sh` counts each project's lines of code, without tests, blanks, comments or generated code, at the versions the other charts time.
+Canon covers most of what the other two check, and adds clash detection, as [Compared with others](#compared-with-others) sets out, yet it is about an eighteenth of alint's size and a third of ast-grep's.
 
 ## Compared with others
 

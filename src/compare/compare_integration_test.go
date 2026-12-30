@@ -114,7 +114,7 @@ func TestRunReportsAllToolsAndLoad(t *testing.T) {
 		t.Fatalf("memory chart: %v", err)
 	}
 	for _, w := range result.Workloads {
-		if !strings.Contains(string(svg), w.Name) || !strings.Contains(string(memory), w.Name) {
+		if !strings.Contains(string(svg), grouped(w.Name)) || !strings.Contains(string(memory), grouped(w.Name)) {
 			t.Errorf("a chart lacks the workload %s", w.Name)
 		}
 	}
@@ -284,5 +284,13 @@ func TestMillisecondsRefusesACommandThatEndsDifferently(t *testing.T) {
 func TestQuotedKeepsEachWordWhole(t *testing.T) {
 	if got, want := quoted([]string{"a b", "it's"}), `'a b' 'it'\''s'`; got != want {
 		t.Fatalf("quoted gives %s, want %s", got, want)
+	}
+}
+
+func TestGrouped(t *testing.T) {
+	for text, want := range map[string]string{"999.9 ms": "999.9 ms", "2252.3 ms": "2,252.3 ms", "10007 files": "10,007 files", "1234567": "1,234,567", "10,000 files": "10,000 files"} {
+		if got := grouped(text); got != want {
+			t.Errorf("grouped(%q) is %q, want %q", text, got, want)
+		}
 	}
 }

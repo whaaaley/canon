@@ -113,14 +113,14 @@ claims = [
 ]
 why = """
 results-size.svg shows each tool's size, so canon is held to staying small enough for one person to read, not only fast.
-scripts/loc.sh, shared word for word with sibling repositories but for its settings line, shallow-clones alint and ast-grep at the very versions it times and counts each project the same way: every non-blank line outside comments in tracked files of its main language, Go for canon and Rust for the others, tests included.
+scripts/loc.sh, shared word for word with sibling repositories but for its settings line, shallow-clones alint and ast-grep at the very versions it times and counts each project the same way: every non-blank line outside comments in tracked files of its main language, Go for canon and Rust for the others, without tests.
 It leaves out generated files, marked "Code generated" or "@generated" in a comment, and vendored, fixture and generated-model folders, since nobody writes or reads those lines by hand.
 """
 
 [[rule.rejected]]
-option = "Count only code that ships, leaving tests out"
+option = "Count the tests too"
 why = """
-Rust keeps unit tests inside source files, so leaving tests out would need a Rust parser and would count Go and Rust differently.
+A tool with many tests would look large for being well tested. In Rust, tests inside a source file stand below #[cfg(test)] at its end, so they are left out without a parser.
 """
 
 [[rule.rejected]]
