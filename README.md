@@ -85,6 +85,7 @@ canon --version
 If the second line says `command not found`, add Go's bin folder, usually `~/go/bin`, to your `PATH`.
 
 Without Go, download canon for Linux, macOS or Windows from the [latest release](https://github.com/whaaaley/canon/releases/latest).
+These programs are unsigned: macOS opens one after **Open Anyway** in System Settings, under Privacy & Security, and Windows after **Run anyway**, again for each new version.
 
 ### First run
 

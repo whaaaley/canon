@@ -118,8 +118,8 @@ why = "Saga ships two programs, one a window, so scripts of its own pack each sy
 verdict = "project"
 behavior = "which programs and archives a release holds"
 
-[[files.".github/workflows/release.yaml".25bc12add0bc]]
-why = "canon ships a Go binary built on each platform by cgo; saga ships one Linux archive for saga update."
+[[files.".github/workflows/release.yaml".3e6fc16eca42]]
+why = "canon builds a Go binary on each platform with cgo and reads its version from the tag; saga ships one Linux archive for saga update."
 verdict = "project"
 behavior = "canon releases binaries for five platforms"
 
@@ -147,6 +147,11 @@ behavior = "canon's upload skips the binary its platform already has"
 why = "canon uploads one binary per platform, named by the matrix, where saga uploads its Linux archive and its Windows window apart."
 verdict = "project"
 behavior = "canon's upload skips the binary its platform already has"
+
+[[files.".github/workflows/release.yaml".8cf6f6268b4c]]
+why = "canon's program must print the release's tag before its upload; saga's own scripts pack and check its archives."
+verdict = "project"
+behavior = "how a program is checked before its upload"
 
 [[files.".github/workflows/release.yaml".998857954047]]
 why = "canon uploads one binary per platform, named by the matrix, where saga uploads its Linux archive and its Windows window apart."
@@ -323,6 +328,11 @@ behavior = "scripts/check runs canon's own lint, test and rule checks"
 why = "saga builds Rust and canon builds Go, so their checks differ."
 verdict = "project"
 behavior = "scripts/check runs canon's own lint, test and rule checks"
+
+[[files."scripts/check".2a9e22dca676]]
+why = "Saga's Rust build folder grows with every build and is cleared after a check; Go keeps its cache outside the project and trims it itself."
+verdict = "project"
+behavior = "which build files a check removes"
 
 [[files."scripts/check".44d75d4d79ae]]
 why = "saga builds Rust and canon builds Go, so their checks differ."

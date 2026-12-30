@@ -47,10 +47,10 @@ verdict = "project"
 behavior = "canon's CI runs canon's own checks"
 [files.".github/workflows/release.yaml"]
 
-[[files.".github/workflows/release.yaml".db8da1d921b5]]
-why = "Only canon ships a binary for each platform, and only saga a Linux archive; the others are installed with go install."
+[[files.".github/workflows/release.yaml".929c10577e05]]
+why = "Only canon and dogtag ship a program for each platform, and only saga a Linux archive; the others are installed with go install."
 verdict = "project"
-behavior = "canon's release carries no files"
+behavior = "canon's release carries binaries"
 [files.".gitignore"]
 
 [[files.".gitignore".c16c0eb6f052]]

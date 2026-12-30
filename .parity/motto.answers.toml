@@ -32,10 +32,10 @@ verdict = "project"
 behavior = "canon's CI checks its cgo build, coverage, rules and charts on three systems"
 [files.".github/workflows/release.yaml"]
 
-[[files.".github/workflows/release.yaml".db8da1d921b5]]
-why = "Only canon ships a binary for each platform; the others are installed with go install."
+[[files.".github/workflows/release.yaml".929c10577e05]]
+why = "Only canon and dogtag ship a program for each platform, and only saga a Linux archive; the others are installed with go install."
 verdict = "project"
-behavior = "canon's release carries a binary for each platform"
+behavior = "canon's release carries binaries"
 [files.".gitignore"]
 
 [[files.".gitignore".3d94446e6fc3]]
