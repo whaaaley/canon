@@ -213,8 +213,6 @@ It checks the tree under the folder containing `canon.toml` or `.canon/`, skips 
 - [Organizing rules](docs/organize-rules.md): several rules files, rules shared between projects, skipped folders and exceptions.
 - [Reference](docs/reference.md): every command, key and operator, and what to do about the common problems.
 
-Each part under `lib/` has a rule in `.canon/structure.toml` stating its goal and, as rejected options, what it leaves out on purpose; `canon show lib/<part>/<part>.go` prints it.
-
 ## Performance
 
 The charts time canon against alint and ast-grep at the versions they name.
@@ -249,16 +247,6 @@ Parsing every file for the code patterns, it peaks at 10.8 MiB against ast-grep'
 
 `scripts/loc.sh` counts each project's lines of code, program and tests apart, without blanks, comments or generated code, at the versions the other charts time.
 Canon covers most of what the other two check, and adds clash detection, as [Compared with others](#compared-with-others) sets out, yet it is under a twentieth of alint's size and under a third of ast-grep's.
-Canon stays small enough for one person to read through and review in full.
-
-### Limits the code works around
-
-Canon's code holds no comments but upstream URLs, so the Go facts that shape it live here.
-
-- Go's `regexp` skips ahead only to a literal a pattern starts with, so canon searches for a text a pattern needs anywhere in it before running the pattern.
-- Go's `regexp` reads each invalid UTF-8 byte as U+FFFD, so a claim whose value holds U+FFFD is never tested as a plain literal, and no literal holding U+FFFD is used to skip a file.
-- Under `(?i)`, `k` and `s` also match the Kelvin sign and the long s, which are not ASCII, so a case-folded skip-ahead literal uses only an ASCII span without `k` or `s`.
-- `unix.Openat` copies each file name into a C string, and Windows' `NtCreateFile` into a UTF-16 string, the one allocation per file canon cannot avoid.
 
 ## Compared with others
 
@@ -369,7 +357,6 @@ A GitHub page passes with a description of 115 to 140 characters, a website, at 
 - Cadence numbers the release from the Conventional Commits since the newest one: before 1.0.0 a `feat` or a breaking change raises the minor version, and anything else the patch.
 - It tags the commit the checks ran on, and never moves or reuses a tag, because the Go module proxy caches each version for good.
 - The checks include `scripts/check chart`, which stops the release when `results.json` names no release, or another commit than its tag's, or when a README chart link is out of date.
-  It cannot ask for the newest release there, since CI never reruns the benchmark: the charts are remeasured on a machine after a release, where the check does ask for the newest.
 - Each binary job skips a file the release already holds, so a second run adds only those it lacks.
   Choose **Re-run failed jobs** for it, which works after a newer release too: **Re-run all jobs** asks cadence again, and it refuses a commit older than the newest release.
 
@@ -397,16 +384,43 @@ These features were proposed and decided against:
 
 ## Common issues
 
-**`go install github.com/whaaaley/canon@latest` installs an older version.** The Go module proxy can take a while to learn about a new release.
-Name the version instead of `@latest`, such as `@v0.7.8`.
+### A good file doesn't parse
 
-**Canon refuses code patterns.** It was built without a C compiler, or with `CGO_ENABLED=0`. Every other check still runs.
-Install a C compiler and run `go install` again.
+```
+src/a.go: does not parse as go
+```
 
-**`canon check` says `does not parse as go` of a file that compiles.** The file uses syntax newer than its language's tree-sitter grammar.
-The newest Go grammar, v0.25.0, knows neither `new(1)`, a `new` given a value, nor a method with type parameters, as `func (t T) M[P any]()`.
-The newest TypeScript grammar, v0.23.2, refuses a file that uses `using` as a value or a parameter, as in `f(using)`: rename the variable there.
-Until the grammar knows it, leave the file out with a `!` pattern in the rule's `paths`, or hold it with a `regex` pattern.
+**Why:** It uses syntax that is newer than canon's grammar for the language, such as Go's `new(1)`.
+
+**Fix:** Leave that file out of the rule, with a `!` path:
+
+```toml
+paths = ["src/**", "!src/a.go"]
+```
+
+### Code patterns are refused
+
+```
+patterns.panics: go code patterns need canon built with cgo
+```
+
+**Why:** This canon was built without a C compiler, which only its code patterns need.
+
+**Fix:** Install a C compiler, and build canon again:
+
+```sh
+CGO_ENABLED=1 go install github.com/whaaaley/canon@latest
+```
+
+### An older version installs
+
+**Why:** Go's module proxy, a server that keeps copies of published versions, learns of a release a little later.
+
+**Fix:** Name the version you want:
+
+```sh
+go install github.com/whaaaley/canon@v0.10.44
+```
 
 ## License
 

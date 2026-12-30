@@ -193,6 +193,8 @@ A file is binary when one of its first 8,000 bytes is zero.
 | `typescript` | ts, cts, mts |
 | `yaml` | yaml, yml |
 
+A file with syntax newer than its grammar doesn't parse. The newest Go grammar, v0.25.0, knows neither `new(1)`, a `new` given a value, nor a method with type parameters, as `func (t T) M[P any]()`. The newest TypeScript grammar, v0.23.2, refuses `using` as a value, as in `f(using)`: rename the variable there. Else take the file out with a `!` path, or use a `regex`.
+
 ## Settings
 
 ```toml
