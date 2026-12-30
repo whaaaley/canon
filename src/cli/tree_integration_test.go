@@ -180,6 +180,7 @@ func TestTreeTakesAFolderCanonReadsNothingIn(t *testing.T) {
 		{"two stars for no folder", []string{"modules/**/shared/"}, nil},
 		{"two stars for several folders", []string{"**/deep/"}, nil},
 		{"two stars before what is not there", []string{"modules/**/gone/"}, []string{"README.md lists modules/**/gone/, which isn't there"}},
+		{"what a folder below a placeholder lacks", []string{"<kind>/", "  components", "    gone/"}, []string{"README.md lists <kind>/components/gone/, which isn't there"}},
 		{"none of them", nil, nil},
 		{"a folder that is not there", []string{"packages/gone/"}, []string{"README.md lists packages/gone/, which isn't there"}},
 		{"a placeholder no folder stands for", []string{"packages/components/<name>/"}, []string{"README.md lists packages/components/<name>/, which isn't there"}},

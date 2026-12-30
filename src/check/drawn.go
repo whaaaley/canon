@@ -47,7 +47,7 @@ func treeProblems(active []rules.Rule, governed [][]string, paths, links []strin
 				if there.dirs[p] {
 					return true
 				}
-				found, err := hasFolder(p)
+				found, err := hasFolder(placeholder.ReplaceAllString(p, "*"))
 				if err != nil {
 					unread = err
 				}
