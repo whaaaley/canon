@@ -338,7 +338,7 @@ scripts/
   bench-compare.sh       times canon against alint and ast-grep
   compared               tries each row of the comparison table
   loc.sh                 draws results-size.svg
-.github/workflows/       the checks, and the release of main once they pass
+.github/workflows/       the checks, the file names, and the release of main after them
 ```
 
 ## Testing instructions
@@ -356,6 +356,7 @@ scripts/check chart      # that results.json and the README's charts are the new
 ```
 
 When `lint` names `results-size.svg`, the chart shows another line count than the files have: `scripts/loc.sh` draws it again.
+[Dogtag](https://whaaaley.github.io/dogtag/) holds each name to Conventional Files, and `names.yaml` runs it on every push: `go run github.com/whaaaley/dogtag@v0.5.0`.
 [Exhaustive](https://github.com/nishanths/exhaustive) fails a `switch` on one of canon's enum types that leaves out a value.
 Tests that need files build them in temporary folders. The Path checks also run every case in `fixtures/path`, and `lib/glob` every vector in `lib/glob/testdata`.
 `chart` fails unless `results.json` measures the newest release tag at the commit it points at, and each chart's address in the README names the latest commit that changed its SVG. It needs the full Git history.
