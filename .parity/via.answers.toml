@@ -243,17 +243,17 @@ why = "Each project's docs describe its own commands, formats and benchmarks und
 verdict = "project"
 behavior = "what each project's long-form docs say"
 
-[[files."docs/run-the-benchmarks.md".aff5606b17d2]]
-why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
-verdict = "project"
-behavior = "what each project's long-form docs say"
-
 [[files."docs/run-the-benchmarks.md".bb97712af85a]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"
 
 [[files."docs/run-the-benchmarks.md".dfff8f4edaf8]]
+why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
+verdict = "project"
+behavior = "what each project's long-form docs say"
+
+[[files."docs/run-the-benchmarks.md".e0be7db18f58]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"
@@ -468,3 +468,18 @@ behavior = "which tools and rows scripts/compared tries"
 why = "Line 3 names each project's own code and the tools it is compared with."
 verdict = "project"
 behavior = "which code each project's size chart counts"
+
+[[files."scripts/loc.sh".d6cbcfc5221e]]
+why = "Canon's charts stay in its root until the user opens its locked scripts/check, which reads them there; every other tool keeps them in assets/."
+verdict = "project"
+behavior = "where scripts/loc.sh writes and checks the size chart"
+
+[[files."scripts/loc.sh".da4a1618d875]]
+why = "Canon's charts stay in its root until the user opens its locked scripts/check, which reads them there; every other tool keeps them in assets/."
+verdict = "project"
+behavior = "where scripts/loc.sh writes and checks the size chart"
+
+[[files."scripts/loc.sh".e653a7752ade]]
+why = "Canon's charts stay in its root until the user opens its locked scripts/check, which reads them there; every other tool keeps them in assets/."
+verdict = "project"
+behavior = "where scripts/loc.sh writes and checks the size chart"
