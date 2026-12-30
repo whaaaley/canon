@@ -1,6 +1,7 @@
 package files
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -107,12 +108,14 @@ func hasFolder(root, parent string, names []string, git *GitIgnore) (bool, error
 		}
 		return enter(fs.FileInfoToDirEntry(info), names[1:])
 	}
+	var unread error
 	rest := names[1:]
 	if names[0] == "**" {
-		if found, err := hasFolder(root, parent, rest, git); found || err != nil {
-			return found, err
+		found, err := hasFolder(root, parent, rest, git)
+		if found {
+			return true, nil
 		}
-		rest = names
+		unread, rest = err, names
 	}
 	pattern, err := path.Parse(names[0])
 	if err != nil {
@@ -126,9 +129,11 @@ func hasFolder(root, parent string, names []string, git *GitIgnore) (bool, error
 		if !pattern.Matches(entry.Name()) {
 			continue
 		}
-		if found, err := enter(entry, rest); found || err != nil {
-			return found, err
+		found, err := enter(entry, rest)
+		if found {
+			return true, nil
 		}
+		unread = cmp.Or(unread, err)
 	}
-	return false, nil
+	return false, unread
 }
