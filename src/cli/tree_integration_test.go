@@ -177,6 +177,9 @@ func TestTreeTakesAFolderCanonReadsNothingIn(t *testing.T) {
 		{"a placeholder for submodules", []string{"packages/", "  <name>/"}, nil},
 		{"a placeholder on the way to a submodule", []string{"<kind>/components/"}, nil},
 		{"a star for submodules", []string{"modules/*/"}, nil},
+		{"two stars for no folder", []string{"modules/**/shared/"}, nil},
+		{"two stars for several folders", []string{"**/deep/"}, nil},
+		{"two stars before what is not there", []string{"modules/**/gone/"}, []string{"README.md lists modules/**/gone/, which isn't there"}},
 		{"none of them", nil, nil},
 		{"a folder that is not there", []string{"packages/gone/"}, []string{"README.md lists packages/gone/, which isn't there"}},
 		{"a placeholder no folder stands for", []string{"packages/components/<name>/"}, []string{"README.md lists packages/components/<name>/, which isn't there"}},
@@ -197,7 +200,7 @@ func TestTreeTakesAFolderCanonReadsNothingIn(t *testing.T) {
 			files["vendor/a.go"] = ""
 			files["build/web/index.html"] = ""
 			root := testtree.With(t, files)
-			if err := os.MkdirAll(filepath.Join(root, "modules", "shared"), 0o755); err != nil {
+			if err := os.MkdirAll(filepath.Join(root, "modules", "shared", "a", "deep"), 0o755); err != nil {
 				t.Fatal(err)
 			}
 			want := 0

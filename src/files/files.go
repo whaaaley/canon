@@ -89,12 +89,12 @@ func hasFolder(root, parent string, names []string, git *GitIgnore) (bool, error
 	if len(names) == 0 {
 		return true, nil
 	}
-	enter := func(entry fs.DirEntry) (bool, error) {
+	enter := func(entry fs.DirEntry, rest []string) (bool, error) {
 		p := gopath.Join(parent, entry.Name())
 		if !entry.IsDir() || git != nil && git.Ignored(p, true) {
 			return false, nil
 		}
-		return hasFolder(root, p, names[1:], git)
+		return hasFolder(root, p, rest, git)
 	}
 	folder := filepath.Join(root, filepath.FromSlash(parent))
 	if !strings.Contains(names[0], "*") {
@@ -105,7 +105,14 @@ func hasFolder(root, parent string, names []string, git *GitIgnore) (bool, error
 		if err != nil {
 			return false, err
 		}
-		return enter(fs.FileInfoToDirEntry(info))
+		return enter(fs.FileInfoToDirEntry(info), names[1:])
+	}
+	rest := names[1:]
+	if names[0] == "**" {
+		if found, err := hasFolder(root, parent, rest, git); found || err != nil {
+			return found, err
+		}
+		rest = names
 	}
 	pattern, err := path.Parse(names[0])
 	if err != nil {
@@ -119,7 +126,7 @@ func hasFolder(root, parent string, names []string, git *GitIgnore) (bool, error
 		if !pattern.Matches(entry.Name()) {
 			continue
 		}
-		if found, err := enter(entry); found || err != nil {
+		if found, err := enter(entry, rest); found || err != nil {
 			return found, err
 		}
 	}
