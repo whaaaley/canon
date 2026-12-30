@@ -19,7 +19,7 @@ func TestList(t *testing.T) {
 		{"treats a .git folder like any other folder", map[string]string{"a.txt": "", ".git/HEAD": ""}, []string{".git/HEAD", "a.txt"}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			got, err := List(testtree.With(t, c.files), nil, nil)
+			got, _, err := List(testtree.With(t, c.files), nil, nil)
 
 			if err != nil {
 				t.Fatal(err)
@@ -33,7 +33,7 @@ func TestList(t *testing.T) {
 	t.Run("refuses an ignore pattern it cannot read", func(t *testing.T) {
 		root := testtree.With(t, map[string]string{"a.txt": ""})
 
-		_, err := List(root, []string{"${name}/**"}, nil)
+		_, _, err := List(root, []string{"${name}/**"}, nil)
 
 		if err == nil {
 			t.Fatal("List accepted an ignore pattern with ${...}")
@@ -45,7 +45,7 @@ func TestList(t *testing.T) {
 		link := filepath.Join(t.TempDir(), "link")
 		testtree.Symlink(t, root, link)
 
-		got, err := List(link, nil, nil)
+		got, _, err := List(link, nil, nil)
 
 		if err != nil {
 			t.Fatal(err)
@@ -55,14 +55,18 @@ func TestList(t *testing.T) {
 		}
 	})
 
-	t.Run("leaves out a symlink to a file", func(t *testing.T) {
+	t.Run("names a symlink to a file apart", func(t *testing.T) {
 		root := testtree.With(t, map[string]string{"a.txt": ""})
 		testtree.Symlink(t, filepath.Join(root, "a.txt"), filepath.Join(root, "link.txt"))
+		testtree.Symlink(t, filepath.Join(root, "a.txt"), filepath.Join(root, "old.txt"))
 
-		got, err := List(root, nil, nil)
+		got, links, err := List(root, []string{"old.txt"}, nil)
 
 		if err != nil {
 			t.Fatal(err)
+		}
+		if want := []string{"link.txt"}; !slices.Equal(links, want) {
+			t.Errorf("links = %v, want %v", links, want)
 		}
 		if want := []string{"a.txt"}; !slices.Equal(got, want) {
 			t.Fatalf("List = %v, want %v", got, want)
@@ -79,7 +83,7 @@ func TestList(t *testing.T) {
 		{"keeps files inside a folder matched only by a single-star ignore pattern", map[string]string{"a/top.txt": "", "a/sub/deep.go": ""}, []string{"a/*"}, []string{"a/sub/deep.go"}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			got, err := List(testtree.With(t, c.files), c.ignore, nil)
+			got, _, err := List(testtree.With(t, c.files), c.ignore, nil)
 
 			if err != nil {
 				t.Fatal(err)
@@ -105,7 +109,7 @@ func TestList(t *testing.T) {
 			t.Cleanup(func() { _ = os.Chmod(blocked, 0o700) })
 		}
 
-		got, err := List(root, []string{".git/**", "**/vendor/**"}, nil)
+		got, _, err := List(root, []string{".git/**", "**/vendor/**"}, nil)
 
 		if err != nil {
 			t.Fatalf("List descended into ignored subtree: %v", err)

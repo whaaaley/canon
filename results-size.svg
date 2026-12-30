@@ -1,10 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 94" role="img" aria-label="Lines of code: canon 7691 and 6924 of tests, alint v0.24.0 140534 and 151520 of tests, ast-grep 0.51.4 23658 and 17490 of tests">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 94" role="img" aria-label="Lines of code: canon 7889 and 7053 of tests, alint v0.24.0 140534 and 151520 of tests, ast-grep 0.51.4 23658 and 17490 of tests">
 <style>.label, .value, .title { font: 13px ui-sans-serif, system-ui, sans-serif; fill: #6e7781 } .title { font-size: 14px; font-weight: 600 } .value { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px } .theirs { fill: #8c959f; fill-opacity: 0.6 } .ours { fill: #2f81f7 } .tests { opacity: 0.45 }</style>
 <text x="0" y="16" class="title">Lines of code, program and then its tests, without blanks, comments or generated code</text>
 <text x="0" y="44" class="label">canon</text>
-<rect x="130" y="33" width="11.6" height="14" class="ours"/>
-<rect x="141.6" y="33" width="10.4" height="14" class="ours tests"/>
-<text x="720" y="44" text-anchor="end" class="value">7691 + 6924 tests</text>
+<rect x="130" y="33" width="11.9" height="14" class="ours"/>
+<rect x="141.9" y="33" width="10.6" height="14" class="ours tests"/>
+<text x="720" y="44" text-anchor="end" class="value">7889 + 7053 tests</text>
 <text x="0" y="66" class="label">alint v0.24.0</text>
 <rect x="130" y="55" width="211.7" height="14" class="theirs"/>
 <rect x="341.7" y="55" width="228.3" height="14" class="theirs tests"/>

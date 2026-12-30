@@ -52,7 +52,7 @@ func checkFiles(t *testing.T, cases []fileCase) {
 	t.Helper()
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
-			problems, _, _ := Run(c.file, c.names, c.read)
+			problems, _, _ := Run(c.file, c.names, nil, c.read)
 			same(t, problems, c.want...)
 		})
 	}
@@ -113,7 +113,7 @@ func TestRun(t *testing.T) {
 			{Name: "r2", Paths: []string{"a.go"}, Claims: []rules.Claim{{Op: "not matches", Value: "(a|b)*b" + wide}}},
 		}}
 
-		problems, warnings, _ := Run(file, []string{"a.go"}, holding(map[string]string{"a.go": "a" + strings.Repeat("a", 24)}))
+		problems, warnings, _ := Run(file, []string{"a.go"}, nil, holding(map[string]string{"a.go": "a" + strings.Repeat("a", 24)}))
 
 		if want := []string{"warning: r1 and r2 were not decided within the search limit"}; len(problems) != 0 || !slices.Equal(warnings, want) {
 			t.Fatalf("problems %v and warnings %v, want none and %v", problems, warnings, want)
@@ -133,7 +133,7 @@ func TestRun(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			file := rules.File{Rules: []rules.Rule{{Name: "r1", Paths: []string{c.paths}, Claims: []rules.Claim{{Op: "not contains", Value: "x"}}}}}
 
-			problems, _, _ := Run(file, []string{c.path}, holding(c.files))
+			problems, _, _ := Run(file, []string{c.path}, nil, holding(c.files))
 
 			if want := []string{c.want}; !slices.Equal(problems, want) {
 				t.Fatalf("problems = %v, want %v", problems, want)
@@ -232,13 +232,13 @@ func TestFixtures(t *testing.T) {
 			if err != nil || len(loadProblems) != 0 {
 				t.Fatalf("pass load err %v, problems %v", err, loadProblems)
 			}
-			passGot, _, _ := Run(file, passFiles, none)
+			passGot, _, _ := Run(file, passFiles, nil, none)
 			if len(passGot) != 0 {
 				t.Fatalf("passing tree reports %v, want none", passGot)
 			}
 
 			brokenFiles := readLines(t, filepath.Join(dir, "broken.txt"))
-			brokenGot, _, _ := Run(file, brokenFiles, none)
+			brokenGot, _, _ := Run(file, brokenFiles, nil, none)
 			if want := readLines(t, filepath.Join(dir, "want.txt")); !slices.Equal(brokenGot, want) {
 				t.Fatalf("breaking tree reports %v, want %v", brokenGot, want)
 			}
@@ -294,12 +294,12 @@ func TestPathChecks(t *testing.T) {
 			},
 		}
 
-		passProblems, _, _ := Run(file, []string{"src/a.ts", "src/a.skip"}, holding(map[string]string{"src/a.ts": "bad", "src/a.skip": ""}))
+		passProblems, _, _ := Run(file, []string{"src/a.ts", "src/a.skip"}, nil, holding(map[string]string{"src/a.ts": "bad", "src/a.skip": ""}))
 		if len(passProblems) != 0 {
 			t.Fatalf("gated off passProblems = %v, want none", passProblems)
 		}
 
-		failProblems, _, _ := Run(file, []string{"src/a.ts", "src/a.gate"}, holding(map[string]string{"src/a.ts": "bad", "src/a.gate": ""}))
+		failProblems, _, _ := Run(file, []string{"src/a.ts", "src/a.gate"}, nil, holding(map[string]string{"src/a.ts": "bad", "src/a.gate": ""}))
 		if len(failProblems) != 2 {
 			t.Fatalf("gated on failProblems = %v, want 2 problems", failProblems)
 		}
@@ -324,10 +324,10 @@ func TestPathChecks(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			file := rules.File{Rules: []rules.Rule{c.rule}}
 
-			idle, _, _ := Run(file, c.idle, none)
+			idle, _, _ := Run(file, c.idle, nil, none)
 			same(t, idle)
 
-			applied, _, _ := Run(file, c.applied, none)
+			applied, _, _ := Run(file, c.applied, nil, none)
 			same(t, applied, "r1: src/x.ts needs src/x.test.ts")
 		})
 	}
@@ -337,7 +337,7 @@ func TestPathChecks(t *testing.T) {
 			{Name: "r12", Paths: []string{"src/ui/card.tsx"}, Exists: []string{"src/ui/card.test.ts"}},
 			{Name: "r20", Paths: []string{"src/ui/card.test.ts"}, Forbidden: true},
 		}}
-		problems, _, _ := Run(clash, []string{"src/ui/card.tsx", "src/ui/card.test.ts"}, none)
+		problems, _, _ := Run(clash, []string{"src/ui/card.tsx", "src/ui/card.test.ts"}, nil, none)
 		if want := []string{
 			"Conflict: r12 and r20 cannot both hold: r12 needs src/ui/card.test.ts, which r20 forbids",
 			"r20: src/ui/card.test.ts is forbidden",
@@ -349,7 +349,7 @@ func TestPathChecks(t *testing.T) {
 			{Name: "r1", Paths: []string{"src/{name}.tsx"}, Exists: []string{"src/${name}.test.ts"}},
 			{Name: "r2", Paths: []string{"src/*.test.ts", "!src/keep.test.ts"}, Forbidden: true},
 		}}
-		warnProblems, warnings, _ := Run(warned, []string{"src/a.tsx", "src/a.test.ts"}, none)
+		warnProblems, warnings, _ := Run(warned, []string{"src/a.tsx", "src/a.test.ts"}, nil, none)
 		if len(warnProblems) != 1 || len(warnings) != 1 {
 			t.Fatalf("warnProblems = %v, warnings = %v, want 1 problem and 1 warning", warnProblems, warnings)
 		}
@@ -359,14 +359,14 @@ func TestPathChecks(t *testing.T) {
 		matched := rules.File{Rules: []rules.Rule{
 			{Name: "r1", Paths: []string{"src/**", "src/cli/**"}, Claims: []rules.Claim{{Op: "contains", Value: "ok"}}},
 		}}
-		if problems, _, _ := Run(matched, []string{"src/cli/a.go"}, holding(map[string]string{"src/cli/a.go": "ok"})); len(problems) != 0 {
+		if problems, _, _ := Run(matched, []string{"src/cli/a.go"}, nil, holding(map[string]string{"src/cli/a.go": "ok"})); len(problems) != 0 {
 			t.Fatalf("covered matching pattern problems = %v, want none", problems)
 		}
 
 		stale := rules.File{Rules: []rules.Rule{
 			{Name: "r1", Paths: []string{"src/**", "src/missing/**"}, Claims: []rules.Claim{{Op: "contains", Value: "ok"}}},
 		}}
-		if problems, _, _ := Run(stale, []string{"src/cli/a.go"}, holding(map[string]string{"src/cli/a.go": "ok"})); !slices.Equal(problems, []string{"r1: src/missing/** matches no file"}) {
+		if problems, _, _ := Run(stale, []string{"src/cli/a.go"}, nil, holding(map[string]string{"src/cli/a.go": "ok"})); !slices.Equal(problems, []string{"r1: src/missing/** matches no file"}) {
 			t.Fatalf("covered stale pattern problems = %v, want stale problem", problems)
 		}
 	})
@@ -384,7 +384,7 @@ func TestPathChecks(t *testing.T) {
 		} {
 			c.rule.Name = "r1"
 			files := []string{"src/a.go", "src/b.ts"}
-			if problems, _, _ := Run(rules.File{Rules: []rules.Rule{c.rule}}, files, holding(map[string]string{"src/a.go": "ok", "src/b.ts": "ok"})); !slices.Equal(problems, c.want) {
+			if problems, _, _ := Run(rules.File{Rules: []rules.Rule{c.rule}}, files, nil, holding(map[string]string{"src/a.go": "ok", "src/b.ts": "ok"})); !slices.Equal(problems, c.want) {
 				t.Errorf("%v: problems = %v, want %v", c.rule.Paths, problems, c.want)
 			}
 		}
@@ -414,12 +414,12 @@ func TestRunInParallel(t *testing.T) {
 	}
 	slices.Sort(paths)
 
-	parallel, _, err := Run(file, paths, holding(contents))
+	parallel, _, err := Run(file, paths, nil, holding(contents))
 	if err != nil {
 		t.Fatal(err)
 	}
 	previous := runtime.GOMAXPROCS(1)
-	serial, _, err := Run(file, paths, holding(contents))
+	serial, _, err := Run(file, paths, nil, holding(contents))
 	runtime.GOMAXPROCS(previous)
 	if err != nil {
 		t.Fatal(err)
@@ -441,7 +441,7 @@ func TestEachClaim(t *testing.T) {
 	paths := []string{"lib/guide/guide_test.go", "lib/pool/pool_test.go", "lib/safe/safe_test.go"}
 	run := func(t *testing.T, rs ...rules.Rule) []string {
 		t.Helper()
-		problems, _, err := Run(rules.File{Rules: rs}, paths, holding(contents))
+		problems, _, err := Run(rules.File{Rules: rs}, paths, nil, holding(contents))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -526,7 +526,7 @@ func TestBinaryFiles(t *testing.T) {
 		{"not contains reads it", []string{"art/a.png"}, rules.Claim{Op: "not contains", Value: "PNG"}, []string{`r: not contains "PNG" is held by art/a.png`}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			problems, _, err := Run(rules.File{Rules: []rules.Rule{{Name: "r", Paths: []string{"art/*"}, Claims: []rules.Claim{c.claim}}}}, c.paths, holding(contents))
+			problems, _, err := Run(rules.File{Rules: []rules.Rule{{Name: "r", Paths: []string{"art/*"}, Claims: []rules.Claim{c.claim}}}}, c.paths, nil, holding(contents))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -537,7 +537,7 @@ func TestBinaryFiles(t *testing.T) {
 
 func TestAPatternAndALiteralOnOneBinaryFile(t *testing.T) {
 	forbidden := rules.Rule{Name: "r", Paths: []string{"art/*"}, Claims: []rules.Claim{{Op: "not matches", Value: "word"}, {Op: "not contains", Value: "word"}}}
-	problems, _, err := Run(rules.File{Rules: []rules.Rule{forbidden}}, []string{"art/a.png"}, holding(map[string]string{"art/a.png": "\x89PNG\x00 word"}))
+	problems, _, err := Run(rules.File{Rules: []rules.Rule{forbidden}}, []string{"art/a.png"}, nil, holding(map[string]string{"art/a.png": "\x89PNG\x00 word"}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -549,7 +549,7 @@ func TestARequiredTextAndAForbiddenPatternClashOnABinaryFileToo(t *testing.T) {
 		{Name: "needs", Paths: []string{"art/*"}, Claims: []rules.Claim{{Op: "contains", Value: "word"}}},
 		{Name: "forbids", Paths: []string{"art/*"}, Claims: []rules.Claim{{Op: "not matches", Value: "w.rd"}}},
 	}}
-	problems, _, err := Run(file, []string{"art/a.png"}, holding(map[string]string{"art/a.png": "\x89PNG\x00 word"}))
+	problems, _, err := Run(file, []string{"art/a.png"}, nil, holding(map[string]string{"art/a.png": "\x89PNG\x00 word"}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -564,7 +564,7 @@ func TestRequiredPairs(t *testing.T) {
 	}
 	conflicts := func(t *testing.T, rs ...rules.Rule) []string {
 		t.Helper()
-		problems, _, err := Run(rules.File{Rules: rs}, nil, none)
+		problems, _, err := Run(rules.File{Rules: rs}, nil, nil, none)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -631,7 +631,7 @@ func TestRunListsEachGovernedFileOnce(t *testing.T) {
 		var before, after runtime.MemStats
 		runtime.GC()
 		runtime.ReadMemStats(&before)
-		if problems, _, err := Run(file, paths, open); err != nil || len(problems) > 0 {
+		if problems, _, err := Run(file, paths, nil, open); err != nil || len(problems) > 0 {
 			t.Fatalf("got %v, %v", problems, err)
 		}
 		runtime.ReadMemStats(&after)
@@ -649,20 +649,20 @@ func TestRunReadsAFileOnlyForTheClaimsThatAcceptIt(t *testing.T) {
 	var reads atomic.Int64
 	open := ReadFunc(func(string) ([]byte, error) { reads.Add(1); return []byte("x\n"), nil }).Open
 
-	problems, _, err := Run(rules.File{Rules: []rules.Rule{code, text}}, []string{"a.txt"}, open)
+	problems, _, err := Run(rules.File{Rules: []rules.Rule{code, text}}, []string{"a.txt"}, nil, open)
 	if want := []string{`text: not contains "x" is held by a.txt`}; err != nil || !slices.Equal(problems, want) || reads.Load() != 1 {
 		t.Fatalf("a file a code claim declines and a later rule governs gave %q, %v after %d reads, want %q after one", problems, err, reads.Load(), want)
 	}
 
 	reads.Store(0)
-	if problems, _, err := Run(rules.File{Rules: []rules.Rule{code}}, []string{"a.txt"}, open); err != nil || len(problems) > 0 || reads.Load() != 0 {
+	if problems, _, err := Run(rules.File{Rules: []rules.Rule{code}}, []string{"a.txt"}, nil, open); err != nil || len(problems) > 0 || reads.Load() != 0 {
 		t.Fatalf("a file no claim accepts gave %q, %v after %d reads, want none", problems, err, reads.Load())
 	}
 }
 
 func TestRunReportsNothingForAGatedRuleGoverningNothing(t *testing.T) {
 	file := rules.File{Rules: []rules.Rule{{Name: "gated", Paths: []string{"src/{name}.ts"}, If: []string{"src/${name}.gate"}, Claims: []rules.Claim{{Op: "contains", Value: "x"}}}}}
-	if problems, _, err := Run(file, []string{"src/a.ts"}, holding(map[string]string{"src/a.ts": "y"})); err != nil || len(problems) > 0 {
+	if problems, _, err := Run(file, []string{"src/a.ts"}, nil, holding(map[string]string{"src/a.ts": "y"})); err != nil || len(problems) > 0 {
 		t.Fatalf("a required claim on a rule its gate turns off for every file gave %q, %v", problems, err)
 	}
 }
@@ -671,7 +671,7 @@ func TestRunJudgesACodeClaimOnlyOnItsLanguage(t *testing.T) {
 	each := codeClaim("matches", "panic-call", "panic($$$A)")
 	each.Each = true
 	file := rules.File{Rules: []rules.Rule{{Name: "each", Paths: []string{"*"}, Claims: []rules.Claim{each}}}}
-	if problems, _, err := Run(file, []string{"a.txt", "b.go"}, holding(map[string]string{"a.txt": "y", "b.go": "package b\nfunc f() { panic(1) }\n"})); err != nil || len(problems) > 0 {
+	if problems, _, err := Run(file, []string{"a.txt", "b.go"}, nil, holding(map[string]string{"a.txt": "y", "b.go": "package b\nfunc f() { panic(1) }\n"})); err != nil || len(problems) > 0 {
 		t.Fatalf("an each Go claim over a Go file holding its match and a text file gave %q, %v", problems, err)
 	}
 }
@@ -679,7 +679,7 @@ func TestRunJudgesACodeClaimOnlyOnItsLanguage(t *testing.T) {
 func TestRunStopsWithTheOpenersError(t *testing.T) {
 	refused := errors.New("refused")
 	file := rules.File{Rules: []rules.Rule{{Name: "r1", Paths: []string{"a.go"}, Claims: []rules.Claim{{Op: "contains", Value: "foo"}}}}}
-	if _, _, err := Run(file, []string{"a.go"}, func() (Reader, error) { return nil, refused }); !errors.Is(err, refused) {
+	if _, _, err := Run(file, []string{"a.go"}, nil, func() (Reader, error) { return nil, refused }); !errors.Is(err, refused) {
 		t.Fatalf("got %v, want the opener's error", err)
 	}
 }

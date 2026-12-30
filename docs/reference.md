@@ -98,6 +98,7 @@ Not every editor does it.
 | `kind` | no | `"file"` or `"dir"`; without it, both |
 | `claims` | a check | [text checks](#text-checks), each `{ op, value }` or `{ op, pattern }` |
 | `sync` | a check | [values two files share](#values-two-files-share) |
+| `tree` | a check | [a drawn tree of the files](#a-drawn-tree) |
 | `rules` | a check | [settings](#settings), each `{ key, op, value }` |
 | `forbidden` | a check | [`true`: no such file](#file-checks) |
 | `exists` | a check | [files that must exist](#file-checks) |
@@ -252,6 +253,32 @@ When a rule has several `paths`, each one without `!` must remember the names yo
 
 A folder exists while a file lies in it.
 
+### A drawn tree
+
+```toml
+tree = { within = '(?s)<files>(.*?)</files>', omit = ["**/.*", "LICENSE"] }
+```
+
+| Key in `tree` | Holds |
+| --- | --- |
+| `within` | a regular expression with exactly one group in parentheses, which holds the tree. Its first match counts |
+| `omit` | optional: [path patterns](#path-patterns) the tree may leave out, with all below them. What it lists of them has to be there |
+
+#### How it is read
+
+| In the tree | Means |
+| --- | --- |
+| a line | one path, up to the first space. The rest describes it |
+| a line further in | something in the folder above it. Below a file, it goes on with the description |
+| `├──`, `└──` and `│` | the same as spaces, so the output of `tree` can stand there |
+| a folder with nothing below it | the folder and all in it |
+| a folder with something below it | the folder, and all in it has to be listed |
+| `*.svg`, `<name>/` | every path it matches, at least one. What stands below has to be in one of them |
+
+It is compared with the files canon checks, so not with those that `ignore` and `gitignore` leave out. Links to other files count here, though canon doesn't follow them.
+
+A rule with `tree` can't use `forbidden` or `kind = "dir"`.
+
 ## Path patterns
 
 Paths start at the project's folder: the one that holds `canon.toml`, or the `.canon/` folder.
@@ -282,6 +309,7 @@ Each path without `!` must match something, except in a shared rule and in one w
 | `src/a.tsx needs src/a.test.ts` | add the missing file |
 | `src/a.cjs is forbidden` | delete or move the file |
 | `needs src/b absent` | delete or move `src/b` |
+| `lists src/a.go` or `leaves out src/a.go` | correct [the tree](#a-drawn-tree), or write it into `omit` |
 | `matches no file` or `matches no folder` | the files were moved or deleted: fix `paths`, or delete the rule |
 | `Conflict:` | [fix the clash](fix-a-clash.md) |
 | `states no check` | add a check to the rule |

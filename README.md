@@ -207,7 +207,7 @@ Canon needs no version control.
 It checks the tree under the folder containing `canon.toml` or `.canon/`, skips ignored paths and symlinks, and reports invalid rules, conflicts, stale patterns, and file violations.
 
 - [Text](docs/check-text.md): what files say, as plain text, a regular expression or code, and values that two files share.
-- [Files](docs/check-files.md): which files and folders must or must not exist, one beside another included.
+- [Files](docs/check-files.md): which files and folders must or must not exist, one beside another included, and that a README's project structure shows what is there.
 - [Settings](docs/check-settings.md): that rules on one setting agree, and that a JSON or TOML config file meets them.
 - [Clashes](docs/fix-a-clash.md): two rules that no text file could ever meet together, found from the rules alone.
 - [Organizing rules](docs/organize-rules.md): several rules files, rules shared between projects, skipped folders and exceptions.

@@ -14,21 +14,20 @@ type ignorePattern struct {
 	skipDir bool
 }
 
-func List(root string, ignore []string, git *GitIgnore) ([]string, error) {
+func List(root string, ignore []string, git *GitIgnore) (paths, links []string, err error) {
 	ignored := make([]ignorePattern, 0, len(ignore))
 	for _, glob := range ignore {
 		skipDir := glob == "**" || strings.HasSuffix(glob, "/**")
 		tmpl, err := path.Parse(glob)
 		if err != nil {
-			return nil, fmt.Errorf("ignore: %w", err)
+			return nil, nil, fmt.Errorf("ignore: %w", err)
 		}
 		ignored = append(ignored, ignorePattern{tmpl.Matches, skipDir})
 	}
-	root, err := filepath.EvalSymlinks(root)
+	root, err = filepath.EvalSymlinks(root)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	var paths []string
 	err = filepath.WalkDir(root, func(full string, entry fs.DirEntry, err error) error {
 		if err != nil {
 			return err
@@ -37,7 +36,8 @@ func List(root string, ignore []string, git *GitIgnore) ([]string, error) {
 			return nil
 		}
 		isDir := entry.IsDir()
-		if !isDir && !entry.Type().IsRegular() {
+		isLink := entry.Type()&fs.ModeSymlink != 0
+		if !isDir && !isLink && !entry.Type().IsRegular() {
 			return nil
 		}
 		relative, err := filepath.Rel(root, full)
@@ -65,8 +65,12 @@ func List(root string, ignore []string, git *GitIgnore) ([]string, error) {
 		if isDir {
 			return nil
 		}
+		if isLink {
+			links = append(links, strings.Clone(p))
+			return nil
+		}
 		paths = append(paths, strings.Clone(p))
 		return nil
 	})
-	return paths, err
+	return paths, links, err
 }

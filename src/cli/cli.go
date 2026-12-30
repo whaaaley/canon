@@ -83,11 +83,11 @@ func runCommand(args []string, dir string, stdout io.Writer) int {
 		if err != nil {
 			return refusal(stdout, "canon: "+err.Error(), "canon could not read .gitignore", "fix what the line above names, then run canon check again")
 		}
-		paths, err := files.List(dir, file.Ignore, git)
+		paths, links, err := files.List(dir, file.Ignore, git)
 		if err != nil {
 			return refusal(stdout, "canon: "+err.Error(), "canon could not list the project's files", "fix what the line above names, then run canon check again")
 		}
-		problems, warnings, err = check.Run(file, paths, func() (check.Reader, error) {
+		problems, warnings, err = check.Run(file, paths, links, func() (check.Reader, error) {
 			return newGovernedReader(dir)
 		})
 		var crash *safe.Panic
@@ -340,7 +340,7 @@ func runUncovered(dir string, stdout io.Writer) int {
 	if err != nil {
 		return refusal(stdout, "canon: "+err.Error(), "canon could not read .gitignore", "fix what the line above names, then run canon uncovered again")
 	}
-	paths, err := files.List(dir, file.Ignore, git)
+	paths, _, err := files.List(dir, file.Ignore, git)
 	if err != nil {
 		return refusal(stdout, "canon: "+err.Error(), "canon could not list the project's files", "fix what the line above names, then run canon uncovered again")
 	}

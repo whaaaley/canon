@@ -25,7 +25,7 @@ func TestSyncReportsReadErrorsAndStalePatterns(t *testing.T) {
 		}
 		return []byte("untested"), nil
 	}
-	problems, warnings, _ := Run(rules.File{Rules: []rules.Rule{rule}}, []string{"docs.txt", "source.txt"}, ReadFunc(read).Open)
+	problems, warnings, _ := Run(rules.File{Rules: []rules.Rule{rule}}, []string{"docs.txt", "source.txt"}, nil, ReadFunc(read).Open)
 	want := []string{
 		`"Docs agree": missing.txt matches no file`,
 		`source.txt: cannot read: failed to open`,
@@ -54,7 +54,7 @@ func TestSyncReusesReadsAndPreservesCaptures(t *testing.T) {
 		return buffer, nil
 	}
 
-	problems, warnings, _ := Run(files, paths, ReadFunc(read).Open)
+	problems, warnings, _ := Run(files, paths, nil, ReadFunc(read).Open)
 	want := []string{
 		`"Docs agree": not contains "wrong" is held by "docs/a\nb"`,
 		`"Docs agree": "docs/a\nb" differs from docs/source: missing "expected"; extra "wrong"`,
@@ -68,7 +68,7 @@ func TestSyncReusesReadsAndPreservesCaptures(t *testing.T) {
 
 	files.Rules[0].If = []string{"enabled"}
 	reads = nil
-	problems, warnings, _ = Run(files, paths, ReadFunc(read).Open)
+	problems, warnings, _ = Run(files, paths, nil, ReadFunc(read).Open)
 	if len(problems)+len(warnings)+len(reads) != 0 {
 		t.Fatalf("closed gate produced problems %q, warnings %q, reads %q", problems, warnings, reads)
 	}
@@ -140,7 +140,7 @@ func TestSyncReportsAnUnreadableTargetOnce(t *testing.T) {
 		}
 		return []byte("v"), nil
 	}
-	problems, _, _ := Run(rules.File{Rules: []rules.Rule{rule}}, []string{"docs.txt", "source.txt"}, ReadFunc(read).Open)
+	problems, _, _ := Run(rules.File{Rules: []rules.Rule{rule}}, []string{"docs.txt", "source.txt"}, nil, ReadFunc(read).Open)
 	want := []string{`docs.txt: cannot read: failed to open`}
 	if !slices.Equal(problems, want) {
 		t.Fatalf("problems = %q, want %q", problems, want)
@@ -164,7 +164,7 @@ func TestSyncComparesASourceThatIsAlsoATarget(t *testing.T) {
 		reads = append(reads, p)
 		return []byte(contents[p]), nil
 	}
-	problems, _, _ := Run(rules.File{Rules: []rules.Rule{rule}}, []string{"docs.txt", "source.txt"}, ReadFunc(read).Open)
+	problems, _, _ := Run(rules.File{Rules: []rules.Rule{rule}}, []string{"docs.txt", "source.txt"}, nil, ReadFunc(read).Open)
 	want := []string{`"Docs agree": source.txt differs from source.txt: missing "v"`}
 	if !slices.Equal(problems, want) || !slices.Equal(slices.Sorted(slices.Values(reads)), []string{"docs.txt", "source.txt"}) {
 		t.Fatalf("problems = %q, reads = %q, want %q and each file read once", problems, reads, want)

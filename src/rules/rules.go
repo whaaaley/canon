@@ -79,6 +79,7 @@ type Rule struct {
 	Values    []ValueRule
 	Claims    []Claim
 	Sync      []Sync
+	Tree      *Tree
 	Rejected  []Rejected
 	Skips     []Skip
 }
@@ -111,7 +112,7 @@ var topLevel = map[string]bool{"version": true, "keys": true, "ignore": true, "u
 var fields = map[string]bool{
 	"title": true, "paths": true, "kind": true,
 	"forbidden": true, "exists": true, "absent": true, "if": true, "unless": true,
-	"rules": true, "claims": true, "sync": true, "why": true, "rejected": true,
+	"rules": true, "claims": true, "sync": true, "tree": true, "why": true, "rejected": true,
 }
 
 var ruleOps = map[value.Op]opShape{
@@ -555,6 +556,15 @@ func readRule(index int, table map[string]any, patterns map[string]Pattern, prob
 			report("sync cannot be used with forbidden")
 		}
 	}
+	if value, present := table["tree"]; present {
+		rule.Tree = readTree(value, report)
+		if rule.Kind == path.KindDir {
+			report("tree requires regular files")
+		}
+		if rule.Forbidden {
+			report("tree cannot be used with forbidden")
+		}
+	}
 	rule.Rejected = readRejected(tables(table, "rejected", report), report)
 	stated := func(key string) bool {
 		value, present := table[key]
@@ -563,7 +573,7 @@ func readRule(index int, table map[string]any, patterns map[string]Pattern, prob
 		}
 		return present && (value != false || key != "forbidden")
 	}
-	if !slices.ContainsFunc([]string{"forbidden", "exists", "absent", "rules", "claims", "sync"}, stated) {
+	if !slices.ContainsFunc([]string{"forbidden", "exists", "absent", "rules", "claims", "sync", "tree"}, stated) {
 		report("states no check")
 	}
 	return rule

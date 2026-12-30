@@ -55,7 +55,7 @@ func TestGitIgnore(t *testing.T) {
 
 func TestListSkipsGitIgnored(t *testing.T) {
 	root := testtree.With(t, map[string]string{"build/out.o": "x", "a.log": "x", "keep.log": "x", "src/a.go": "x", "build/keep.log": "x"})
-	got, err := List(root, nil, ParseGitIgnore([]byte("build/\n*.log\n!keep.log\n")))
+	got, _, err := List(root, nil, ParseGitIgnore([]byte("build/\n*.log\n!keep.log\n")))
 	if err != nil {
 		t.Fatal(err)
 	}

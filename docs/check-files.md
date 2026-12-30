@@ -62,6 +62,36 @@ Migrations without a schema are left over.
 
 `kind = "dir"` makes the rule about folders. An empty folder counts as missing. `if` is the opposite of `unless`: the rule applies only while a file exists.
 
+## Compare a drawn tree with the files
+
+This rule holds the project structure in a README to what is there:
+
+````toml
+[[rule]]
+title = "The README shows the project as it is"
+paths = ["README.md"]
+tree = { within = '(?s)\n## Project structure\n+```\n(.*?)```', omit = ["**/.*", "LICENSE", "README.md"] }
+why = """
+A reader finds each file where the README says it is.
+"""
+````
+
+`within` finds the tree, in its one group. Each line of it names one file or folder, and may describe it:
+
+```
+main.go      entry point
+src/         the parts, none of them named here
+docs/
+  start.md   where to begin
+```
+
+```
+"The README shows the project as it is": README.md lists docs/start.md, which isn't there
+"The README shows the project as it is": README.md leaves out scripts/
+```
+
+Here `src/` stands for all in it, while the tree has to name everything in `docs/`, since it names one thing there. `omit` lists what a tree may leave out.
+
 ## Turn a folder's name into a component's
 
 `${name:pascal}` writes `open-ai` as `OpenAi`:

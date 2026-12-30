@@ -21,7 +21,7 @@ To do one thing, such as skipping a folder or fixing a clash, see the pages list
   Regexes use Go's RE2 syntax, with `^` and `$` matching at line boundaries.
   A pattern can hold code in any of canon's eleven languages in place of `regex`, as `language = "go"` and `code = "panic($$$ARGS)"`, matched on syntax trees: `$NAME` is one node and `$$$NAME` any run of nodes.
   Add `each = true` to require a positive claim in every governed file.
-- **Path** uses `forbidden`, `exists`, or `absent`.
+- **Path** uses `forbidden`, `exists`, `absent`, or `tree`, which holds a drawn tree, such as a README's project structure, to the files.
   Use captures in targets such as `src/${name}.test.go` to require a companion per match.
   `if` and `unless` gate checks but do not define checks themselves.
 - **Value** uses `rules` and keys declared in `[keys]` to compare declared constraints at project or file scope, and a key's `source` to hold them to a value in a JSON or TOML config file.
