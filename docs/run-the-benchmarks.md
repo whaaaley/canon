@@ -49,21 +49,21 @@ Install [alint](https://github.com/asamarts/alint) and [ast-grep](https://ast-gr
 scripts/bench-compare.sh "$(command -v alint)" "$(command -v ast-grep)"
 ```
 
-It needs `rsync`, [hyperfine](https://github.com/sharkdp/hyperfine) and GNU time, which macOS names `gtime`. It builds canon from its newest tag, and writes `results.json` and the time and memory charts.
+It needs `rsync`, [hyperfine](https://github.com/sharkdp/hyperfine) and GNU time, which macOS names `gtime`. It builds canon from its newest tag, and writes `results.json`. It puts the numbers into `charts.json` too, from which [stave](https://github.com/whaaaley/stave) draws the time and memory charts.
 
 | To | Run |
 | --- | --- |
 | measure another version | the same, with `CANON_REF` set to a tag, branch or commit |
 | change the number of runs | the same, with `BENCH_RUNS` set; it is 15 without |
 | measure on a busy machine | the same, with `BENCH_ANY_LOAD=1` |
-| draw the charts without measuring | `go run ./src/compare --draw` |
-| count the lines of code again | `scripts/loc.sh` |
+| draw the charts without measuring | `stave draw` |
+| count the lines of code again | `stave count` |
 
 Without `BENCH_ANY_LOAD=1` it refuses to start on a busy machine, since other work slows each tool by a different amount.
 
 ## Commit new charts
 
-Commit `results.json` and the changed `assets/results-*.svg` first. This prints the commit of the time chart:
+Commit `results.json`, `charts.json` and the changed `assets/results-*.svg` first. This prints the commit of the time chart:
 
 ```sh
 git log -1 --abbrev=7 --format=%h -- assets/results-time.svg

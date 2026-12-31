@@ -1,47 +1,38 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 514" role="img" aria-label="Time: canon, alint and ast-grep. Median of 15 runs, go1.27.4 on linux amd64">
-<style>.label, .value, .title, .heading { font: 13px ui-sans-serif, system-ui, sans-serif; fill: #6e7781 } .title { font-size: 14px; font-weight: 600 } .value { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px } .heading { font-weight: 600; fill: #8c959f } .section { font: 600 13px ui-sans-serif, system-ui, sans-serif; fill: #6e7781 } .theirs { fill: #8c959f; fill-opacity: 0.6 } .ours { fill: #2f81f7 }</style>
-<text x="0" y="16" class="title">Time: canon, alint and ast-grep</text>
-<text x="720" y="16" text-anchor="end" class="label">Median of 15 runs, go1.27.4 on linux amd64</text>
-<rect x="0" y="29" width="12" height="12" rx="2" class="ours"/>
-<text x="18" y="40" class="label">canon v0.10.41</text>
-<rect x="140" y="29" width="12" height="12" rx="2" class="theirs"/>
-<text x="158" y="40" class="label">alint 0.24.0, ast-grep 0.51.4</text>
-<text x="0" y="78" class="section">canon, 230 files</text>
-<text x="0" y="102" class="heading">Time per check, in ms (shorter is faster)</text>
-<text x="0" y="121" class="label">canon</text>
-<rect x="110" y="110" width="61.8" height="14" rx="3" class="ours"/>
-<text x="720" y="121" text-anchor="end" class="value">10.6 ms</text>
-<text x="0" y="143" class="label">alint</text>
-<rect x="110" y="132" width="81.8" height="14" rx="3" class="theirs"/>
-<text x="720" y="143" text-anchor="end" class="value">14.0 ms</text>
-<text x="0" y="165" class="label">ast-grep</text>
-<rect x="110" y="154" width="520.0" height="14" rx="3" class="theirs"/>
-<text x="720" y="165" text-anchor="end" class="value">89.0 ms</text>
-<text x="0" y="202" class="section">10,000 generated files, 10,007 files</text>
-<text x="0" y="226" class="heading">Time per check, in ms (shorter is faster)</text>
-<text x="0" y="245" class="label">canon</text>
-<rect x="110" y="234" width="65.4" height="14" rx="3" class="ours"/>
-<text x="720" y="245" text-anchor="end" class="value">47.5 ms</text>
-<text x="0" y="267" class="label">alint</text>
-<rect x="110" y="256" width="210.6" height="14" rx="3" class="theirs"/>
-<text x="720" y="267" text-anchor="end" class="value">152.9 ms</text>
-<text x="0" y="289" class="label">ast-grep</text>
-<rect x="110" y="278" width="520.0" height="14" rx="3" class="theirs"/>
-<text x="720" y="289" text-anchor="end" class="value">377.4 ms</text>
-<text x="0" y="326" class="section">Code patterns, 10,000 generated files lacking their words, 10,004 files</text>
-<text x="0" y="350" class="heading">Time per check, in ms (shorter is faster)</text>
-<text x="0" y="369" class="label">canon</text>
-<rect x="110" y="358" width="45.9" height="14" rx="3" class="ours"/>
-<text x="720" y="369" text-anchor="end" class="value">31.4 ms</text>
-<text x="0" y="391" class="label">ast-grep</text>
-<rect x="110" y="380" width="520.0" height="14" rx="3" class="theirs"/>
-<text x="720" y="391" text-anchor="end" class="value">354.9 ms</text>
-<text x="0" y="428" class="section">Code patterns, 10,000 generated files parsed, 10,004 files</text>
-<text x="0" y="452" class="heading">Time per check, in ms (shorter is faster)</text>
-<text x="0" y="471" class="label">canon</text>
-<rect x="110" y="460" width="497.4" height="14" rx="3" class="ours"/>
-<text x="720" y="471" text-anchor="end" class="value">321.2 ms</text>
-<text x="0" y="493" class="label">ast-grep</text>
-<rect x="110" y="482" width="520.0" height="14" rx="3" class="theirs"/>
-<text x="720" y="493" text-anchor="end" class="value">335.7 ms</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="382" role="img" aria-label="Time per check, median: Canon&#39;s own repository: canon v0.10.41 11 ms, alint 0.24.0 14 ms, ast-grep 0.51.4 89 ms; 10,000 generated files: canon v0.10.41 47 ms, alint 0.24.0 153 ms, ast-grep 0.51.4 377 ms; Code patterns, 10,000 files skipped: canon v0.10.41 31 ms, ast-grep 0.51.4 355 ms; Code patterns, 10,000 files parsed: canon v0.10.41 321 ms, ast-grep 0.51.4 336 ms">
+<style>.label, .value, .title, .group { font: 13px ui-sans-serif, system-ui, sans-serif; fill: #6e7781 } .title { font-size: 14px; font-weight: 600 } .group { font-weight: 600 } .value { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px } .theirs { fill: #8c959f; fill-opacity: 0.6 } .ours { fill: #2f81f7 }</style>
+<text x="0" y="16" class="title">Time per check, median</text>
+<text x="0" y="40" class="group">Canon&#39;s own repository</text>
+<text x="0" y="64" class="label">canon v0.10.41</text>
+<text x="100%" y="64" text-anchor="end" class="value">11 ms</text>
+<text x="0" y="86" class="label">alint 0.24.0</text>
+<text x="100%" y="86" text-anchor="end" class="value">14 ms</text>
+<text x="0" y="108" class="label">ast-grep 0.51.4</text>
+<text x="100%" y="108" text-anchor="end" class="value">89 ms</text>
+<text x="0" y="144" class="group">10,000 generated files</text>
+<text x="0" y="168" class="label">canon v0.10.41</text>
+<text x="100%" y="168" text-anchor="end" class="value">47 ms</text>
+<text x="0" y="190" class="label">alint 0.24.0</text>
+<text x="100%" y="190" text-anchor="end" class="value">153 ms</text>
+<text x="0" y="212" class="label">ast-grep 0.51.4</text>
+<text x="100%" y="212" text-anchor="end" class="value">377 ms</text>
+<text x="0" y="248" class="group">Code patterns, 10,000 files skipped</text>
+<text x="0" y="272" class="label">canon v0.10.41</text>
+<text x="100%" y="272" text-anchor="end" class="value">31 ms</text>
+<text x="0" y="294" class="label">ast-grep 0.51.4</text>
+<text x="100%" y="294" text-anchor="end" class="value">355 ms</text>
+<text x="0" y="330" class="group">Code patterns, 10,000 files parsed</text>
+<text x="0" y="354" class="label">canon v0.10.41</text>
+<text x="100%" y="354" text-anchor="end" class="value">321 ms</text>
+<text x="0" y="376" class="label">ast-grep 0.51.4</text>
+<text x="100%" y="376" text-anchor="end" class="value">336 ms</text>
+<rect x="124" y="53" height="14" rx="3" class="ours" style="width:calc(11.875% - 21.49px)"/>
+<rect x="124" y="75" height="14" rx="3" class="theirs" style="width:calc(15.740% - 28.49px)"/>
+<rect x="124" y="97" height="14" rx="3" class="theirs" style="width:calc(100.000% - 181.00px)"/>
+<rect x="124" y="157" height="14" rx="3" class="ours" style="width:calc(12.572% - 22.76px)"/>
+<rect x="124" y="179" height="14" rx="3" class="theirs" style="width:calc(40.503% - 73.31px)"/>
+<rect x="124" y="201" height="14" rx="3" class="theirs" style="width:calc(100.000% - 181.00px)"/>
+<rect x="124" y="261" height="14" rx="3" class="ours" style="width:calc(8.836% - 15.99px)"/>
+<rect x="124" y="283" height="14" rx="3" class="theirs" style="width:calc(100.000% - 181.00px)"/>
+<rect x="124" y="343" height="14" rx="3" class="ours" style="width:calc(95.659% - 173.14px)"/>
+<rect x="124" y="365" height="14" rx="3" class="theirs" style="width:calc(100.000% - 181.00px)"/>
 </svg>

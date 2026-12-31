@@ -85,9 +85,6 @@ func TestRunReportsAllToolsAndLoad(t *testing.T) {
 		loads = loads[1:]
 		return value
 	}
-	if err := os.Mkdir(filepath.Join(project, "assets"), 0o755); err != nil {
-		t.Fatal(err)
-	}
 	t.Chdir(project)
 	originalArgs := os.Args
 	t.Cleanup(func() { os.Args = originalArgs })
@@ -108,19 +105,6 @@ func TestRunReportsAllToolsAndLoad(t *testing.T) {
 	if result.Load.Before != 1.25 || result.Load.After != 3.5 {
 		t.Fatalf("load before %v and after %v, want 1.25 and 3.5", result.Load.Before, result.Load.After)
 	}
-	svg, err := os.ReadFile("assets/results-time.svg")
-	if err != nil || !strings.Contains(string(svg), " ms</text>") || strings.Contains(string(svg), "MiB") {
-		t.Fatalf("time chart: %v", err)
-	}
-	memory, err := os.ReadFile("assets/results-memory.svg")
-	if err != nil || !strings.Contains(string(memory), " MiB</text>") || strings.Contains(string(memory), " ms</text>") {
-		t.Fatalf("memory chart: %v", err)
-	}
-	for _, w := range result.Workloads {
-		if !strings.Contains(string(svg), grouped(w.Name)) || !strings.Contains(string(memory), grouped(w.Name)) {
-			t.Errorf("a chart lacks the workload %s", w.Name)
-		}
-	}
 	for i, w := range result.Workloads {
 		want := len(tools)
 		if i >= 2 {
@@ -138,22 +122,20 @@ func TestRunReportsAllToolsAndLoad(t *testing.T) {
 		if row.Tool != want.name || row.Version != want.version || row.Time.Median <= 0 {
 			t.Errorf("unexpected result row: %+v, want %s %s", row, want.name, want.version)
 		}
-		if !strings.Contains(string(svg), want.name) || !strings.Contains(string(svg), want.version) {
-			t.Errorf("chart lacks %s %s", want.name, want.version)
-		}
 	}
-	for _, name := range []string{"assets/results-time.svg", "assets/results-memory.svg"} {
-		if err := os.Remove(name); err != nil {
-			t.Fatal(err)
-		}
-	}
-	os.Args = []string{"compare", "--draw"}
+	write("charts.json", chartsWith(4, []string{"canon", "alint", "ast-grep"}), 0o644)
+	os.Args = []string{"compare", "--fill", root}
 	main()
-	if redrawn, err := os.ReadFile("assets/results-time.svg"); err != nil || string(redrawn) != string(svg) {
-		t.Fatalf("--draw time chart differs: %v", err)
+	charts, err := os.ReadFile("charts.json")
+	if err != nil || strings.Count(string(charts), `"version":"v1.2.3"`) != 8 {
+		t.Fatalf("charts.json names canon's version %d times, want 8: %v", strings.Count(string(charts), `"version":"v1.2.3"`), err)
 	}
-	if redrawn, err := os.ReadFile("assets/results-memory.svg"); err != nil || string(redrawn) != string(memory) {
-		t.Fatalf("--draw memory chart differs: %v", err)
+	peaks, err := os.ReadFile(filepath.Join(root, "peaks.txt"))
+	if err != nil || strings.Count(string(peaks), "Maximum resident set size") != 30 {
+		t.Fatalf("got the error %v and the peaks\n%s", err, peaks)
+	}
+	if _, err := os.Stat(filepath.Join(root, "times.json")); err != nil {
+		t.Fatal(err)
 	}
 }
 
@@ -280,14 +262,6 @@ func TestMillisecondsRefusesACommandThatEndsDifferently(t *testing.T) {
 func TestQuotedKeepsEachWordWhole(t *testing.T) {
 	if got, want := quoted([]string{"a b", "it's"}), `'a b' 'it'\''s'`; got != want {
 		t.Fatalf("quoted gives %s, want %s", got, want)
-	}
-}
-
-func TestGrouped(t *testing.T) {
-	for text, want := range map[string]string{"999.9 ms": "999.9 ms", "2252.3 ms": "2,252.3 ms", "10007 files": "10,007 files", "1234567": "1,234,567", "10,000 files": "10,000 files"} {
-		if got := grouped(text); got != want {
-			t.Errorf("grouped(%q) is %q, want %q", text, got, want)
-		}
 	}
 }
 

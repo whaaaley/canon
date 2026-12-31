@@ -1,4 +1,10 @@
 [files]
+[files.".canon/scripts.toml"]
+
+[[files.".canon/scripts.toml".8dc63254f0ba]]
+why = "Canon keeps scripts/bench-compare.sh, so its rule covers .sh files too. The other side has none."
+verdict = "project"
+behavior = "canon check would no longer hold scripts/bench-compare.sh to the rules for scripts."
 [files.".github/workflows/check.yaml"]
 
 [[files.".github/workflows/check.yaml".07278ef06bbd]]
@@ -97,22 +103,27 @@ why = "Each project's docs describe its own commands, formats and benchmarks und
 verdict = "project"
 behavior = "what each project's long-form docs say"
 
+[[files."docs/run-the-benchmarks.md".433fbf8eb70a]]
+why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
+verdict = "project"
+behavior = "what each project's long-form docs say"
+
 [[files."docs/run-the-benchmarks.md".4594e4112c96]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"
 
-[[files."docs/run-the-benchmarks.md".4ba8f864ff4e]]
+[[files."docs/run-the-benchmarks.md".4fc11b666f51]]
+why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
+verdict = "project"
+behavior = "what each project's long-form docs say"
+
+[[files."docs/run-the-benchmarks.md".52715571ca58]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"
 
 [[files."docs/run-the-benchmarks.md".7a2db40f4584]]
-why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
-verdict = "project"
-behavior = "what each project's long-form docs say"
-
-[[files."docs/run-the-benchmarks.md".926fdbb25576]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"
@@ -138,11 +149,6 @@ verdict = "project"
 behavior = "what each project's long-form docs say"
 
 [[files."docs/run-the-benchmarks.md".ea819db193ee]]
-why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
-verdict = "project"
-behavior = "what each project's long-form docs say"
-
-[[files."docs/run-the-benchmarks.md".f7e682585ca2]]
 why = "Each project's docs describe its own commands, formats and benchmarks under the shared file names and sections."
 verdict = "project"
 behavior = "what each project's long-form docs say"
@@ -306,9 +312,3 @@ behavior = "which tools and rows scripts/compared tries"
 why = "Each project's comparison table names its own competitors, so the commands tried and the results expected differ."
 verdict = "project"
 behavior = "which tools and rows scripts/compared tries"
-[files."scripts/loc.sh"]
-
-[[files."scripts/loc.sh".8c8b30289554]]
-why = "Line 3 names each repo's own code and the tools it is compared with."
-verdict = "project"
-behavior = "canon charts itself against alint and ast-grep"

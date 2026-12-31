@@ -251,10 +251,7 @@ func writeResults(out results) error {
 	if err != nil {
 		return err
 	}
-	if err := writeFiles(".", []textFile{{"results.json", string(text)}}); err != nil {
-		return err
-	}
-	return writeCharts(out)
+	return writeFiles(".", []textFile{{"results.json", string(text)}})
 }
 
 func measureAll(asked options, project string, b bench) error {
@@ -273,6 +270,6 @@ func measureAll(asked options, project string, b bench) error {
 	if err := writeResults(out); err != nil {
 		return err
 	}
-	fmt.Printf("wrote results.json and its two charts for %s and %s\n", out.Workloads[0].Name, out.Workloads[1].Name)
+	fmt.Printf("wrote results.json for %s and %s\n", out.Workloads[0].Name, out.Workloads[1].Name)
 	return nil
 }

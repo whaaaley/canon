@@ -43,7 +43,7 @@ canon's single Go module does not need one.
 title = "The README benchmark charts have their SVGs and raw results"
 paths = ["README.md"]
 kind = "file"
-exists = ["assets/results-time.svg", "assets/results-memory.svg", "assets/results-size.svg", "results.json"]
+exists = ["assets/results-time.svg", "assets/results-memory.svg", "assets/results-size.svg", "results.json", "charts.json"]
 why = """
 The README embeds results-time.svg, results-memory.svg and results-size.svg, and readers can inspect results.json for the measurements behind it.
 """
@@ -105,15 +105,15 @@ A hot test file that tested nothing would satisfy the rule that each hot file ha
 
 [[rule]]
 title = "The chart counts each tool's lines of code the same way"
-paths = ["scripts/loc.sh"]
+paths = ["charts.json"]
 claims = [
-  { op = "contains", value = "--depth 1 --branch" },
-  { op = "contains", value = "/Code generated|@generated/" },
-  { op = "contains", value = "(vendor|third_party|testdata|fixtures|grammars)" },
+  { op = "contains", value = "{\"files\": [\"*.go\"]}" },
+  { op = "contains", value = "{\"files\": [\"*.rs\"], \"repository\": \"https://github.com/asamarts/alint\"}" },
+  { op = "contains", value = "{\"files\": [\"*.rs\"], \"repository\": \"https://github.com/ast-grep/ast-grep\"}" },
 ]
 why = """
 results-size.svg shows each tool's size, so canon is held to staying small enough for one person to read, not only fast.
-scripts/loc.sh, shared word for word with sibling repositories but for its settings line, shallow-clones alint and ast-grep at the very versions it times and counts each project the same way: every non-blank line outside comments in tracked files of its main language, Go for canon and Rust for the others, without tests.
+Stave clones alint and ast-grep at the very versions charts.json times and counts each project the same way: every non-blank line outside comments in tracked files of its main language, Go for canon and Rust for the others, without tests.
 It leaves out generated files, marked "Code generated" or "@generated" in a comment, and vendored, fixture and generated-model folders, since nobody writes or reads those lines by hand.
 """
 

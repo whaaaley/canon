@@ -1,4 +1,10 @@
 [files]
+[files.".canon/scripts.toml"]
+
+[[files.".canon/scripts.toml".8dc63254f0ba]]
+why = "Canon keeps scripts/bench-compare.sh, so its rule covers .sh files too. The other side has none."
+verdict = "project"
+behavior = "canon check would no longer hold scripts/bench-compare.sh to the rules for scripts."
 [files.".github/workflows/check.yaml"]
 
 [[files.".github/workflows/check.yaml".07278ef06bbd]]
@@ -261,9 +267,3 @@ behavior = "which tools and rows scripts/compared tries"
 why = "Each project's comparison table names its own competitors, so the commands tried and the results expected differ."
 verdict = "project"
 behavior = "which tools and rows scripts/compared tries"
-[files."scripts/loc.sh"]
-
-[[files."scripts/loc.sh".4d80a2f7518d]]
-why = "Line 3 names each repo's own code and the tools it is compared with."
-verdict = "project"
-behavior = "canon's chart compares canon with alint and ast-grep"

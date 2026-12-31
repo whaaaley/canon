@@ -1,0 +1,96 @@
+{
+  "version": 1,
+  "charts": [
+    {
+      "file": "assets/results-time.svg",
+      "title": "Time per check, median",
+      "unit": "ms",
+      "date": "2026-12-29",
+      "computer": "Core i7-8700K, linux amd64",
+      "groups": [
+        {
+          "title": "Canon's own repository",
+          "rows": [
+            {"name": "canon", "version": "v0.10.41", "value": 10.564, "low": 10.131, "high": 13.325, "ours": true, "measured": "1 canon"},
+            {"name": "alint", "version": "0.24.0", "value": 14.002, "low": 13.238, "high": 16.663, "measured": "1 alint"},
+            {"name": "ast-grep", "version": "0.51.4", "value": 88.959, "low": 79.215, "high": 104.801, "measured": "1 ast-grep"}
+          ]
+        },
+        {
+          "title": "10,000 generated files",
+          "rows": [
+            {"name": "canon", "version": "v0.10.41", "value": 47.453, "low": 42.521, "high": 57.02, "ours": true, "measured": "2 canon"},
+            {"name": "alint", "version": "0.24.0", "value": 152.877, "low": 146.495, "high": 172.131, "measured": "2 alint"},
+            {"name": "ast-grep", "version": "0.51.4", "value": 377.447, "low": 365.17, "high": 403.032, "measured": "2 ast-grep"}
+          ]
+        },
+        {
+          "title": "Code patterns, 10,000 files skipped",
+          "rows": [
+            {"name": "canon", "version": "v0.10.41", "value": 31.364, "low": 29.572, "high": 39.789, "ours": true, "measured": "3 canon"},
+            {"name": "ast-grep", "version": "0.51.4", "value": 354.938, "low": 324.109, "high": 381.928, "measured": "3 ast-grep"}
+          ]
+        },
+        {
+          "title": "Code patterns, 10,000 files parsed",
+          "rows": [
+            {"name": "canon", "version": "v0.10.41", "value": 321.166, "low": 311.48, "high": 422.14, "ours": true, "measured": "4 canon"},
+            {"name": "ast-grep", "version": "0.51.4", "value": 335.742, "low": 320.942, "high": 362.628, "measured": "4 ast-grep"}
+          ]
+        }
+      ]
+    },
+
+    {
+      "file": "assets/results-memory.svg",
+      "title": "Peak memory per check, median",
+      "unit": "MiB",
+      "date": "2026-12-29",
+      "computer": "Core i7-8700K, linux amd64",
+      "groups": [
+        {
+          "title": "Canon's own repository",
+          "rows": [
+            {"name": "canon", "version": "v0.10.41", "value": 7.773, "low": 7.523, "high": 7.938, "ours": true, "measured": "1 canon"},
+            {"name": "alint", "version": "0.24.0", "value": 13.289, "low": 13.109, "high": 13.629, "measured": "1 alint"},
+            {"name": "ast-grep", "version": "0.51.4", "value": 54.5, "low": 53.91, "high": 55.848, "measured": "1 ast-grep"}
+          ]
+        },
+        {
+          "title": "10,000 generated files",
+          "rows": [
+            {"name": "canon", "version": "v0.10.41", "value": 11.836, "low": 11.516, "high": 12.172, "ours": true, "measured": "2 canon"},
+            {"name": "alint", "version": "0.24.0", "value": 19.266, "low": 19.012, "high": 19.508, "measured": "2 alint"},
+            {"name": "ast-grep", "version": "0.51.4", "value": 17.188, "low": 16.781, "high": 17.492, "measured": "2 ast-grep"}
+          ]
+        },
+        {
+          "title": "Code patterns, 10,000 files skipped",
+          "rows": [
+            {"name": "canon", "version": "v0.10.41", "value": 10.023, "low": 9.801, "high": 10.332, "ours": true, "measured": "3 canon"},
+            {"name": "ast-grep", "version": "0.51.4", "value": 14, "low": 13.645, "high": 14.418, "measured": "3 ast-grep"}
+          ]
+        },
+        {
+          "title": "Code patterns, 10,000 files parsed",
+          "rows": [
+            {"name": "canon", "version": "v0.10.41", "value": 10.797, "low": 10.414, "high": 11.004, "ours": true, "measured": "4 canon"},
+            {"name": "ast-grep", "version": "0.51.4", "value": 13.992, "low": 13.68, "high": 14.238, "measured": "4 ast-grep"}
+          ]
+        }
+      ]
+    },
+
+    {
+      "file": "assets/results-size.svg",
+      "title": "Lines of code",
+      "unit": "lines",
+      "date": "2026-12-31",
+      "rows": [
+        {"name": "canon", "value": 8337, "ours": true, "count": {"files": ["*.go"]}},
+        {"name": "alint", "version": "v0.24.0", "value": 135700, "count": {"files": ["*.rs"], "repository": "https://github.com/asamarts/alint"}},
+        {"name": "ast-grep", "version": "0.51.4", "value": 23658, "count": {"files": ["*.rs"], "repository": "https://github.com/ast-grep/ast-grep"}}
+      ]
+    }
+  ]
+}

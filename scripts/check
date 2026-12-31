@@ -14,8 +14,8 @@ lint() {
   bce
   # Each file's name says what the file is, by Conventional Files.
   go run github.com/whaaaley/dogtag@v0.5.0
-  # The size chart shows the count the tracked files hold now.
-  scripts/loc.sh --check
+  # Every chart shows what charts.json and the tracked files hold now.
+  go run github.com/whaaaley/stave@v0.1.2 check
 }
 
 # Each hot file may keep at most its pinned count of bounds checks, from -d=ssa/check_bce; lower a count when a change removes some.
@@ -35,7 +35,8 @@ test() {
   # Every process a test starts inherits this mark, so one that still has it 5 seconds after the tests is one a test left running.
   export test_run="$$-$(date +%s)"
   go test ./...
-  [ -d /proc/self ] || return 0
+  # Linux alone keeps the marks a process started with; on Windows this script would find itself.
+  [ "$(uname)" = Linux ] || return 0
   local left tries
   for tries in 1 2 3 4 5 6; do
     left=$(env -u test_run grep -lsz "^test_run=$test_run\$" /proc/[0-9]*/environ || true)

@@ -8,25 +8,13 @@ import (
 
 func main() {
 	run := compare
-	if len(os.Args) == 2 && os.Args[1] == "--draw" {
-		run = redraw
+	if len(os.Args) == 3 && os.Args[1] == "--fill" {
+		run = func() error { return fillCharts(os.Args[2]) }
 	}
 	if err := run(); err != nil {
 		fmt.Fprintln(os.Stderr, "compare: "+err.Error())
 		os.Exit(2)
 	}
-}
-
-func redraw() error {
-	text, err := os.ReadFile("results.json")
-	if err != nil {
-		return err
-	}
-	out, err := decode(text)
-	if err != nil {
-		return err
-	}
-	return writeCharts(out)
 }
 
 func compare() error {

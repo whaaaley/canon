@@ -1,89 +1,102 @@
 package main
 
 import (
+	"encoding/json"
 	"fmt"
-	"regexp"
+	"slices"
 	"strings"
 )
 
-type metric struct {
-	heading string
-	unit    string
-	value   func(row) float64
-}
+var chartFiles = []string{"assets/results-time.svg", "assets/results-memory.svg"}
 
-type chartPart struct {
-	file, title string
-	metric
-}
-
-var chartParts = []chartPart{
-	{"assets/results-time.svg", "Time: canon, alint and ast-grep", metric{"Time per check, in ms (shorter is faster)", "ms", func(r row) float64 { return r.Time.Median }}},
-	{"assets/results-memory.svg", "Peak memory: canon, alint and ast-grep", metric{"Peak memory per check, in MiB (shorter is less)", "MiB", func(r row) float64 { return r.Memory.Median }}},
-}
-
-func draw(out results, part chartPart) string {
-	const width, barX, barMax, barH, rowStep = 720, 110, 520.0, 14, 22
-	title := part.title
-	subtitle := fmt.Sprintf("Median of %d runs, %s on %s %s", out.Runs, out.Go, out.Platform, out.Arch)
-	lines := []string{
-		`<style>.label, .value, .title, .heading { font: 13px ui-sans-serif, system-ui, sans-serif; fill: #6e7781 } .title { font-size: 14px; font-weight: 600 } .value { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px } .heading { font-weight: 600; fill: #8c959f } .section { font: 600 13px ui-sans-serif, system-ui, sans-serif; fill: #6e7781 } .theirs { fill: #8c959f; fill-opacity: 0.6 } .ours { fill: #2f81f7 }</style>`,
-		fmt.Sprintf(`<text x="0" y="16" class="title">%s</text>`, title),
-		fmt.Sprintf(`<text x="%d" y="16" text-anchor="end" class="label">%s</text>`, width, subtitle),
+func fill(text []byte, out results, date, computer string) ([]byte, error) {
+	var file struct {
+		Version int              `json:"version"`
+		Charts  []map[string]any `json:"charts"`
 	}
-	var ours string
-	var theirs []string
-	for _, r := range out.Workloads[0].Rows {
-		if r.Tool == "canon" {
-			ours = "canon " + r.Version
-		} else {
-			theirs = append(theirs, r.Tool+" "+r.Version)
-		}
+	if err := json.Unmarshal(text, &file); err != nil {
+		return nil, err
 	}
-	theirsX := 18 + 7*len(ours) + 24
-	lines = append(lines,
-		`<rect x="0" y="29" width="12" height="12" rx="2" class="ours"/>`,
-		fmt.Sprintf(`<text x="18" y="40" class="label">%s</text>`, ours),
-		fmt.Sprintf(`<rect x="%d" y="29" width="12" height="12" rx="2" class="theirs"/>`, theirsX),
-		fmt.Sprintf(`<text x="%d" y="40" class="label">%s</text>`, theirsX+18, strings.Join(theirs, ", ")))
-	y := 52
-	for _, w := range out.Workloads {
-		y += 26
-		lines = append(lines, fmt.Sprintf(`<text x="0" y="%d" class="section">%s</text>`, y, grouped(fmt.Sprintf("%s, %d files", w.Name, w.Files))))
-		y += 24
-		lines = append(lines, fmt.Sprintf(`<text x="0" y="%d" class="heading">%s</text>`, y, part.heading))
-		y += 8
-		longest := 0.0
-		for _, r := range w.Rows {
-			longest = max(longest, part.value(r))
+	found := 0
+	for _, chart := range file.Charts {
+		name, _ := chart["file"].(string)
+		if !slices.Contains(chartFiles, name) {
+			continue
 		}
-		for _, r := range w.Rows {
-			val := part.value(r)
-			bar := max(val/longest*barMax, 2.0)
-			cls := "theirs"
-			if r.Tool == "canon" {
-				cls = "ours"
+		found++
+		chart["date"], chart["computer"] = date, computer
+		groups, _ := chart["groups"].([]any)
+		if len(groups) != len(out.Workloads) {
+			return nil, fmt.Errorf("charts.json, %s: %d groups for %d workloads", name, len(groups), len(out.Workloads))
+		}
+		for i, w := range out.Workloads {
+			if err := versions(groups[i], i, w.Rows); err != nil {
+				return nil, fmt.Errorf("charts.json, %s: %w", name, err)
 			}
-			lines = append(lines,
-				fmt.Sprintf(`<text x="0" y="%d" class="label">%s</text>`, y+11, r.Tool),
-				fmt.Sprintf(`<rect x="%d" y="%d" width="%.1f" height="%d" rx="3" class="%s"/>`, barX, y, bar, barH, cls),
-				fmt.Sprintf(`<text x="%d" y="%d" text-anchor="end" class="value">%s</text>`, width, y+11, grouped(fmt.Sprintf("%.1f %s", val, part.unit))))
-			y += rowStep
 		}
 	}
-	head := []string{
-		fmt.Sprintf(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 %d %d" role="img" aria-label="%s. %s">`, width, y+10, title, subtitle),
+	if found != len(chartFiles) {
+		return nil, fmt.Errorf("charts.json has %d of the charts %s", found, strings.Join(chartFiles, ", "))
 	}
-	return strings.Join(append(append(head, lines...), "</svg>", ""), "\n")
+	return json.Marshal(file)
 }
 
-var long = regexp.MustCompile(`\d{4,}`)
-
-func grouped(text string) string {
-	return long.ReplaceAllStringFunc(text, func(n string) string {
-		for at := len(n) - 3; at > 0; at -= 3 {
-			n = n[:at] + "," + n[at:]
+func versions(group any, workload int, rows []row) error {
+	fields, _ := group.(map[string]any)
+	bars, _ := fields["rows"].([]any)
+	for _, r := range rows {
+		at := slices.IndexFunc(bars, func(bar any) bool {
+			fields, _ := bar.(map[string]any)
+			return fields["measured"] == measured(workload, r)
+		})
+		if at < 0 {
+			return fmt.Errorf("no row has %q as measured", measured(workload, r))
 		}
-		return n
-	})
+		bars[at].(map[string]any)["version"] = r.Version
+	}
+	return nil
+}
+
+func measured(workload int, r row) string {
+	return fmt.Sprintf("%d %s", workload+1, r.Tool)
+}
+
+func timesOf(out results) ([]byte, error) {
+	type timed struct {
+		Command string  `json:"command"`
+		Median  float64 `json:"median"`
+		Min     float64 `json:"min"`
+		Max     float64 `json:"max"`
+	}
+	var all []timed
+	for i, w := range out.Workloads {
+		for _, r := range w.Rows {
+			all = append(all, timed{measured(i, r), r.Time.Median / 1000, r.Time.Min / 1000, r.Time.Max / 1000})
+		}
+	}
+	return json.Marshal(map[string]any{"results": all})
+}
+
+func peaksOf(out results) string {
+	var lines strings.Builder
+	for i, w := range out.Workloads {
+		for _, r := range w.Rows {
+			for _, mib := range []float64{r.Memory.Min, r.Memory.Median, r.Memory.Max} {
+				fmt.Fprintf(&lines, "Command being timed: %q\nMaximum resident set size (kbytes): %.0f\n", measured(i, r), mib*1024)
+			}
+		}
+	}
+	return lines.String()
+}
+
+func processor(cpuinfo string) string {
+	for line := range strings.Lines(cpuinfo) {
+		key, name, _ := strings.Cut(line, ":")
+		if strings.TrimSpace(key) != "model name" {
+			continue
+		}
+		name, _, _ = strings.Cut(strings.NewReplacer("Intel(R) ", "", "(R)", "", "(TM)", "").Replace(name), " CPU")
+		return strings.TrimSpace(name)
+	}
+	return "unknown processor"
 }
