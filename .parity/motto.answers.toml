@@ -1,4 +1,10 @@
 [files]
+[files.".canon-shared/assets.toml"]
+
+[[files.".canon-shared/assets.toml".file]]
+why = "The locked scripts/check of canon still draws its three charts into the root; they move to assets/ on the day the user approves its change."
+verdict = "project"
+behavior = "where canon keeps its charts"
 [files.".github/workflows/check.yaml"]
 
 [[files.".github/workflows/check.yaml".07278ef06bbd]]
@@ -6,12 +12,12 @@ why = "These jobs check canon alone: its cgo build, library coverage, rules, cha
 verdict = "project"
 behavior = "canon's CI checks its cgo build, coverage, rules and charts on three systems"
 
-[[files.".github/workflows/check.yaml".5fb0aa358de0]]
+[[files.".github/workflows/check.yaml".534f079ce14e]]
 why = "These jobs check canon alone: its cgo build, library coverage, rules, charts and tests on three systems."
 verdict = "project"
 behavior = "canon's CI checks its cgo build, coverage, rules and charts on three systems"
 
-[[files.".github/workflows/check.yaml".85fa16452f4a]]
+[[files.".github/workflows/check.yaml".5fb0aa358de0]]
 why = "These jobs check canon alone: its cgo build, library coverage, rules, charts and tests on three systems."
 verdict = "project"
 behavior = "canon's CI checks its cgo build, coverage, rules and charts on three systems"

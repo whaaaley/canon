@@ -1,7 +1,18 @@
 [files]
+[files.".canon-shared/assets.toml"]
+
+[[files.".canon-shared/assets.toml".file]]
+why = "The locked scripts/check of canon still draws its three charts into the root; they move to assets/ on the day the user approves its change."
+verdict = "project"
+behavior = "where canon keeps its charts"
 [files.".github/workflows/check.yaml"]
 
 [[files.".github/workflows/check.yaml".07278ef06bbd]]
+why = "Each project's CI runs its own checks, and only parity needs Node, to check its layout with konsistent; both test on three systems."
+verdict = "project"
+behavior = "canon's CI runs canon's own checks"
+
+[[files.".github/workflows/check.yaml".534f079ce14e]]
 why = "Each project's CI runs its own checks, and only parity needs Node, to check its layout with konsistent; both test on three systems."
 verdict = "project"
 behavior = "canon's CI runs canon's own checks"
@@ -17,11 +28,6 @@ verdict = "project"
 behavior = "canon's CI runs canon's own checks"
 
 [[files.".github/workflows/check.yaml".7a492b917c8b]]
-why = "Each project's CI runs its own checks, and only parity needs Node, to check its layout with konsistent; both test on three systems."
-verdict = "project"
-behavior = "canon's CI runs canon's own checks"
-
-[[files.".github/workflows/check.yaml".85fa16452f4a]]
 why = "Each project's CI runs its own checks, and only parity needs Node, to check its layout with konsistent; both test on three systems."
 verdict = "project"
 behavior = "canon's CI runs canon's own checks"

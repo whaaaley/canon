@@ -1,4 +1,10 @@
 [files]
+[files.".canon-shared/assets.toml"]
+
+[[files.".canon-shared/assets.toml".file]]
+why = "The locked scripts/check of canon still draws its three charts into the root; they move to assets/ on the day the user approves its change."
+verdict = "project"
+behavior = "where canon keeps its charts"
 [files.".canon-shared/docs-lengths.toml"]
 
 [[files.".canon-shared/docs-lengths.toml".file]]
@@ -42,6 +48,11 @@ why = "saga's CI sets up Rust and its window's libraries, where canon's sets up 
 verdict = "project"
 behavior = "which language and checks canon's CI runs"
 
+[[files.".github/workflows/check.yaml".534f079ce14e]]
+why = "saga's CI sets up Rust and its window's libraries, where canon's sets up Go and runs canon's own checks."
+verdict = "project"
+behavior = "which language and checks canon's CI runs"
+
 [[files.".github/workflows/check.yaml".566b1b2ac411]]
 why = "saga's CI sets up Rust and its window's libraries, where canon's sets up Go and runs canon's own checks."
 verdict = "project"
@@ -51,6 +62,11 @@ behavior = "which language and checks canon's CI runs"
 why = "saga's CI sets up Rust and its window's libraries, where canon's sets up Go and runs canon's own checks."
 verdict = "project"
 behavior = "which language and checks canon's CI runs"
+
+[[files.".github/workflows/check.yaml".656b168f9908]]
+why = "The Go tools check file names in a workflow of their own, names.yaml, on every push."
+verdict = "project"
+behavior = "which workflow runs dogtag"
 
 [[files.".github/workflows/check.yaml".7b0043fc21d3]]
 why = "saga's CI sets up Rust and its window's libraries, where canon's sets up Go and runs canon's own checks."
@@ -63,11 +79,6 @@ verdict = "project"
 behavior = "which language and checks canon's CI runs"
 
 [[files.".github/workflows/check.yaml".7e6adc345acb]]
-why = "saga's CI sets up Rust and its window's libraries, where canon's sets up Go and runs canon's own checks."
-verdict = "project"
-behavior = "which language and checks canon's CI runs"
-
-[[files.".github/workflows/check.yaml".85fa16452f4a]]
 why = "saga's CI sets up Rust and its window's libraries, where canon's sets up Go and runs canon's own checks."
 verdict = "project"
 behavior = "which language and checks canon's CI runs"
@@ -228,6 +239,12 @@ behavior = "what each project's long-form docs say"
 why = "Only a project whose reference, benchmarks or techniques outgrow its README keeps this page in docs/."
 verdict = "project"
 behavior = "what each project's long-form docs say"
+[files."docs/compared.md"]
+
+[[files."docs/compared.md".file]]
+why = "The README of each Go tool holds its whole comparison under Compared with others; saga compares more tools than fit there."
+verdict = "project"
+behavior = "where the comparison with other tools stands"
 [files."docs/config.md"]
 
 [[files."docs/config.md".file]]
