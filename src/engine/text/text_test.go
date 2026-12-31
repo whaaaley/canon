@@ -111,6 +111,30 @@ func TestClash(t *testing.T) {
 		}
 	})
 
+	t.Run("lets two rules stand together when their hits meet in one file", func(t *testing.T) {
+		previous := workLimit
+		workLimit = 1
+		defer func() { workLimit = previous }()
+		sections, issues := compiled(t, "matches", `\n## Common issues\n(?:[^\n]*\n)*## License\n`), compiled(t, "matches", `\A\z|\n## Common issues\n\nWhy: [^\n]+\n`)
+		sections.Hits, issues.Hits = []string{"\n## Common issues\n\n## License\n"}, []string{"", "\n## Common issues\n\nWhy: it is shallow\n"}
+
+		if verdict := Coexist(sections, issues); verdict != Escapes {
+			t.Fatalf("verdict = %v, want Escapes", verdict)
+		}
+	})
+
+	t.Run("leaves two rules undecided when no hits meet in one file", func(t *testing.T) {
+		previous := workLimit
+		workLimit = 1
+		defer func() { workLimit = previous }()
+		first, second := compiled(t, "matches", `\Aa+\z`), compiled(t, "matches", `\Ab+\z`)
+		first.Hits, second.Hits = []string{"a"}, []string{"b"}
+
+		if verdict := Coexist(first, second); verdict != Undecided {
+			t.Fatalf("verdict = %v, want Undecided", verdict)
+		}
+	})
+
 	t.Run("leaves a pair undecided past the search limit", func(t *testing.T) {
 		wide := "(a|b)*a" + strings.Repeat("(a|b)", 24)
 		required, forbidden := compiled(t, "matches", wide), compiled(t, "not matches", "(a|b)*b"+strings.Repeat("(a|b)", 24))

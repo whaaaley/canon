@@ -125,6 +125,7 @@ func Run(file rules.File, paths, links []string, hasFolder func(string) (bool, e
 			}
 			claim.Each = c.Each
 			claim.Pattern = c.Pattern
+			claim.Hits = file.Patterns[c.Pattern].Hits
 			compiled[i] = append(compiled[i], claim)
 		}
 		vals := r.Values

@@ -31,6 +31,6 @@ Read it in three parts:
 warning: "Rule A" and "Rule B" were not decided within the search limit
 ```
 
-This is not a failure. Canon couldn't tell whether the two rules clash, so look at them yourself.
+This is not a failure. Canon couldn't tell whether the two rules clash, so look at them yourself. When both are patterns, give one of them a `hits` that the other rule accepts too: canon tries those first.
 
 Canon never reports a clash that a text file could meet, but it can miss one. A binary file may meet both, since `contains` reads it and patterns skip it. Rules with `if` or `unless` are checked only against your files.

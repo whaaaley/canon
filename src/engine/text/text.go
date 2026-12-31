@@ -2,6 +2,7 @@ package text
 
 import (
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"unicode/utf8"
@@ -14,6 +15,7 @@ type Claim struct {
 	Op               Op
 	Value            string
 	Pattern          string
+	Hits             []string
 	Each             bool
 	source           string
 	filter           *prefilter.Regexp
@@ -162,6 +164,29 @@ func (c *Claim) Literal() bool { return c.literal }
 
 func (c *Claim) TextOnly() bool { return !c.Op.literal() }
 
+func (c *Claim) samples() []string {
+	shortest, found, _ := c.shortestMatch()
+	if !found {
+		return c.Hits
+	}
+	return append([]string{shortest}, c.Hits...)
+}
+
+func meetInSample(a, b *Claim, ofA, ofB []string) bool {
+	both := func(text string) bool { return a.Holds(text) && b.Holds(text) }
+	if slices.ContainsFunc(ofA, both) || slices.ContainsFunc(ofB, both) {
+		return true
+	}
+	for _, sa := range ofA {
+		for _, sb := range ofB {
+			if both(sa+"\n"+sb) || both(sb+"\n"+sa) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 func Coexist(a, b *Claim) Verdict {
 	if a.tree != nil || b.tree != nil {
 		return treeCoexist(a, b)
@@ -169,17 +194,8 @@ func Coexist(a, b *Claim) Verdict {
 	if a.literal && b.literal {
 		return Escapes
 	}
-	sa, foundA, _ := a.shortestMatch()
-	sb, foundB, _ := b.shortestMatch()
-	if foundA && b.Holds(sa) || foundB && a.Holds(sb) {
+	if meetInSample(a, b, a.samples(), b.samples()) {
 		return Escapes
-	}
-	if foundA && foundB {
-		for _, both := range [2]string{sa + "\n" + sb, sb + "\n" + sa} {
-			if a.Holds(both) && b.Holds(both) {
-				return Escapes
-			}
-		}
 	}
 	_, found, complete := seek(a.states(), b.states(), meet)
 	switch {
