@@ -1,6 +1,6 @@
 version = 4
 ignore = [".git/**", ".saga/**", ".proposals/**", ".prototypes/**", "PLAN.md", "TODO.md"]
-uses = [".canon-shared/owner.toml", ".canon-shared/go.toml", ".canon-shared/edge-go.toml", ".canon-shared/hot-go.toml", ".canon-shared/endings.toml", ".canon-shared/shell.toml", ".canon-shared/workflow.toml", ".canon-shared/docs.toml", ".canon-shared/readme.toml", ".canon-shared/docs-lengths.toml"]
+uses = [".canon-shared/owner.toml", ".canon-shared/go.toml", ".canon-shared/edge-go.toml", ".canon-shared/hot-go.toml", ".canon-shared/endings.toml", ".canon-shared/shell.toml", ".canon-shared/workflow.toml", ".canon-shared/docs.toml", ".canon-shared/readme.toml", ".canon-shared/docs-lengths.toml", ".canon-shared/assets.toml"]
 gitignore = true
 
 [keys]
@@ -115,9 +115,9 @@ hits = ["| `unless` | no listed path exists |\n"]
 misses = ["| `unless` | every listed path exists |\n"]
 
 [patterns.chart-image-url]
-regex = '^<img src="results-(time|memory|size)\.svg\?v=[0-9a-f]{7,64}"'
-hits = ["<img src=\"results-time.svg?v=9e1f764\" width=\"100%\">\n"]
-misses = ["<img src=\"results-time.svg?v=abc\" width=\"100%\">\n", "<img src=\"results.svg?v=9e1f764\">\n"]
+regex = '^<img src="assets/results-(time|memory|size)\.svg\?v=[0-9a-f]{7,64}"'
+hits = ["<img src=\"assets/results-time.svg?v=9e1f764\" width=\"100%\">\n"]
+misses = ["<img src=\"assets/results-time.svg?v=abc\" width=\"100%\">\n", "<img src=\"assets/results.svg?v=9e1f764\">\n"]
 
 [patterns.non-engine-import]
 regex = '"github\.com/whaaaley/canon/src/([^e]|e[^n]|en[^g]|eng[^i]|engi[^n]|engin[^e]|engine[^/"])'

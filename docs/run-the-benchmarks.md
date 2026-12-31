@@ -63,10 +63,10 @@ Without `BENCH_ANY_LOAD=1` it refuses to start on a busy machine, since other wo
 
 ## Commit new charts
 
-Commit `results.json` and the changed `results-*.svg` first. This prints the commit of the time chart:
+Commit `results.json` and the changed `assets/results-*.svg` first. This prints the commit of the time chart:
 
 ```sh
-git log -1 --abbrev=7 --format=%h -- results-time.svg
+git log -1 --abbrev=7 --format=%h -- assets/results-time.svg
 ```
 
 Put it behind `?v=` in that chart's address in the README, so that browsers fetch the new picture. Do the same for each chart that changed, commit the README, and check it:

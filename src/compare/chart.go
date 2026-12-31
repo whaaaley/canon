@@ -18,8 +18,8 @@ type chartPart struct {
 }
 
 var chartParts = []chartPart{
-	{"results-time.svg", "Time: canon, alint and ast-grep", metric{"Time per check, in ms (shorter is faster)", "ms", func(r row) float64 { return r.Time.Median }}},
-	{"results-memory.svg", "Peak memory: canon, alint and ast-grep", metric{"Peak memory per check, in MiB (shorter is less)", "MiB", func(r row) float64 { return r.Memory.Median }}},
+	{"assets/results-time.svg", "Time: canon, alint and ast-grep", metric{"Time per check, in ms (shorter is faster)", "ms", func(r row) float64 { return r.Time.Median }}},
+	{"assets/results-memory.svg", "Peak memory: canon, alint and ast-grep", metric{"Peak memory per check, in MiB (shorter is less)", "MiB", func(r row) float64 { return r.Memory.Median }}},
 }
 
 func draw(out results, part chartPart) string {

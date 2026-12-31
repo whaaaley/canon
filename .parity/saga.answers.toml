@@ -1,10 +1,4 @@
 [files]
-[files.".canon-shared/assets.toml"]
-
-[[files.".canon-shared/assets.toml".file]]
-why = "The locked scripts/check of canon still draws its three charts into the root; they move to assets/ on the day the user approves its change."
-verdict = "project"
-behavior = "where canon keeps its charts"
 [files.".canon-shared/docs-lengths.toml"]
 
 [[files.".canon-shared/docs-lengths.toml".file]]
@@ -345,6 +339,11 @@ why = "Saga's Rust build folder grows with every build and is cleared after a ch
 verdict = "project"
 behavior = "which build files a check removes"
 
+[[files."scripts/check".42077710b9d9]]
+why = "saga builds Rust and canon builds Go, so their checks differ."
+verdict = "project"
+behavior = "scripts/check runs canon's own lint, test and rule checks"
+
 [[files."scripts/check".44d75d4d79ae]]
 why = "saga builds Rust and canon builds Go, so their checks differ."
 verdict = "project"
@@ -355,22 +354,7 @@ why = "saga builds Rust and canon builds Go, so their checks differ."
 verdict = "project"
 behavior = "scripts/check runs canon's own lint, test and rule checks"
 
-[[files."scripts/check".6cabd22e3ed4]]
-why = "saga builds Rust and canon builds Go, so their checks differ."
-verdict = "project"
-behavior = "scripts/check runs canon's own lint, test and rule checks"
-
-[[files."scripts/check".72870eb6fe15]]
-why = "saga builds Rust and canon builds Go, so their checks differ."
-verdict = "project"
-behavior = "scripts/check runs canon's own lint, test and rule checks"
-
 [[files."scripts/check".7c3585a97d7b]]
-why = "saga builds Rust and canon builds Go, so their checks differ."
-verdict = "project"
-behavior = "scripts/check runs canon's own lint, test and rule checks"
-
-[[files."scripts/check".87d85a9d323a]]
 why = "saga builds Rust and canon builds Go, so their checks differ."
 verdict = "project"
 behavior = "scripts/check runs canon's own lint, test and rule checks"
@@ -385,7 +369,17 @@ why = "saga builds Rust and canon builds Go, so their checks differ."
 verdict = "project"
 behavior = "scripts/check runs canon's own lint, test and rule checks"
 
-[[files."scripts/check".d50e27eb92d2]]
+[[files."scripts/check".b7b2958f923c]]
+why = "saga builds Rust and canon builds Go, so their checks differ."
+verdict = "project"
+behavior = "scripts/check runs canon's own lint, test and rule checks"
+
+[[files."scripts/check".fe6110ffbffa]]
+why = "saga builds Rust and canon builds Go, so their checks differ."
+verdict = "project"
+behavior = "scripts/check runs canon's own lint, test and rule checks"
+
+[[files."scripts/check".fff000c202ab]]
 why = "saga builds Rust and canon builds Go, so their checks differ."
 verdict = "project"
 behavior = "scripts/check runs canon's own lint, test and rule checks"
@@ -483,11 +477,6 @@ why = "Saga counts two programs, the command and its window, from several lists 
 verdict = "project"
 behavior = "how many programs the size chart shows"
 
-[[files."scripts/loc.sh".65682d9faa32]]
-why = "Saga counts two programs, the command and its window, from several lists of files, and a Go tool counts one."
-verdict = "project"
-behavior = "how many programs the size chart shows"
-
 [[files."scripts/loc.sh".6a1241e16cf2]]
 why = "saga counts the two programs it ships and names each one; canon ships one program, named by its repository."
 verdict = "project"
@@ -498,17 +487,17 @@ why = "The user wants a size chart to count the program alone, in columns that f
 verdict = "project"
 behavior = "whether the size chart counts tests"
 
-[[files."scripts/loc.sh".d6cbcfc5221e]]
+[[files."scripts/loc.sh".7907d50c9c69]]
+why = "Saga counts two programs, the command and its window, from several lists of files, and a Go tool counts one."
+verdict = "project"
+behavior = "how many programs the size chart shows"
+
+[[files."scripts/loc.sh".8f0bb3f5be1a]]
 why = "Saga counts two programs, the command and its window, from several lists of files, and a Go tool counts one."
 verdict = "project"
 behavior = "how many programs the size chart shows"
 
 [[files."scripts/loc.sh".e4e3e496da20]]
-why = "Saga counts two programs, the command and its window, from several lists of files, and a Go tool counts one."
-verdict = "project"
-behavior = "how many programs the size chart shows"
-
-[[files."scripts/loc.sh".e9edd53cc350]]
 why = "Saga counts two programs, the command and its window, from several lists of files, and a Go tool counts one."
 verdict = "project"
 behavior = "how many programs the size chart shows"

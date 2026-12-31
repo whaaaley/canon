@@ -85,6 +85,9 @@ func TestRunReportsAllToolsAndLoad(t *testing.T) {
 		loads = loads[1:]
 		return value
 	}
+	if err := os.Mkdir(filepath.Join(project, "assets"), 0o755); err != nil {
+		t.Fatal(err)
+	}
 	t.Chdir(project)
 	originalArgs := os.Args
 	t.Cleanup(func() { os.Args = originalArgs })
@@ -105,11 +108,11 @@ func TestRunReportsAllToolsAndLoad(t *testing.T) {
 	if result.Load.Before != 1.25 || result.Load.After != 3.5 {
 		t.Fatalf("load before %v and after %v, want 1.25 and 3.5", result.Load.Before, result.Load.After)
 	}
-	svg, err := os.ReadFile("results-time.svg")
+	svg, err := os.ReadFile("assets/results-time.svg")
 	if err != nil || !strings.Contains(string(svg), " ms</text>") || strings.Contains(string(svg), "MiB") {
 		t.Fatalf("time chart: %v", err)
 	}
-	memory, err := os.ReadFile("results-memory.svg")
+	memory, err := os.ReadFile("assets/results-memory.svg")
 	if err != nil || !strings.Contains(string(memory), " MiB</text>") || strings.Contains(string(memory), " ms</text>") {
 		t.Fatalf("memory chart: %v", err)
 	}
@@ -139,17 +142,17 @@ func TestRunReportsAllToolsAndLoad(t *testing.T) {
 			t.Errorf("chart lacks %s %s", want.name, want.version)
 		}
 	}
-	for _, name := range []string{"results-time.svg", "results-memory.svg"} {
+	for _, name := range []string{"assets/results-time.svg", "assets/results-memory.svg"} {
 		if err := os.Remove(name); err != nil {
 			t.Fatal(err)
 		}
 	}
 	os.Args = []string{"compare", "--draw"}
 	main()
-	if redrawn, err := os.ReadFile("results-time.svg"); err != nil || string(redrawn) != string(svg) {
+	if redrawn, err := os.ReadFile("assets/results-time.svg"); err != nil || string(redrawn) != string(svg) {
 		t.Fatalf("--draw time chart differs: %v", err)
 	}
-	if redrawn, err := os.ReadFile("results-memory.svg"); err != nil || string(redrawn) != string(memory) {
+	if redrawn, err := os.ReadFile("assets/results-memory.svg"); err != nil || string(redrawn) != string(memory) {
 		t.Fatalf("--draw memory chart differs: %v", err)
 	}
 }

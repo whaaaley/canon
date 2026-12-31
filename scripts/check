@@ -6,10 +6,14 @@ cd "$(dirname "$0")/.."
 lint() {
   unformatted=$(gofmt -l .)
   [ -z "$unformatted" ] || { echo "$unformatted"; exit 1; }
-  go vet ./...
-  # Every switch on one of canon's own enum types names each value; regexp/syntax's enums are Go's, not canon's.
-  go run github.com/nishanths/exhaustive/cmd/exhaustive@v0.18.0 -typeignore '^regexp/syntax\.' ./...
+  # Vet type-checks each system's files and tests, so a fault on one system fails lint on any machine.
+  # amd64 is fixed because Go has no build of some systems for every machine's own architecture, such as macOS on 386.
+  for os in linux darwin windows; do GOOS=$os GOARCH=amd64 go vet ./...; done
+  # Every switch on an enum type names each value; the types of regexp/syntax and reflect are Go's.
+  go run github.com/nishanths/exhaustive/cmd/exhaustive@v0.18.0 -typeignore '^(regexp/syntax|reflect)\.' ./...
   bce
+  # Each file's name says what the file is, by Conventional Files.
+  go run github.com/whaaaley/dogtag@v0.5.0
   # The size chart shows the count the tracked files hold now.
   scripts/loc.sh --check
 }
@@ -28,7 +32,19 @@ src/engine/code/match_hot.go 31"
 }
 
 test() {
+  # Every process a test starts inherits this mark, so one that still has it 5 seconds after the tests is one a test left running.
+  export test_run="$$-$(date +%s)"
   go test ./...
+  [ -d /proc/self ] || return 0
+  local left tries
+  for tries in 1 2 3 4 5 6; do
+    left=$(env -u test_run grep -lsz "^test_run=$test_run\$" /proc/[0-9]*/environ || true)
+    [ -n "$left" ] || return 0
+    sleep 1
+  done
+  echo "a test left these running, stopped now:"
+  for file in $left; do tr '\0' ' ' <"${file%environ}cmdline"; echo; kill "$(basename "$(dirname "$file")")" 2>/dev/null || true; done
+  return 1
 }
 
 coverage() {
@@ -52,7 +68,7 @@ chart() {
   [ "$version" = "$tag" ] || { echo "$results measures canon $version, not the newest release $tag" >&2; exit 1; }
   [ "$commit" = "$(git rev-list -n 1 "$tag")" ] || { echo "$results measures commit $commit, not $tag's" >&2; exit 1; }
   [ "$results" = results.json ] || return 0
-  for svg in results-time.svg results-memory.svg results-size.svg; do
+  for svg in assets/results-time.svg assets/results-memory.svg assets/results-size.svg; do
     git diff --quiet HEAD -- "$svg" || { echo "commit $svg first" >&2; exit 1; }
     want=$(git log -1 --format=%h --abbrev=7 -- "$svg")
     grep -q "$svg?v=$want\"" README.md || { echo "README.md must show $svg?v=$want" >&2; exit 1; }
@@ -74,7 +90,7 @@ github() {
   block="<p align=\"center\">
 <a href=\"https://github.com/$repo/actions/workflows/release.yaml\"><img src=\"https://github.com/$repo/actions/workflows/release.yaml/badge.svg\" alt=\"Release\"></a>
 <a href=\"https://pkg.go.dev/github.com/$repo\"><img src=\"https://pkg.go.dev/badge/github.com/$repo.svg\" alt=\"Go Reference\"></a>
-<a href=\"LICENSE\"><img src=\"https://img.shields.io/badge/license-MIT-blue\" alt=\"License: MIT\"></a>
+<a href=\"LICENSE\"><img src=\"https://img.shields.io/badge/MIT-blue\" alt=\"License: MIT\"></a>
 </p>"
   [[ $'\n'$header$'\n' == *$'\n'"$block"$'\n'* ]] || { echo "github: the README's header lacks the Release, Go Reference and License badge block"; found=1; }
   return $found

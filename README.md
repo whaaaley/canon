@@ -3,7 +3,7 @@
 <p align="center">
   <a href="https://github.com/whaaaley/canon/actions/workflows/release.yaml"><img src="https://github.com/whaaaley/canon/actions/workflows/release.yaml/badge.svg" alt="Release"></a>
   <a href="https://pkg.go.dev/github.com/whaaaley/canon"><img src="https://pkg.go.dev/badge/github.com/whaaaley/canon.svg" alt="Go Reference"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-blue" alt="License: MIT"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/MIT-blue" alt="License: MIT"></a>
 </p>
 
 **Write down how your project works, and your coding agent is told when it breaks a rule.**
@@ -222,7 +222,7 @@ The charts time canon against alint and ast-grep at the versions they name.
 
 ### Time
 
-<img src="results-time.svg?v=465a377" width="100%" alt="Time of canon, alint and ast-grep on each workload">
+<img src="assets/results-time.svg?v=465a377" width="100%" alt="Time of canon, alint and ast-grep on each workload">
 
 All three tools run the same nine shared text checks on the first two workloads.
 Only canon and ast-grep match patterns over syntax trees, so alint has no row on the last two, which run three code patterns over 10,000 generated Go files.
@@ -236,14 +236,14 @@ They were measured on Linux, with 12 processors and few other programs open.
 
 ### Memory
 
-<img src="results-memory.svg?v=465a377" width="100%" alt="Peak memory of canon, alint and ast-grep on each workload">
+<img src="assets/results-memory.svg?v=465a377" width="100%" alt="Peak memory of canon, alint and ast-grep on each workload">
 
 Canon peaks at 11.8 MiB running the text checks on the generated files, against alint's 19.3 MiB and ast-grep's 17.2 MiB.
 Parsing every file for the code patterns, it peaks at 10.8 MiB against ast-grep's 14.0 MiB.
 
 ### Size
 
-<img src="results-size.svg?v=f7410ef" width="100%" alt="Lines of code of canon, alint and ast-grep">
+<img src="assets/results-size.svg?v=f7410ef" width="100%" alt="Lines of code of canon, alint and ast-grep">
 
 `scripts/loc.sh` counts each project's lines of code, without tests, blanks, comments or generated code, at the versions the other charts time.
 Canon covers most of what the other two check, and adds clash detection, as [Compared with others](#compared-with-others) sets out, yet it is about an eighteenth of alint's size and a third of ast-grep's.
@@ -317,16 +317,17 @@ CLAUDE.md                links to this README, for Claude Code
 countersign.toml         the checks and hooks only the maintainer may approve changes to
 .gitattributes           checks every text file out with LF line endings, on every platform
 results.json             benchmark measurements
-results-time.svg         the time chart, drawn from results.json
-results-memory.svg       the peak memory chart, drawn from results.json
-results-size.svg         the lines-of-code chart, written by scripts/loc.sh
-assets/                  README header graphic
+assets/
+  canon-header-even.svg  the graphic at the top
+  results-time.svg       the time chart, drawn from results.json
+  results-memory.svg     the peak memory chart, drawn from results.json
+  results-size.svg       the lines-of-code chart, written by scripts/loc.sh
 scripts/
   check                  runs the checks below
   bench-compare.sh       times canon against alint and ast-grep
   compared               tries each row of the comparison table
   loc.sh                 draws results-size.svg
-.github/workflows/       the checks, the file names, and the release of main after them
+.github/workflows/       the checks, and the release of main after them
 ```
 
 ## Testing instructions
@@ -334,7 +335,7 @@ scripts/
 Run each check from the repository's root:
 
 ```sh
-scripts/check lint       # gofmt, go vet, exhaustive, and the size chart
+scripts/check lint       # gofmt, go vet, exhaustive, dogtag, and the size chart
 scripts/check test       # go test on every package, so every language's tests run
 scripts/check coverage   # that every statement in lib/ is covered
 scripts/check decisions  # canon's own rules
@@ -343,8 +344,8 @@ scripts/check bce        # that no hot file has more bounds checks than it pins
 scripts/check chart      # that results.json and the README's charts are the newest
 ```
 
-When `lint` names `results-size.svg`, the chart shows another line count than the files have: `scripts/loc.sh` draws it again.
-[Dogtag](https://whaaaley.github.io/dogtag/) holds each name to Conventional Files, and `names.yaml` runs it on every push: `go run github.com/whaaaley/dogtag@v0.5.0`.
+When `lint` names `assets/results-size.svg`, the chart shows another line count than the files have: `scripts/loc.sh` draws it again.
+[Dogtag](https://whaaaley.github.io/dogtag/) holds each name to Conventional Files, and `scripts/check lint` runs it: `go run github.com/whaaaley/dogtag@v0.5.0`.
 [Exhaustive](https://github.com/nishanths/exhaustive) fails a `switch` on one of canon's enum types that leaves out a value.
 Tests that need files build them in temporary folders. The Path checks also run every case in `fixtures/path`, and `lib/glob` every vector in `lib/glob/testdata`.
 `chart` fails unless `results.json` measures the newest release tag at the commit it points at, and each chart's address in the README names the latest commit that changed its SVG. It needs the full Git history.
