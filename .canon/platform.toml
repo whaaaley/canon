@@ -63,7 +63,7 @@ treescan holds the copy instead, so canon holds no C, and a language joins only 
 
 [[rule]]
 title = "canon builds and runs on Linux, macOS and Windows"
-paths = ["README.md", "src/cli/read_hot_unix.go", "src/cli/read_hot_windows.go", ".github/workflows/check.yaml"]
+paths = ["README.md", "src/cli/read_hot_edge_unix.go", "src/cli/read_hot_edge_windows.go", ".github/workflows/check.yaml"]
 claims = [
   { op = "contains", value = "builds and runs on Linux, macOS and Windows" },
   { op = "contains", value = "unix.Openat" },
@@ -97,7 +97,7 @@ claims = [
   { op = "not contains", value = '"golang.org/x/sys/' },
 ]
 why = """
-Every system call sits behind one boundary per platform, such as src/cli/read_hot_unix.go and src/cli/read_hot_windows.go, which implement the same small functions.
+Every system call sits behind one boundary per platform, such as src/cli/read_hot_edge_unix.go and src/cli/read_hot_edge_windows.go, which implement the same small functions.
 The rest of canon calls only those, so it builds unchanged on every platform, and porting means adding one file.
 """
 

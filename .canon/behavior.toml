@@ -16,7 +16,7 @@ canon check tests every rule's claims against the regular files its paths match:
 
 [[rule]]
 title = "check reads only regular files, within a size limit"
-paths = ["docs/reference.md", "src/cli/cli.go", "src/cli/read_hot.go", "src/cli/read_hot_unix.go", "src/cli/read_hot_windows.go"]
+paths = ["docs/reference.md", "src/cli/cli.go", "src/cli/read_hot.go", "src/cli/read_hot_edge_unix.go", "src/cli/read_hot_edge_windows.go"]
 claims = [
   { op = "contains", value = "Links to other files are never followed." },
   { op = "contains", value = "the file is over 8 MiB" },

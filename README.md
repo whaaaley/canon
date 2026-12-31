@@ -371,7 +371,7 @@ Canon is written in Go with these dependencies:
 
 How the code is kept:
 
-- All system calls sit in files named for their platform, such as `src/cli/read_hot_unix.go`.
+- Every call to the disk, another program or the system sits in an `_edge` file, and one for a single platform names it, such as `src/cli/read_hot_edge_unix.go`.
 - `scripts/check lint` checks formatting with `gofmt` and runs `go vet` and exhaustive.
 - Each package's enum types live in its `types.go`, and `rules.Load` reads each from `canon.toml` once.
 

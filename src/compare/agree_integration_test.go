@@ -73,9 +73,9 @@ func TestToolsAgreeOnSharedChecks(t *testing.T) {
 	if err := exec.Command("git", "-C", dir, "init", "-q").Run(); err != nil {
 		t.Fatal(err)
 	}
-	writeCanon(dir, sharedChecks)
-	writeAlint(dir, sharedChecks)
-	writeAstGrep(dir, sharedChecks)
+	writeConfig(t, dir, canonConfig, sharedChecks)
+	writeConfig(t, dir, alintConfig, sharedChecks)
+	writeConfig(t, dir, astGrepConfig, sharedChecks)
 
 	want := []string{
 		"check-1 panic.go", "check-2 print.go", "check-3 todo.go", "check-4 fixme.go", "check-5 lorem.md",
@@ -91,6 +91,17 @@ func TestToolsAgreeOnSharedChecks(t *testing.T) {
 		if !slices.Equal(c.got, c.want) {
 			t.Errorf("%s reported %q, want %q", name, c.got, c.want)
 		}
+	}
+}
+
+func writeConfig(t *testing.T, dir string, config func([]check) ([]textFile, error), rules []check) {
+	t.Helper()
+	files, err := config(rules)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := writeFiles(dir, files); err != nil {
+		t.Fatal(err)
 	}
 }
 
@@ -175,8 +186,8 @@ func TestToolsAgreeOnCodeChecks(t *testing.T) {
 	if err := exec.Command("git", "-C", dir, "init", "-q").Run(); err != nil {
 		t.Fatal(err)
 	}
-	writeCanon(dir, codeChecks)
-	writeAstGrep(dir, codeChecks)
+	writeConfig(t, dir, canonConfig, codeChecks)
+	writeConfig(t, dir, astGrepConfig, codeChecks)
 	want := []string{"check-1 panic.go", "check-2 fatal.go", "check-3 print.go"}
 	for name, got := range map[string][]string{"canon": canonPairs(t, dir), "ast-grep": astGrepPairs(t, dir)} {
 		slices.Sort(got)

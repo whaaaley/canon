@@ -18,7 +18,7 @@ func TestRunReportsAllToolsAndLoad(t *testing.T) {
 			t.Skipf("comparison requires %s", program)
 		}
 	}
-	if gnuTime == "" {
+	if _, err := findGNUTime(); err != nil {
 		t.Skip("comparison requires GNU time, as /usr/bin/time or gtime, for its -f %M memory report")
 	}
 	root := t.TempDir()
@@ -218,16 +218,9 @@ func TestRefusesWhenBusy(t *testing.T) {
 }
 
 func TestCountFilesStopsAtAFolderItCannotRead(t *testing.T) {
-	if folder := os.Getenv("COMPARE_COUNT_CHILD"); folder != "" {
-		countFiles(folder)
-		return
-	}
 	absent := filepath.Join(t.TempDir(), "absent")
-	cmd := exec.Command(os.Args[0], "-test.run=^TestCountFilesStopsAtAFolderItCannotRead$")
-	cmd.Env = append(os.Environ(), "COMPARE_COUNT_CHILD="+absent)
-	out, _ := cmd.CombinedOutput()
-	if cmd.ProcessState.ExitCode() != 2 || !strings.Contains(string(out), "compare: ") || !strings.Contains(string(out), absent) {
-		t.Fatalf("exit %d, output %q", cmd.ProcessState.ExitCode(), out)
+	if count, err := countFiles(absent); err == nil || !strings.Contains(err.Error(), absent) {
+		t.Fatalf("counted %d with %v", count, err)
 	}
 }
 
@@ -292,5 +285,17 @@ func TestGrouped(t *testing.T) {
 		if got := grouped(text); got != want {
 			t.Errorf("grouped(%q) is %q, want %q", text, got, want)
 		}
+	}
+}
+
+func TestParseArgsRefusesWhatItCannotRun(t *testing.T) {
+	for _, args := range [][]string{nil, {"3", "a", "b", "c"}, {"--keep", "dir"}, {"x", "a", "b", "c", "d"}, {"0", "a", "b", "c", "d"}} {
+		if got, err := parseArgs(args); err == nil {
+			t.Errorf("parseArgs(%q) gives %+v", args, got)
+		}
+	}
+	got, err := parseArgs([]string{"--keep", "dir", "3", "a", "b", "c", "d"})
+	if want := (options{keep: "dir", project: "d", canon: "a", alint: "b", astGrep: "c", runs: 3}); err != nil || got != want {
+		t.Fatalf("parseArgs gives %+v and %v, want %+v", got, err, want)
 	}
 }

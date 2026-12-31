@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
-	"os"
 	gopath "path"
 	"path/filepath"
 	"slices"
@@ -323,9 +322,7 @@ func sameFile(dir, a, b string) bool {
 	if a == b || !strings.EqualFold(a, b) {
 		return a == b
 	}
-	first, errA := os.Lstat(filepath.Join(dir, a))
-	second, errB := os.Lstat(filepath.Join(dir, b))
-	return errA == nil && errB == nil && os.SameFile(first, second)
+	return sameOnDisk(filepath.Join(dir, a), filepath.Join(dir, b))
 }
 
 func runUncovered(dir string, stdout io.Writer) int {

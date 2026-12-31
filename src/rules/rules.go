@@ -6,7 +6,6 @@ import (
 	"io/fs"
 	"maps"
 	"math"
-	"os"
 	gopath "path"
 	"path/filepath"
 	"regexp"
@@ -344,38 +343,38 @@ func prefixed(folder bool, name string, problems []string) []string {
 }
 
 func readAll(dir string) ([]source, []string, error) {
-	_, fileErr := os.Stat(filepath.Join(dir, FileName))
-	info, folderErr := os.Stat(filepath.Join(dir, FolderName))
+	file, _ := lookAt(filepath.Join(dir, FileName))
+	folder, isFolder := lookAt(filepath.Join(dir, FolderName))
 	switch {
-	case fileErr == nil && folderErr == nil:
+	case file && folder:
 		return nil, nil, Refusal{Message: "canon: " + FileName + " and " + FolderName + "/ both exist; keep one"}
-	case folderErr != nil:
-		text, err := os.ReadFile(filepath.Join(dir, FileName))
+	case !folder:
+		text, err := readFile(filepath.Join(dir, FileName))
 		raw, problems, err := decode(FileName, text, err)
 		return []source{{name: FileName, raw: raw}}, problems, err
-	case !info.IsDir():
+	case !isFolder:
 		return nil, nil, Refusal{Message: "canon: " + FolderName + " must be a folder"}
 	}
-	entries, err := os.ReadDir(filepath.Join(dir, FolderName))
+	entries, err := listFolder(filepath.Join(dir, FolderName))
 	if err != nil {
 		return nil, nil, err
 	}
 	var sources []source
 	var problems []string
 	for _, e := range entries {
-		name := FolderName + "/" + e.Name()
-		if e.IsDir() || !strings.HasSuffix(e.Name(), ".toml") {
+		name := FolderName + "/" + e.name
+		if e.folder || !strings.HasSuffix(e.name, ".toml") {
 			problems = append(problems, name+": "+FolderName+"/ holds only .toml files")
 			continue
 		}
-		text, err := os.ReadFile(filepath.Join(dir, FolderName, e.Name()))
+		text, err := readFile(filepath.Join(dir, FolderName, e.name))
 		raw, own, err := decode(name, text, err)
 		if err != nil {
 			return nil, nil, err
 		}
 		problems = append(problems, own...)
 		src := source{name: name, raw: raw}
-		if e.Name() == FileName {
+		if e.name == FileName {
 			sources = append([]source{src}, sources...)
 		} else {
 			sources = append(sources, src)
@@ -391,11 +390,11 @@ func readUses(dir string, uses []string, sources []source) ([]source, []string, 
 	if len(uses) == 0 {
 		return sources, nil, nil
 	}
-	root, err := os.OpenRoot(dir)
+	root, err := openProject(dir)
 	if err != nil {
 		return nil, nil, err
 	}
-	defer root.Close()
+	defer root.close()
 	var problems []string
 	listing := sources[0].name + ": uses "
 	for _, name := range uses {
@@ -410,7 +409,7 @@ func readUses(dir string, uses []string, sources []source) ([]source, []string, 
 			problems = append(problems, listing+strconv.Quote(name)+" must not pass through a symlink")
 			continue
 		}
-		text, err := root.ReadFile(name)
+		text, err := root.read(name)
 		raw, own, err := decode(name, text, err)
 		if err != nil {
 			return nil, nil, err
@@ -421,9 +420,9 @@ func readUses(dir string, uses []string, sources []source) ([]source, []string, 
 	return sources, problems, nil
 }
 
-func throughLink(root *os.Root, name string) bool {
+func throughLink(root project, name string) bool {
 	for ; name != "."; name = gopath.Dir(name) {
-		if info, err := root.Lstat(name); err == nil && info.Mode()&fs.ModeSymlink != 0 {
+		if root.isLink(name) {
 			return true
 		}
 	}
@@ -431,7 +430,7 @@ func throughLink(root *os.Root, name string) bool {
 }
 
 func decode(name string, text []byte, err error) (map[string]any, []string, error) {
-	if errors.Is(err, os.ErrNotExist) {
+	if errors.Is(err, fs.ErrNotExist) {
 		return nil, nil, Refusal{Message: "canon: " + name + " not found"}
 	}
 	if err != nil {
