@@ -40,6 +40,9 @@ func Compile(pattern string) (*Regexp, error) {
 	if err != nil {
 		return nil, err
 	}
+	if strings.Contains(pattern, `\Q`) {
+		pattern = parsed.String()
+	}
 	r := &Regexp{source: pattern, captures: parsed.MaxCap()}
 	simplified := parsed.Simplify()
 	if simplified.Op == syntax.OpLiteral && simplified.Flags&syntax.FoldCase == 0 && !slices.Contains(simplified.Rune, utf8.RuneError) {
@@ -141,15 +144,7 @@ func (r *Regexp) startRegexp() *regexp.Regexp {
 	if re := r.anchored.Load(); re != nil {
 		return re
 	}
-	source := r.source
-	if strings.Contains(source, `\Q`) {
-		parsed, err := syntax.Parse(source, syntax.Perl)
-		if err != nil {
-			panic("prefilter: a pattern that compiled can't be read again: " + err.Error())
-		}
-		source = parsed.String()
-	}
-	return load(&r.anchored, `\A(?:`+source+`)`)
+	return load(&r.anchored, `\A(?:`+r.source+`)`)
 }
 
 func load(p *atomic.Pointer[regexp.Regexp], source string) *regexp.Regexp {
