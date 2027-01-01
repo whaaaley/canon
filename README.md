@@ -244,7 +244,7 @@ Parsing every file for the code patterns, it peaks at 10.8 MiB against ast-grep'
 
 ### Size
 
-<img src="assets/results-size.svg?v=59da62c" width="100%" alt="Lines of code of canon, alint and ast-grep">
+<img src="assets/results-size.svg?v=a0baffa" width="100%" alt="Lines of code of canon, alint and ast-grep">
 
 The chart counts each project's lines of code, without tests, blanks, comments or generated code, at the versions the other charts time.
 
