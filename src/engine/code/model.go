@@ -94,8 +94,9 @@ type data struct {
 
 func buildModel(source string) *model {
 	var g data
-	// The data is generated and built in, never read from a file of the user's.
-	_ = json.Unmarshal([]byte(source), &g)
+	if err := json.Unmarshal([]byte(source), &g); err != nil {
+		panic("code: the built-in grammar is no JSON: " + err.Error())
+	}
 	b := &builder{rules: g.Rules, inline: map[string]bool{}, m: &model{index: map[symbol]int{}}, sources: map[int][]*rule{}, active: map[string]bool{}, parents: map[string]bool{}, foreign: map[int]bool{}, done: map[int]bool{}, dirty: map[int]bool{}}
 	for _, name := range g.Parents {
 		b.parents[name] = true
