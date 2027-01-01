@@ -345,7 +345,7 @@ func runUncovered(dir string, stdout io.Writer) int {
 	type scope struct{ kept, removed []*path.Template }
 	scopes := make([]scope, len(file.Rules))
 	for i, rule := range file.Rules {
-		scopes[i].kept, scopes[i].removed, _ = path.Split(rule.Scope())
+		scopes[i].kept, scopes[i].removed = path.MustSplit(rule.Scope())
 	}
 	count := 0
 	for _, p := range paths {

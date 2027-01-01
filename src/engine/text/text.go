@@ -59,7 +59,9 @@ func (c *Claim) Accepts(path string) bool {
 
 func (c *Claim) states() *machine {
 	if c.machine == nil {
-		c.machine, _ = compileMachine(c.source)
+		if compiled, err := compileMachine(c.source); err == nil {
+			c.machine = compiled
+		}
 	}
 	return c.machine
 }

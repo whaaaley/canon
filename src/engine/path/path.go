@@ -143,12 +143,20 @@ func Split(patterns []string) (positive, negative []*Template, err error) {
 	return positive, negative, err
 }
 
+func MustSplit(patterns []string) (positive, negative []*Template) {
+	positive, negative, err := Split(patterns)
+	if err != nil {
+		panic("path: a rule was loaded with a broken path: " + err.Error())
+	}
+	return positive, negative
+}
+
 func AnyMatches(patterns []*Template, p string) bool {
 	return slices.ContainsFunc(patterns, func(t *Template) bool { return t.Matches(p) })
 }
 
 func Governs(patterns, paths []string) bool {
-	kept, removed, _ := Split(patterns)
+	kept, removed := MustSplit(patterns)
 	return slices.ContainsFunc(paths, func(p string) bool {
 		return AnyMatches(kept, p) && !AnyMatches(removed, p)
 	})
@@ -215,7 +223,9 @@ func (s *Scope) Inhabited() bool {
 func (s *Scope) exactMachine() *text.Exact {
 	if !s.compiled {
 		s.compiled = true
-		s.machine, _ = text.CompileExact(s.Language)
+		if machine, err := text.CompileExact(s.Language); err == nil {
+			s.machine = machine
+		}
 	}
 	return s.machine
 }
@@ -241,7 +251,10 @@ func (s *Scope) Spares(language string) bool {
 	if s.negative == nil {
 		return false
 	}
-	target, _ := text.CompileExact(language)
+	target, err := text.CompileExact(language)
+	if err != nil {
+		return true
+	}
 	_, meets, decided := target.Meets(s.negative.exactMachine())
 	return meets || !decided
 }

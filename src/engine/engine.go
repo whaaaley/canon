@@ -105,7 +105,9 @@ func placeClashes(rules []Rule) []string {
 	bans := map[int]*path.Scope{}
 	for i, b := range rules {
 		if b.Forbidden && !b.Gated {
-			bans[i], _ = path.ParseScope(b.Paths)
+			if scope, err := path.ParseScope(b.Paths); err == nil {
+				bans[i] = scope
+			}
 		}
 	}
 	if len(bans) == 0 {
@@ -134,7 +136,7 @@ func placeClashes(rules []Rule) []string {
 
 func captureMarkers(r Rule) map[string]string {
 	markers := map[string]string{}
-	positive, negative, _ := path.Split(r.Paths)
+	positive, negative := path.MustSplit(r.Paths)
 	idx := 0
 	for _, tmpl := range slices.Concat(positive, negative) {
 		for _, name := range tmpl.Captures() {

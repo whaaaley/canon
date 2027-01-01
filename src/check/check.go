@@ -30,8 +30,8 @@ func Run(file rules.File, paths, links []string, hasFolder func(string) (bool, e
 			governable = tree.dirAll
 		}
 		next := 0
-		positive, negative, _ := path.Split(r.Paths)
-		_, skips, _ := path.Split(r.Scope()[len(r.Paths):])
+		positive, negative := path.MustSplit(r.Paths)
+		_, skips := path.MustSplit(r.Scope()[len(r.Paths):])
 		skipped := make([]bool, len(skips))
 		exemptStale := r.Forbidden || len(r.Absent) > 0 || r.Shared
 		var hit []bool

@@ -143,7 +143,10 @@ func (r *Regexp) startRegexp() *regexp.Regexp {
 	}
 	source := r.source
 	if strings.Contains(source, `\Q`) {
-		parsed, _ := syntax.Parse(source, syntax.Perl)
+		parsed, err := syntax.Parse(source, syntax.Perl)
+		if err != nil {
+			panic("prefilter: a pattern that compiled can't be read again: " + err.Error())
+		}
 		source = parsed.String()
 	}
 	return load(&r.anchored, `\A(?:`+source+`)`)

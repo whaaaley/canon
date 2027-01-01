@@ -87,7 +87,7 @@
       "unit": "lines",
       "date": "2026-12-31",
       "rows": [
-        {"name": "canon", "value": 8339, "ours": true, "count": {"files": ["*.go"]}},
+        {"name": "canon", "value": 8358, "ours": true, "count": {"files": ["*.go"]}},
         {"name": "alint", "version": "v0.24.0", "value": 135700, "count": {"files": ["*.rs"], "repository": "https://github.com/asamarts/alint"}},
         {"name": "ast-grep", "version": "0.51.4", "value": 23658, "count": {"files": ["*.rs"], "repository": "https://github.com/ast-grep/ast-grep"}}
       ]
