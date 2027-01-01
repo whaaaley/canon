@@ -14,6 +14,7 @@ An agent that breaks a rule the project wrote down is told which rule and why, a
 
 Rules live in one file, `canon.toml`, or split across a `.canon/` folder of `.toml` files.
 Each rule targets a set of paths (such as `src/**`) and states checks across three domains: Text, Value, and Path.
+
 Because each check defines a set of allowed texts, values, or paths, canon proves most clashes from `canon.toml` alone, without reading any file ([some rules](docs/fix-a-clash.md) also need the files, such as those gated by `if` or `unless`):
 
 - Text: what the files say, such as `{ op = "not contains", value = "panic(" }`;
@@ -225,6 +226,7 @@ The charts time canon against alint and ast-grep at the versions they name.
 
 All three tools run the same nine shared text checks on the first two workloads.
 Only canon and ast-grep match patterns over syntax trees, so alint has no row on the last two, which run three code patterns over 10,000 generated Go files.
+
 Time is the wall time of one whole run, from start to exit, and memory is that run's peak, each the median of 15 runs.
 They were measured with canon v0.10.41, built with Go 1.27.4, on Linux for x86-64, with 12 processors and few other programs open.
 
@@ -245,7 +247,9 @@ Parsing every file for the code patterns, it peaks at 10.8 MiB against ast-grep'
 <img src="assets/results-size.svg?v=59da62c" width="100%" alt="Lines of code of canon, alint and ast-grep">
 
 The chart counts each project's lines of code, without tests, blanks, comments or generated code, at the versions the other charts time.
+
 Canon covers most of what the other two check, and adds clash detection, as [Compared with others](#compared-with-others) sets out, yet it is about a sixteenth of alint's size and a third of ast-grep's.
+
 [Stave](https://github.com/whaaaley/stave) draws the charts from `charts.json`, and `stave count` counts the lines again.
 
 ## Compared with others
@@ -346,9 +350,12 @@ scripts/check chart      # that results.json and the README's charts are the new
 
 When `lint` names a chart, it no longer shows what `charts.json` says or how many lines the files have: `go run github.com/whaaaley/stave@v0.1.2 count` draws it again.
 [Dogtag](https://whaaaley.github.io/dogtag/) holds each name to Conventional Files, and `scripts/check lint` runs it: `go run github.com/whaaaley/dogtag@v0.5.0`.
+
 [Exhaustive](https://github.com/nishanths/exhaustive) fails a `switch` on one of canon's enum types that leaves out a value.
 Tests that need files build them in temporary folders. The Path checks also run every case in `fixtures/path`, and `lib/glob` every vector in `lib/glob/testdata`.
+
 `chart` fails unless `results.json` measures the newest release tag at the commit it points at, and each chart's address in the README names the latest commit that changed its SVG. It needs the full Git history.
+
 A GitHub page passes with a description of 115 to 140 characters, a website, at least five topics including `go`, and the README's badge block.
 
 ## Releases
